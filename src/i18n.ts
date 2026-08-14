@@ -38,12 +38,29 @@ const en = {
   modeFaker: "Faker",
   modeSkala: "Scale",
   modeSync: "Same Page",
+  // One line per mode, printed on its card — long enough to say what the
+  // game actually is, short enough to read while swiping past it.
+  blurbImp: "Everybody knows the secret word. One of you only has a clue.",
+  blurbOdd: "One word around the table is different. Whose?",
+  blurbMafia: "The town falls asleep. The Mafia does not.",
+  blurbBlef: "A duel for two: the real word, or a bluff?",
+  blurbFaker: "The same question for everyone. Almost everyone.",
+  blurbSkala: "One player knows where the needle is. Read their mind.",
+  blurbSync: "Write the same word as somebody else. No teams.",
+  playersShort: "players",
+  // The two setup tiles under the roster, and the sheets they open.
+  xOfY: "{n} of {m}",
+  rolesInPlay: "{n} in play",
+  categoriesHint: "Tap one to turn it on or off. Hold your own to edit it.",
+  rolesHint: "Tap a role to set how many. Hold your own to edit it.",
+  done: "Done",
   // skala
   errNoSpectrums: "Turn on at least one category with spectrums.",
   errTwoPlayers: "You need at least 2 active players.",
   skalaRoundOf: "Round {n} of {total}",
   skalaGiverHint: "Only you may look at this one — everyone else looks away.",
-  skalaImGiver: "I'm {name} — show the dial",
+  skalaImGiver: "I'm {name}",
+  skalaCallerTag: "CALLER",
   skalaYourTarget: "Your secret point",
   skalaClueHint: "Name ONE thing that belongs exactly on the marked spot. Say only the thing — never where it is.",
   skalaHowGiver: "The green bands are the points. The nearer they guess to your spot, the more everybody scores — so aim for a clue that lands them right on it.",
@@ -113,6 +130,7 @@ const en = {
   holdToReveal: "HOLD TO REVEAL",
   holdCardInstr: "Hold the card to flip it. Release to hide.",
   nobodyLooking: "Make sure nobody else is looking 👀",
+  yourRoleLabel: "Your role",
   gotIt: "Got it — hide my card",
   everyonesReady: "Everyone's ready",
   theWordIs: "The word is",
@@ -127,15 +145,20 @@ const en = {
   discussionInstrOdd:
     "Going around the circle, everyone says ONE clue about their own word. Listen closely — one player's word is slightly different…",
   goesFirst: "{name} goes first",
+  goesFirstTag: "goes first",
   vote: "Vote",
   timesUp: "TIME'S UP!",
   tapToStart: "tap to start",
+  timerLabel: "Timer",
   // classic result
   pointFingers: "Point your fingers!",
   pointInstr: "On three, everyone points at who they think the imposter is.",
   guessInstr:
     "Accused of being the imposter? Try guessing the secret word out loud — if you nail it, you steal the win!",
   revealTheRoles: "Reveal the roles",
+  tapToCount: "tap to count",
+  pointNow: "POINT!",
+  lastChance: "Last chance",
   theWordWas: "The word was",
   imposterWas: "The Imposter was",
   impostersWere: "The Imposters were",
@@ -163,6 +186,19 @@ const en = {
   updateFailed: "That didn't work. Check your connection and try again.",
   updateNow: "Install",
   updateLater: "Later",
+  // settings
+  updateSection: "This app",
+  versionLabel: "Version {v}",
+  checkUpdate: "Check for a new version",
+  checkingUpdate: "Looking…",
+  upToDate: "This is the newest version.",
+  updateFound: "Version {v} is out — reopen the app to install it.",
+  checkFailed: "Couldn't reach the releases. Check your internet.",
+  resetSection: "Lists",
+  resetLists: "Restore the built-in lists",
+  resetListsWhat: "Turns every category back on and puts the roles back as they were.",
+  resetListsQ: "Restore the built-in lists?",
+  resetListsText: "Categories, pairs, questions and roles go back to the way the app ships. Anything you wrote yourself is deleted. Your players are left alone.",
   blefDiscussionInstr:
     "Taking turns, each player says {n} clues out loud about what they're holding. Listen closely — did they really know the word?",
   blefRevealBtn: "Reveal",
@@ -393,12 +429,26 @@ const sr: typeof en = {
   modeFaker: "Folirant",
   modeSkala: "Skala",
   modeSync: "Uskladi se",
+  blurbImp: "Svi znaju tajnu reč. Jedan od vas ima samo trag.",
+  blurbOdd: "Jedna reč za stolom je drugačija. Čija?",
+  blurbMafia: "Grad zaspi. Mafija ne spava.",
+  blurbBlef: "Dvoboj za dvoje: prava reč ili blef?",
+  blurbFaker: "Isto pitanje za sve. Skoro za sve.",
+  blurbSkala: "Jedan igrač zna gde je strelica. Pročitaj mu misli.",
+  blurbSync: "Napiši istu reč kao neko drugi. Nema protivnika.",
+  playersShort: "igrača",
+  xOfY: "{n} od {m}",
+  rolesInPlay: "{n} u igri",
+  categoriesHint: "Dodirni da uključiš ili isključiš. Drži svoju da je izmeniš.",
+  rolesHint: "Dodirni ulogu da podesiš koliko ih ima. Drži svoju da je izmeniš.",
+  done: "Gotovo",
   // skala
   errNoSpectrums: "Uključi bar jednu kategoriju sa skalama.",
   errTwoPlayers: "Treba ti bar 2 aktivna igrača.",
   skalaRoundOf: "Runda {n} od {total}",
   skalaGiverHint: "Samo ti smeš da gledaš — ostali okreću glavu.",
-  skalaImGiver: "Ja sam {name} — prikaži brojčanik",
+  skalaImGiver: "Ja sam {name}",
+  skalaCallerTag: "KAZIVAČ",
   skalaYourTarget: "Tvoja tajna tačka",
   skalaClueHint: "Reci JEDNU stvar koja tačno tu stoji. Kaži samo tu stvar — nikad gde je.",
   skalaHowGiver: "Zelena polja su poeni. Što bliže tvojoj tački pogode, to svi više osvajaju — zato smisli trag koji ih dovede baš na nju.",
@@ -468,6 +518,7 @@ const sr: typeof en = {
   holdToReveal: "DRŽI DA OTKRIJEŠ",
   holdCardInstr: "Drži kartu da je okreneš. Pusti da sakriješ.",
   nobodyLooking: "Proveri da niko drugi ne gleda 👀",
+  yourRoleLabel: "Tvoja uloga",
   gotIt: "Važi — sakrij moju kartu",
   everyonesReady: "Svi su spremni",
   theWordIs: "Reč je",
@@ -482,15 +533,20 @@ const sr: typeof en = {
   discussionInstrOdd:
     "Redom ukrug, svako kaže JEDAN trag o svojoj reči. Slušajte pažljivo — jedan igrač ima malo drugačiju reč…",
   goesFirst: "{name} počinje",
+  goesFirstTag: "počinje",
   vote: "Glasanje",
   timesUp: "VREME JE ISTEKLO!",
   tapToStart: "dodirni da počneš",
+  timerLabel: "Tajmer",
   // classic result
   pointFingers: "Uperite prste!",
   pointInstr: "Na tri, svi upiru prstom u onoga za koga misle da je imposter.",
   guessInstr:
     "Optužen si da si imposter? Pokušaj naglas da pogodiš tajnu reč — ako pogodiš, kradeš pobedu!",
   revealTheRoles: "Otkrij uloge",
+  tapToCount: "dodirni da brojiš",
+  pointNow: "SAD!",
+  lastChance: "Poslednja šansa",
   theWordWas: "Reč je bila",
   imposterWas: "Imposter je bio",
   impostersWere: "Imposteri su bili",
@@ -518,6 +574,19 @@ const sr: typeof en = {
   updateFailed: "Nije uspelo. Proveri internet pa probaj ponovo.",
   updateNow: "Instaliraj",
   updateLater: "Kasnije",
+  // settings
+  updateSection: "Aplikacija",
+  versionLabel: "Verzija {v}",
+  checkUpdate: "Proveri ima li nove verzije",
+  checkingUpdate: "Tražim…",
+  upToDate: "Ovo je najnovija verzija.",
+  updateFound: "Izašla je verzija {v} — otvori aplikaciju ponovo da je instaliraš.",
+  checkFailed: "Ne mogu da dođem do verzija. Proveri internet.",
+  resetSection: "Liste",
+  resetLists: "Vrati ugrađene liste",
+  resetListsWhat: "Uključuje sve kategorije i vraća uloge kako su bile.",
+  resetListsQ: "Vratiti ugrađene liste?",
+  resetListsText: "Kategorije, parovi, pitanja i uloge se vraćaju na ono sa čim aplikacija dolazi. Sve što si sam napisao biće obrisano. Igrači ostaju netaknuti.",
   blefDiscussionInstr:
     "Naizmenično, svaki igrač naglas kaže {n} traga o onome što drži. Slušaj pažljivo — da li je stvarno znao reč?",
   blefRevealBtn: "Otkrij",
@@ -551,7 +620,7 @@ const sr: typeof en = {
   fakerVotesLabel: "Glasovi",
   // play style
   playStyle: "Kako igrate?",
-  onePhone: "Local",
+  onePhone: "Lokalno",
   localMultiplayer: "Online",
   onePhoneWhat: "Jedan telefon, dodaje se ukrug.",
   localMultiplayerWhat: "Svako na svom telefonu, gde god da je.",
@@ -770,6 +839,21 @@ export function roundsWord(n: number): string {
 
 export function modeLabel(mode: GameMode): string {
   return t(MODE_KEYS[mode]);
+}
+
+const MODE_BLURBS: Record<GameMode, StringKey> = {
+  imp: "blurbImp",
+  odd: "blurbOdd",
+  mafia: "blurbMafia",
+  blef: "blurbBlef",
+  faker: "blurbFaker",
+  skala: "blurbSkala",
+  sync: "blurbSync",
+};
+
+// The one-line pitch printed under a mode's name.
+export function modeBlurb(mode: GameMode): string {
+  return t(MODE_BLURBS[mode]);
 }
 
 // ---- built-in role localization ----

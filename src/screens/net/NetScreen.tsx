@@ -14,6 +14,7 @@ import {
 import BigButton from "../../components/BigButton";
 import FlipCard from "../../components/FlipCard";
 import QrScanner from "../../components/QrScanner";
+import PlayerBubble from "../../components/PlayerBubble";
 import Screen from "../../components/Screen";
 import { BLEF_CLUES_PER_PLAYER } from "../../game/blefEngine";
 import { buildCategories, serializeCategories } from "../../game/categories";
@@ -38,7 +39,7 @@ import { FirebaseClientTransport, FirebaseHostTransport } from "../../net/Fireba
 import { NetCard, NetSettings, RoomState, TOUR_MODES } from "../../net/protocol";
 import { HostConfig, RoomClient, RoomHost } from "../../net/room";
 import { KEYS, LastRoom, saveJSON } from "../../storage";
-import { colors, elevation, radius, spacing } from "../../theme";
+import { colors, elevation, mix, radius, spacing, type } from "../../theme";
 import { confirmDialog, formatTime, textColorFor, uid } from "../../utils";
 import NetCardView from "./NetCardView";
 import NetEjectView from "./NetEjectView";
@@ -707,10 +708,17 @@ export default function NetScreen(props: Props) {
               {timeLeft === 0 ? t("timesUp") : formatTime(timeLeft)}
             </Text>
           ) : null}
+          {/* Who starts is the one thing this screen knows that the room
+              does not, so it is the picture rather than a pill the size of
+              the caption above it. Same as the one-phone discussion. */}
           {first ? (
-            <View style={[styles.firstChip, { borderColor: first.color }]}>
-              <Text style={[styles.firstText, { color: first.color }]}>
-                {tf("goesFirst", { name: first.name })}
+            <View style={styles.firstWrap}>
+              <PlayerBubble name={first.name} color={first.color} size={84} showName={false} />
+              <Text style={[styles.firstName, { color: first.color }]} numberOfLines={1}>
+                {first.name}
+              </Text>
+              <Text style={[styles.firstTag, { color: mix(first.color, "#FFFFFF", 0.35) }]}>
+                {t("goesFirstTag")}
               </Text>
             </View>
           ) : null}
@@ -1109,6 +1117,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   firstText: { fontSize: 20, fontWeight: "900" },
+  firstWrap: { alignItems: "center", paddingTop: spacing.xs },
+  firstName: { ...type.heading, fontSize: 24, textAlign: "center", marginTop: spacing.xs },
+  firstTag: { ...type.eyebrow, fontSize: 10.5, letterSpacing: 1.6, marginTop: 1 },
   questionArea: {
     flexGrow: 1,
     justifyContent: "center",

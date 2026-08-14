@@ -178,7 +178,12 @@ export default function NetEjectView({ state, myId }: Props) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: spacing.xs, paddingVertical: spacing.lg },
+  list: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.xs,
+    paddingVertical: spacing.lg,
+  },
   dots: {
     flexDirection: "row",
     flexWrap: "wrap",

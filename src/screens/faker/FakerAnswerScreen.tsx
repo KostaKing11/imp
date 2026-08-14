@@ -1,21 +1,13 @@
 import React, { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Appear from "../../components/Appear";
 import BigButton from "../../components/BigButton";
 import FlipCard from "../../components/FlipCard";
 import PlayerCard from "../../components/PlayerCard";
 import Screen from "../../components/Screen";
 import { FakerAnswers, FakerRound, Player } from "../../game/types";
 import { t } from "../../i18n";
-import { colors, radius, spacing } from "../../theme";
+import { alpha, colors, radius, spacing } from "../../theme";
 
 export const FAKER_ANSWER_MAX = 50;
 
@@ -55,15 +47,15 @@ export default function FakerAnswerScreen({ players, round, onDone, onLeave }: P
   if (active) {
     return (
       <Screen>
-        <KeyboardAvoidingView
-          style={styles.cardScreen}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <View style={styles.cardScreen}>
           {/* The card keeps its shape and scrolls out of the way when the
               keyboard arrives, instead of being squashed into a sliver
               between the question and the answer box. Hold-to-reveal
               stays — in Faker the question really is a secret, so it must
-              not sit on screen while you type. */}
+              not sit on screen while you type.
+              No KeyboardAvoidingView: on Android it does nothing on the
+              way in and still eats the layout, and Screen already gives
+              up the keyboard's room for the whole app. */}
           <ScrollView
             style={styles.cardArea}
             contentContainerStyle={styles.cardAreaInner}
@@ -85,17 +77,19 @@ export default function FakerAnswerScreen({ players, round, onDone, onLeave }: P
             {peeked ? (
               <>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { borderColor: alpha(active.color, 0.6) }]}
                   value={text}
                   onChangeText={setText}
                   placeholder={t("fakerAnswerPlaceholder")}
-                  placeholderTextColor={colors.textDim}
+                  placeholderTextColor={colors.textFaint}
                   maxLength={FAKER_ANSWER_MAX}
+                  selectionColor={active.color}
                   returnKeyType="done"
                   onSubmitEditing={() => text.trim() && lockIn()}
                 />
                 <BigButton
                   label={t("fakerLockIn")}
+                  tone={active.color}
                   disabled={text.trim().length === 0}
                   onPress={lockIn}
                 />
@@ -104,7 +98,7 @@ export default function FakerAnswerScreen({ players, round, onDone, onLeave }: P
               <Text style={styles.privacy}>{t("nobodyLooking")}</Text>
             )}
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Screen>
     );
   }
@@ -118,19 +112,20 @@ export default function FakerAnswerScreen({ players, round, onDone, onLeave }: P
       <Text style={styles.subheading}>{t("fakerHandoutInstr")}</Text>
 
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-        {players.map((p) => {
+        {players.map((p, i) => {
           const done = answers[p.id] !== undefined;
           return (
-            <PlayerCard
-              key={p.id}
-              name={p.name}
-              color={p.color}
-              note={done ? null : t("tapToReveal")}
-              dimmed={done}
-              disabled={done}
-              onPress={() => open(p)}
-              right={done ? <Text style={[styles.check, { color: p.color }]}>✓</Text> : null}
-            />
+            <Appear key={p.id} index={i}>
+              <PlayerCard
+                name={p.name}
+                color={p.color}
+                note={done ? null : t("tapToReveal")}
+                dimmed={done}
+                disabled={done}
+                onPress={() => open(p)}
+                right={done ? <Text style={[styles.check, { color: p.color }]}>✓</Text> : null}
+              />
+            </Appear>
           );
         })}
       </ScrollView>
@@ -178,7 +173,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     paddingHorizontal: spacing.md,
   },
-  list: { gap: spacing.xs, paddingBottom: spacing.md },
+  // Centred, so a short roster does not leave the bottom half of the
+  // screen as a void under the last card.
+  list: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.xs,
+    paddingBottom: spacing.md,
+  },
   check: { fontSize: 22, fontWeight: "900" },
   bottom: { paddingBottom: spacing.md },
   cardScreen: {
@@ -214,15 +216,17 @@ const styles = StyleSheet.create({
     color: colors.text,
     textAlign: "center",
   },
+  // Outlined in the answerer's own colour, like every other box you type
+  // your own thing into.
   input: {
-    backgroundColor: colors.chip,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: alpha(colors.bg, 0.55),
+    borderWidth: 1.5,
     borderRadius: radius.md,
     color: colors.text,
     fontSize: 18,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 12,
+    fontWeight: "700",
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 14,
   },
   privacy: { fontSize: 14, color: colors.textDim, textAlign: "center" },
 });

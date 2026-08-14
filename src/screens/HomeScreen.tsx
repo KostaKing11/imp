@@ -14,9 +14,9 @@ import { HOW_TO_PLAY } from "../../data/howto";
 import AppModal from "../components/AppModal";
 import Appear from "../components/Appear";
 import BigButton from "../components/BigButton";
-import Chip from "../components/Chip";
 import ColorPicker from "../components/ColorPicker";
 import { SlidersIcon } from "../components/icons";
+import PlayerBubble from "../components/PlayerBubble";
 import Pop from "../components/Pop";
 import Pulse from "../components/Pulse";
 import Screen from "../components/Screen";
@@ -245,12 +245,12 @@ export default function HomeScreen({
       <SectionTitle tone={modeTint(gameMode)} hint={`${activePlayers.length}/${players.length}`}>
         {t("players")}
       </SectionTitle>
-      <View style={styles.chipWrap}>
+      <View style={styles.bubbleWrap}>
         {players.map((p) => (
-          <Chip
+          <PlayerBubble
             key={p.id}
-            label={p.name}
-            bg={p.color}
+            name={p.name}
+            color={p.color}
             active={p.enabled}
             onPress={() => togglePlayer(p.id)}
             onLongPress={() => {
@@ -259,7 +259,9 @@ export default function HomeScreen({
             }}
           />
         ))}
-        {players.length < MAX_PLAYERS ? <Chip label="＋" add onPress={addPlayer} /> : null}
+        {players.length < MAX_PLAYERS ? (
+          <PlayerBubble name="" add onPress={addPlayer} />
+        ) : null}
       </View>
     </>
   );
@@ -302,16 +304,21 @@ export default function HomeScreen({
         })}
         scrollEventThrottle={16}
       >
-        {/* how you're playing: everyone around one phone, or each on their own */}
-        <SectionTitle first>{t("playStyle")}</SectionTitle>
-        <Segmented
-          value={playStyle}
-          onChange={setPlayStyle}
-          options={[
-            { value: "single", label: t("onePhone") },
-            { value: "net", label: t("localMultiplayer") },
-          ]}
-        />
+        {/* How you're playing: everyone around one phone, or each on their
+            own. It used to be a titled section like everything else, which
+            gave the least interesting choice on the screen the most
+            valuable strip of it — it's a switch under the logo now, and
+            the line below says which is which. */}
+        <View style={styles.styleSwitch}>
+          <Segmented
+            value={playStyle}
+            onChange={setPlayStyle}
+            options={[
+              { value: "single", label: t("onePhone") },
+              { value: "net", label: t("localMultiplayer") },
+            ]}
+          />
+        </View>
         {/* "Local" and "Online" are short enough to fit but say nothing
             on their own, so the line underneath says which is which. */}
         <Text style={styles.styleWhat}>
@@ -322,6 +329,12 @@ export default function HomeScreen({
           // Local multiplayer: no roster, no categories here — the host
           // sets all that up inside the room.
           <View style={styles.netBox}>
+            {/* The bead you will be in the room, updating as you type and
+                pick — the screen used to be a name box, a grid of swatches
+                and a third of a screen of nothing under them. */}
+            <View style={styles.netMe}>
+              <PlayerBubble name={netName} color={netColor} size={92} showName={false} />
+            </View>
             <TextField
               label={t("yourName")}
               value={netName}
@@ -365,6 +378,7 @@ export default function HomeScreen({
             maxRoleCount={
               gameMode === "mafia" ? activePlayers.length : activePlayers.length - 1
             }
+            hero
             middleSlot={playersSection}
           />
         )}
@@ -373,6 +387,11 @@ export default function HomeScreen({
       {/* fixed bottom: start, or host / join. The gradient above it lets
           the list scroll away under the button instead of colliding. */}
       <View style={styles.startArea}>
+        {/* The gradient above fades down to solid background — and then
+            stopped, so the drifting light came back underneath it and the
+            seam read as a rectangle drawn around the button. This carries
+            the same solid colour on down past the bottom of the screen. */}
+        <View style={styles.startBase} pointerEvents="none" />
         <View style={[styles.fade, { width: windowWidth }]} pointerEvents="none">
           <Svg width={windowWidth} height={FADE_HEIGHT}>
             <Defs>
@@ -475,24 +494,49 @@ const styles = StyleSheet.create({
   },
   // Enough room under the last row that it scrolls clear of the start
   // button rather than being chopped through the middle by it.
+  // Deep enough that the last row can always be scrolled out from under
+  // the fade — the start area grows by the height of an error pill, and
+  // whatever is at the bottom used to end up half-buried under it.
   scroll: {
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.xl + spacing.md,
+    // Lets a short page (the online one) stretch to the full height so
+    // its box has something to centre itself inside.
+    flexGrow: 1,
   },
-  chipWrap: {
+  bubbleWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: spacing.xs + 2,
+    columnGap: spacing.xs,
+    rowGap: spacing.sm,
+  },
+  // Narrow and centred: two words do not need the width of the screen,
+  // and the switch should not compete with the shelf of games under it.
+  styleSwitch: {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: 280,
+    paddingTop: spacing.xs,
   },
   styleWhat: {
     ...type.caption,
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: "500",
     color: colors.textFaint,
     textAlign: "center",
     paddingTop: spacing.xs,
   },
+  // Grows to whatever is left under the switch and centres itself in it,
+  // so two controls do not sit pinned to the top of an empty screen.
   netBox: {
+    flex: 1,
+    justifyContent: "center",
     gap: spacing.md,
     paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  netMe: {
+    alignItems: "center",
+    paddingBottom: spacing.xs,
   },
   netHint: {
     ...type.caption,
@@ -545,6 +589,16 @@ const styles = StyleSheet.create({
     left: -spacing.md,
     top: -FADE_HEIGHT,
     height: FADE_HEIGHT,
+  },
+  // Runs the full width of the phone and past its bottom edge, so the
+  // gradient above it has something continuous to land on.
+  startBase: {
+    position: "absolute",
+    left: -spacing.md,
+    right: -spacing.md,
+    top: 0,
+    bottom: -spacing.md,
+    backgroundColor: colors.bg,
   },
   startErrorWrap: {
     alignSelf: "center",

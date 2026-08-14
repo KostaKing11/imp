@@ -260,7 +260,17 @@ export default function NetResultsView({
 }
 
 const styles = StyleSheet.create({
-  list: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md },
+  // Centred when it is short, and deep enough at the bottom that the last
+  // row can always be scrolled clear of the buttons — the vote list used
+  // to end up half underneath "New round".
+  list: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+  },
   outcome: {
     fontSize: 19,
     fontWeight: "800",

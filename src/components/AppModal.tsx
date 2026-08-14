@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
+  Easing,
   Modal,
   PanResponder,
   Pressable,
@@ -43,12 +44,23 @@ export default function AppModal({ visible, title, onClose, children }: Props) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
+  // A curve, not a spring, and a short one.
+  //
+  // This used to be a soft spring over the sheet's whole 900px of travel,
+  // which takes a second and a half to come to rest. That is not just slow
+  // to watch: the transform runs on the native thread while React still
+  // believes the sheet is parked at its final place, so a press that lands
+  // during it is measured against the wrong rectangle and thrown away.
+  // Which is exactly what "I have to tap Save twice, or wait a couple of
+  // seconds" was. 220ms of ease-out lands the sheet before a finger can
+  // reach it, and every button on it works on the first press.
   useEffect(() => {
     if (!visible) return;
     translateY.setValue(TRAVEL);
-    const run = Animated.spring(translateY, {
+    const run = Animated.timing(translateY, {
       toValue: 0,
-      ...motion.soft,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     });
     run.start();
@@ -66,7 +78,12 @@ export default function AppModal({ visible, title, onClose, children }: Props) {
         // Let the parent turn `visible` off and the effect above play the
         // exit — one exit path, so a flick and a tap look the same.
         if (g.dy > 110 || g.vy > 0.9) onCloseRef.current();
-        else Animated.spring(translateY, { toValue: 0, friction: 8, useNativeDriver: true }).start();
+        else
+          Animated.spring(translateY, {
+            toValue: 0,
+            ...motion.snap,
+            useNativeDriver: true,
+          }).start();
       },
     })
   ).current;

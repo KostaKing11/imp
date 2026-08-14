@@ -119,13 +119,19 @@ export default function NetLobby(props: Props) {
   // room's code once the panel carrying it has scrolled away. They swap
   // by fading through each other over the same stretch of scroll, so the
   // bar is never empty and never shows both.
+  // One hands over to the other with no overlap. They used to cross —
+  // title out over 40..110, code in over 70..130 — which left a 40px
+  // stretch of scroll with the room number printed straight through the
+  // word "Čekaonica". Handing over at a single point costs one frame
+  // where the bar is empty, which nobody can see mid-scroll, and never
+  // shows two things stacked.
   const titleOpacity = scrollY.interpolate({
-    inputRange: [40, 110],
+    inputRange: [40, 85],
     outputRange: [1, 0],
     extrapolate: "clamp",
   });
   const barOpacity = scrollY.interpolate({
-    inputRange: [70, 130],
+    inputRange: [85, 130],
     outputRange: [0, 1],
     extrapolate: "clamp",
   });
@@ -287,6 +293,10 @@ export default function NetLobby(props: Props) {
             playerCount={players.length}
             skalaTurns={props.skalaTurns}
             setSkalaTurns={props.setSkalaTurns}
+            // Same shelf as the home screen. Guests walk into a room
+            // without knowing what any of these games are, and small dim
+            // squares were not going to tell them.
+            hero
             maxRoleCount={Math.max(
               1,
               props.gameMode === "mafia" ? players.length : players.length - 1
@@ -294,15 +304,26 @@ export default function NetLobby(props: Props) {
           />
         ) : (
           // Nothing on this screen can move for a player who is not the
-          // host, so the one line they do have breathes.
-          <Pulse to={1.03} period={1400}>
-            <Text style={styles.waiting}>{t("waitingForHost")}</Text>
-          </Pulse>
+          // host, so the one line they do have breathes — and it sits in
+          // the middle of the room left over rather than tucked under the
+          // roster with half a screen empty below it.
+          <View style={styles.waitingWrap}>
+            <Pulse to={1.03} period={1400}>
+              <Text style={styles.waiting}>{t("waitingForHost")}</Text>
+            </Pulse>
+          </View>
         )}
       </Animated.ScrollView>
 
       {isHost ? (
         <View style={styles.bottom}>
+          {/* The list scrolls up behind these buttons. Without something
+              solid under them the mode card simply died halfway into the
+              button — the same seam the home screen had. */}
+          <View style={styles.bottomBase} pointerEvents="none" />
+          <View style={styles.bottomFade} pointerEvents="none">
+            <Gradient from={alpha(colors.bg, 0)} to={colors.bg} angle={1} />
+          </View>
           {props.tournament
             ? noModesOn && <Text style={styles.error}>{t("tourNoModes")}</Text>
             : problemText && <Text style={styles.error}>{problemText}</Text>}
@@ -350,7 +371,10 @@ export default function NetLobby(props: Props) {
 const styles = StyleSheet.create({
   // The header owns the top of the screen now, so the list starts below
   // it rather than sliding its own title underneath.
-  area: { paddingBottom: spacing.md, paddingTop: 62, gap: spacing.xs },
+  // Deep enough at the bottom that the last thing in the list can always
+  // be scrolled out from under the start button.
+  area: { flexGrow: 1, paddingBottom: spacing.xl, paddingTop: 62, gap: spacing.xs },
+  waitingWrap: { flex: 1, justifyContent: "center", paddingVertical: spacing.lg },
   // `top` and `height` come from the safe-area inset at render time, so
   // the strip always reaches the very top of the screen.
   headerBar: {
@@ -471,4 +495,19 @@ const styles = StyleSheet.create({
   playerList: { gap: spacing.xs, alignSelf: "stretch" },
   kickMark: { fontSize: 14, fontWeight: "900", opacity: 0.7 },
   bottom: { gap: spacing.xs, paddingBottom: spacing.md },
+  bottomBase: {
+    position: "absolute",
+    left: -spacing.md,
+    right: -spacing.md,
+    top: 0,
+    bottom: -spacing.md,
+    backgroundColor: colors.bg,
+  },
+  bottomFade: {
+    position: "absolute",
+    left: -spacing.md,
+    right: -spacing.md,
+    top: -56,
+    height: 56,
+  },
 });

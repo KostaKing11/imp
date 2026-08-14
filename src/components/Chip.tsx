@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
-import { alpha, colors, motion, radius, spacing, type } from "../theme";
+import { alpha, colors, gradients, motion, radius, spacing, type } from "../theme";
+import Gradient from "./Gradient";
 import { usePressScale } from "./usePressScale";
 
 type Props = {
@@ -72,9 +73,14 @@ export default function Chip({
       >
         {bg && !add ? (
           <View style={[styles.dot, { backgroundColor: active ? bg : colors.disabled }]}>
-            {/* A lit rim on the dot so a player's colour reads as a bead
-                rather than a printed circle. */}
-            {active ? <View style={styles.dotGloss} pointerEvents="none" /> : null}
+            {/* Lit from above so the dot reads as a bead rather than a
+                printed circle. It used to be a flat white cap over the
+                top half, which at this size just looked like the dot had
+                been painted in two colours — the same ramp the player
+                beads use gives it the roundness without the seam. */}
+            {active ? (
+              <Gradient from={gradients.of(bg)[0]} to={gradients.of(bg)[1]} angle={0.9} />
+            ) : null}
           </View>
         ) : null}
 
@@ -122,14 +128,6 @@ const styles = StyleSheet.create({
     height: 11,
     borderRadius: 6,
     overflow: "hidden",
-  },
-  dotGloss: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: "45%",
-    backgroundColor: "rgba(255,255,255,0.42)",
   },
   label: {
     ...type.button,

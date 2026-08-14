@@ -8,6 +8,8 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import AppModal from "../../components/AppModal";
+import BigButton from "../../components/BigButton";
 import Chip from "../../components/Chip";
 import Gradient from "../../components/Gradient";
 import {
@@ -25,12 +27,13 @@ import { usePressScale } from "../../components/usePressScale";
 import {
   CategoryState,
   FakerCategoryState,
+  GAME_MODES,
   GameMode,
   PairCategoryState,
   RoleDef,
   SpectrumCategoryState,
 } from "../../game/types";
-import { modeLabel, roleName, t } from "../../i18n";
+import { modeBlurb, modeLabel, roleName, roundsWord, t, tf } from "../../i18n";
 import {
   alpha,
   colors,
@@ -52,6 +55,26 @@ import RoleEditor from "../editors/RoleEditor";
 // and lit in it, so which mode is picked reads from across the table.
 const MODE_CARD_W = 118;
 const MODE_GAP = 10;
+
+// The home screen shows the same seven modes as a swipeable shelf of big
+// cards instead — one at a time, with its name and its one-line pitch, so
+// picking a game is the first thing the screen does rather than the third
+// row of a settings form. The lobby keeps the small row.
+const HERO_GAP = 12;
+// Name + two lines of pitch along the bottom of a hero card.
+const HERO_FOOT = 76;
+
+// How many people each mode needs, printed on its card. Kept as text
+// because "2" and "3+" are different claims, not different numbers.
+const MODE_PLAYERS: Record<GameMode, string> = {
+  imp: "3+",
+  odd: "3+",
+  mafia: "3+",
+  blef: "2",
+  faker: "3+",
+  skala: "2+",
+  sync: "2+",
+};
 
 // One mode's artwork, with its name printed along the bottom — the row
 // used to be seven pictures and a caption somewhere else, which meant
@@ -132,6 +155,130 @@ function ModeCard({
   );
 }
 
+// The big version of the same card: artwork above, name and pitch below,
+// how many people it takes in the corner. Only the picked one is in
+// colour — its neighbours sit back a little, dimmed, half off the edge of
+// the screen, which is what says the shelf can be swiped.
+function HeroCard({
+  selected,
+  tint,
+  mark,
+  label,
+  blurb,
+  players,
+  width,
+  onPress,
+}: {
+  selected: boolean;
+  tint: string;
+  mark: React.ReactNode;
+  label: string;
+  blurb: string;
+  players: string;
+  width: number;
+  onPress: () => void;
+}) {
+  const press = usePressScale(0.96);
+  const lift = useRef(new Animated.Value(selected ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.spring(lift, {
+      toValue: selected ? 1 : 0,
+      ...motion.pop,
+      useNativeDriver: true,
+    }).start();
+  }, [selected, lift]);
+
+  const grow = lift.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] });
+
+  return (
+    <Animated.View style={{ transform: [{ scale: grow }, { scale: press.scale }] }}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={[
+          styles.hero,
+          { width, height: Math.round(width * 1.04) },
+          { borderColor: selected ? tint : colors.borderSoft },
+          selected && [styles.heroSelected, elevation.glowStrong(tint)],
+        ]}
+      >
+        <View style={styles.heroArt}>
+          <Gradient from={alpha(tint, 0.4)} to={alpha(tint, 0.03)} angle={0.85} />
+          {mark}
+        </View>
+
+        {/* Same trick as the small card: the dimmer stays mounted and only
+            changes colour, because remounting children over a rounded clip
+            makes the artwork blink out on Android. */}
+        <View style={[styles.heroDim, selected && styles.heroDimOff]} pointerEvents="none" />
+
+        <View style={styles.heroFoot}>
+          <Text style={[styles.heroName, selected && { color: tint }]} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text style={styles.heroBlurb} numberOfLines={2}>
+            {blurb}
+          </Text>
+        </View>
+
+        <View
+          style={[styles.heroBadge, selected && { borderColor: alpha(tint, 0.55) }]}
+          pointerEvents="none"
+        >
+          <Text style={[styles.heroBadgeText, selected && { color: tint }]}>
+            {`${players} ${t("playersShort")}`}
+          </Text>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+// Where a list used to be printed out in full: a tile that says how the
+// list stands and opens it when you actually want to change it. Two of
+// these are about a fifth of the room that ten category pills and five
+// role pills were taking on the screen you look at before every game.
+function SetupTile({
+  label,
+  value,
+  tint,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  tint: string;
+  onPress: () => void;
+}) {
+  const press = usePressScale(0.96);
+  return (
+    <Animated.View style={[styles.tileWrap, press.style]}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value}`}
+      >
+        {/* The same coloured tick the section headings use, so a tile
+            reads as the heading it replaced. */}
+        <View style={[styles.tileTick, { backgroundColor: tint }]} />
+        <View style={styles.tileText}>
+          <Text style={styles.tileLabel} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text style={styles.tileValue} numberOfLines={1}>
+            {value}
+          </Text>
+        </View>
+        <Text style={styles.tileChevron}>›</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 // The mode / categories / roles part of a game setup. Shared by the home
 // screen (one phone) and the local-multiplayer lobby (host only), so both
 // places edit exactly the same lists.
@@ -157,6 +304,8 @@ type Props = {
   middleSlot?: React.ReactNode;
   // Modes to leave out of the row.
   hiddenModes?: GameMode[];
+  // Big swipeable cards instead of the small row (the home screen).
+  hero?: boolean;
   // Skala plays whole turns around the table, so its round count is
   // always a multiple of however many are playing.
   playerCount: number;
@@ -182,6 +331,7 @@ export default function GameSetup({
   maxRoleCount,
   middleSlot,
   hiddenModes = [],
+  hero = false,
   playerCount,
   skalaTurns,
   setSkalaTurns,
@@ -195,20 +345,54 @@ export default function GameSetup({
   const [editingRole, setEditingRole] = useState<RoleDef | null>(null);
   const [roleIsNew, setRoleIsNew] = useState(false);
   const [countRoleId, setCountRoleId] = useState<string | null>(null);
+  // Which list is open as a sheet, if any.
+  const [sheet, setSheet] = useState<"categories" | "roles" | "rounds" | null>(null);
   const modeScrollRef = useRef<ScrollView>(null);
   const { width: screenWidth } = useWindowDimensions();
 
   // Coming back from another screen used to leave the row parked at the
   // start with the selected card off to the right, which read as nothing
   // being selected at all. Centre it instead.
-  const modeOrder: GameMode[] = ["imp", "odd", "mafia", "blef", "faker", "skala", "sync"];
-  const visibleModes = modeOrder.filter((m) => !hiddenModes.includes(m));
+  const visibleModes = GAME_MODES.filter((m) => !hiddenModes.includes(m));
+
+  // Hero cards are sized off the screen so a card's neighbours always peek
+  // in by the same amount, whatever the phone. The side padding is half
+  // the leftover, which puts card N dead centre at exactly N steps —
+  // that's what lets the shelf snap and what makes the maths below one
+  // multiplication instead of four terms.
+  const heroWidth = Math.min(300, Math.round(screenWidth * 0.66));
+  const heroStep = heroWidth + HERO_GAP;
+  const heroPad = Math.max(spacing.md, Math.round((screenWidth - heroWidth) / 2));
+
   const centreSelected = (animated: boolean) => {
     const index = visibleModes.indexOf(gameMode);
     if (index < 0) return;
+    if (hero) {
+      modeScrollRef.current?.scrollTo({ x: index * heroStep, animated });
+      return;
+    }
     const step = MODE_CARD_W + MODE_GAP;
     const x = Math.max(0, index * step + MODE_CARD_W / 2 - screenWidth / 2 + spacing.md);
     modeScrollRef.current?.scrollTo({ x, animated });
+  };
+
+  // Only a scroll the user started counts as a choice.
+  //
+  // Centring the shelf is itself a scroll, and an animated scrollTo ends
+  // in a momentum event exactly like a swipe does. On a cold start that
+  // fires before the row has measured itself, so it lands clamped at zero
+  // and reads as "the player picked the first card" — which quietly reset
+  // the saved mode to IMP Classic every single time the app was opened.
+  const dragged = useRef(false);
+
+  // Swiping the shelf picks a mode as well as tapping one does — a card
+  // that comes to rest in the middle of the screen is the one you chose.
+  const pickAtOffset = (x: number) => {
+    if (!dragged.current) return;
+    dragged.current = false;
+    const index = Math.max(0, Math.min(visibleModes.length - 1, Math.round(x / heroStep)));
+    const mode = visibleModes[index];
+    if (mode && mode !== gameMode) setGameMode(mode);
   };
 
   useEffect(() => {
@@ -305,8 +489,18 @@ export default function GameSetup({
 
   const countRole = currentRoles.find((r) => r.id === countRoleId) ?? null;
 
-  // "3/8" next to the section heading — how many of the lists are in play
-  // without having to count the lit pills.
+  // What the two tiles count. Mafia has no word lists at all, and Scale
+  // deliberately has one list that is always on — picking which flavours
+  // of scale were switched on was a menu in front of a game nobody had
+  // played yet.
+  const hasCategories = gameMode !== "mafia" && gameMode !== "skala";
+  const hasRoles = gameMode === "imp" || gameMode === "mafia";
+  // Scale's only setting is how long the game is, and it belongs in the
+  // same row as the others rather than being the one thing that gets a
+  // whole stepper printed on the front page.
+  const hasRounds = gameMode === "skala";
+  const skalaRounds = skalaTurns * Math.max(1, playerCount);
+
   const activeCategories =
     gameMode === "faker"
       ? fakerCategories
@@ -315,8 +509,13 @@ export default function GameSetup({
         : gameMode === "skala"
           ? spectrumCategories
           : categories;
-  const categoryHint = `${activeCategories.filter((c) => c.enabled).length}/${activeCategories.length}`;
-  const roleHint = `${currentRoles.reduce((n, r) => n + r.count, 0)}`;
+  const categoryValue = tf("xOfY", {
+    n: activeCategories.filter((c) => c.enabled).length,
+    m: activeCategories.length,
+  });
+  const roleValue = tf("rolesInPlay", {
+    n: currentRoles.reduce((n, r) => n + r.count, 0),
+  });
 
   // One drawing per mode, all in the same hand — see components/icons.
   const MODE_MARK: Record<GameMode, React.ComponentType<{ size?: number; color: string }>> = {
@@ -333,6 +532,20 @@ export default function GameSetup({
     if (hiddenModes.includes(mode)) return null;
     const Mark = MODE_MARK[mode];
     const tone = modeTint(mode);
+    if (hero)
+      return (
+        <HeroCard
+          key={mode}
+          selected={gameMode === mode}
+          tint={tone}
+          mark={<Mark size={Math.round(heroWidth * 0.5)} color={tone} />}
+          label={modeLabel(mode)}
+          blurb={modeBlurb(mode)}
+          players={MODE_PLAYERS[mode]}
+          width={heroWidth}
+          onPress={() => setGameMode(mode)}
+        />
+      );
     return (
       <ModeCard
         key={mode}
@@ -353,9 +566,13 @@ export default function GameSetup({
 
   return (
     <>
-      <SectionTitle tone={tint} hint={modeLabel(gameMode)}>
-        {t("gameMode")}
-      </SectionTitle>
+      {/* A hero card prints its own name, so a heading over it would just
+          be the same word twice. */}
+      {hero ? null : (
+        <SectionTitle tone={tint} hint={modeLabel(gameMode)}>
+          {t("gameMode")}
+        </SectionTitle>
+      )}
       {/* Horizontally scrollable so cards keep their size as modes are
           added — no visible scrollbar, you just swipe the row. It bleeds
           past the screen padding so a card can sit half off the edge and
@@ -365,7 +582,18 @@ export default function GameSetup({
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.modeScroll}
-        contentContainerStyle={styles.modes}
+        contentContainerStyle={[
+          styles.modes,
+          hero && { gap: HERO_GAP, paddingHorizontal: heroPad, paddingVertical: spacing.sm },
+        ]}
+        // One card per swipe, and the one it lands on is the one picked.
+        snapToInterval={hero ? heroStep : undefined}
+        disableIntervalMomentum={hero}
+        decelerationRate={hero ? "fast" : "normal"}
+        onScrollBeginDrag={hero ? () => (dragged.current = true) : undefined}
+        onMomentumScrollEnd={
+          hero ? (e) => pickAtOffset(e.nativeEvent.contentOffset.x) : undefined
+        }
         // The first jump has to wait until the row has measured itself;
         // scrolling before that silently clamps to zero.
         onContentSizeChange={() => centreSelected(false)}
@@ -381,17 +609,48 @@ export default function GameSetup({
 
       {middleSlot}
 
+      {/* Two tiles instead of two lists. Everything a glance needs — how
+          many lists are on, how many roles are dealt — without the pills
+          themselves pushing the game off the bottom of the screen. */}
+      {hasCategories || hasRoles || hasRounds ? (
+        <View style={styles.tiles}>
+          {hasRounds ? (
+            <SetupTile
+              label={t("skalaRoundsLabel")}
+              value={`${skalaRounds} ${roundsWord(skalaRounds)}`}
+              tint={tint}
+              onPress={() => setSheet("rounds")}
+            />
+          ) : null}
+          {hasCategories ? (
+            <SetupTile
+              label={t("categories")}
+              value={categoryValue}
+              tint={tint}
+              onPress={() => setSheet("categories")}
+            />
+          ) : null}
+          {hasRoles ? (
+            <SetupTile
+              label={t("roles")}
+              value={roleValue}
+              tint={tint}
+              onPress={() => setSheet("roles")}
+            />
+          ) : null}
+        </View>
+      ) : null}
+
       {/* categories — words (IMP/Bluff), pairs (Odd One Out), questions (Faker) */}
-      {/* Mafia has no word lists at all, and Scale deliberately has one
-          list that is always on — picking which flavours of scale were
-          switched on was a menu in front of a game nobody had played. */}
-      {gameMode !== "mafia" && gameMode !== "skala" ? (
-        <>
-          <SectionTitle tone={tint} hint={categoryHint}>
-            {t("categories")}
-          </SectionTitle>
-          <View style={styles.chipWrap}>
-            {gameMode === "faker" ? (
+      <AppModal
+        visible={sheet === "categories"}
+        title={t("categories")}
+        onClose={() => setSheet(null)}
+      >
+        {/* Holding a pill to edit it was a thing you had to be told. */}
+        <Text style={styles.sheetHint}>{t("categoriesHint")}</Text>
+        <View style={styles.chipWrap}>
+          {gameMode === "faker" ? (
               <>
                 {fakerCategories.map((c) => (
                   <Chip
@@ -455,37 +714,34 @@ export default function GameSetup({
                 <Chip label="＋" add onPress={addPairCategory} />
               </>
             )}
-          </View>
-        </>
-      ) : null}
+        </View>
+        <BigButton label={t("done")} variant="secondary" compact onPress={() => setSheet(null)} />
+      </AppModal>
 
       {/* Skala: how many times round the table. One turn means everybody
           calls once, so the round count moves in whole tables. */}
-      {gameMode === "skala" ? (
-        <>
-          <SectionTitle tone={tint} hint={`${skalaTurns * Math.max(1, playerCount)}`}>
-            {t("skalaRoundsLabel")}
-          </SectionTitle>
-          <Stepper
-            label={t("skalaRoundsStepper")}
-            value={skalaTurns * Math.max(1, playerCount)}
-            min={Math.max(1, playerCount)}
-            max={Math.max(1, playerCount) * 5}
-            step={Math.max(1, playerCount)}
-            onChange={(v) => setSkalaTurns(Math.max(1, Math.round(v / Math.max(1, playerCount))))}
-            tone={tint}
-          />
-        </>
-      ) : null}
+      <AppModal
+        visible={sheet === "rounds"}
+        title={t("skalaRoundsLabel")}
+        onClose={() => setSheet(null)}
+      >
+        <Stepper
+          label={t("skalaRoundsStepper")}
+          value={skalaRounds}
+          min={Math.max(1, playerCount)}
+          max={Math.max(1, playerCount) * 5}
+          step={Math.max(1, playerCount)}
+          onChange={(v) => setSkalaTurns(Math.max(1, Math.round(v / Math.max(1, playerCount))))}
+          tone={tint}
+        />
+        <BigButton label={t("done")} variant="secondary" compact onPress={() => setSheet(null)} />
+      </AppModal>
 
       {/* roles — IMP Classic & Mafia only (Odd One Out and Blef have none) */}
-      {gameMode === "imp" || gameMode === "mafia" ? (
-        <>
-          <SectionTitle tone={tint} hint={roleHint}>
-            {t("roles")}
-          </SectionTitle>
-          <View style={styles.chipWrap}>
-            {currentRoles.map((r) => (
+      <AppModal visible={sheet === "roles"} title={t("roles")} onClose={() => setSheet(null)}>
+        <Text style={styles.sheetHint}>{t("rolesHint")}</Text>
+        <View style={styles.chipWrap}>
+          {currentRoles.map((r) => (
               <Chip
                 key={r.id}
                 label={roleName(r)}
@@ -502,11 +758,11 @@ export default function GameSetup({
                     : undefined
                 }
               />
-            ))}
-            <Chip label="＋" add onPress={addRole} />
-          </View>
-        </>
-      ) : null}
+          ))}
+          <Chip label="＋" add onPress={addRole} />
+        </View>
+        <BigButton label={t("done")} variant="secondary" compact onPress={() => setSheet(null)} />
+      </AppModal>
 
       {/* pop-ups */}
       <CategoryEditor
@@ -661,5 +917,136 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.xs + 2,
+  },
+
+  // ---- setup tiles ----
+  tiles: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  tileWrap: {
+    flex: 1,
+  },
+  tile: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs + 2,
+    minHeight: 62,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: alpha(colors.card, 0.8),
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
+  tilePressed: {
+    backgroundColor: colors.cardPressed,
+  },
+  tileTick: {
+    width: 4,
+    height: 26,
+    borderRadius: 2,
+  },
+  tileText: {
+    flex: 1,
+  },
+  tileLabel: {
+    ...type.eyebrow,
+    fontSize: 10.5,
+    letterSpacing: 1.1,
+    color: colors.textFaint,
+  },
+  tileValue: {
+    ...type.bodyStrong,
+    fontSize: 15,
+    color: colors.text,
+    paddingTop: 3,
+  },
+  tileChevron: {
+    fontSize: 24,
+    lineHeight: 26,
+    fontWeight: "700",
+    color: colors.textFaint,
+  },
+  sheetHint: {
+    ...type.caption,
+    fontSize: 13,
+    fontWeight: "500",
+    lineHeight: 19,
+    color: colors.textFaint,
+    paddingBottom: spacing.xxs,
+  },
+
+  // ---- hero cards ----
+  hero: {
+    borderRadius: radius.xl,
+    overflow: "hidden",
+    backgroundColor: colors.bg,
+    borderWidth: 2,
+    justifyContent: "flex-end",
+  },
+  heroSelected: {
+    borderWidth: 3,
+  },
+  heroArt: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    // Stops where the name starts, so the drawing is never behind text.
+    bottom: HERO_FOOT,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroFoot: {
+    height: HERO_FOOT,
+    paddingHorizontal: spacing.sm + 2,
+    paddingTop: 9,
+    backgroundColor: colors.bgSoft,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSoft,
+  },
+  heroName: {
+    ...type.heading,
+    fontSize: 19,
+    color: colors.text,
+  },
+  heroBlurb: {
+    ...type.caption,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
+    color: colors.textFaint,
+    paddingTop: 3,
+  },
+  heroDim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    // Enough to push the neighbours back, not so much that you cannot see
+    // what the next game is before you swipe to it.
+    backgroundColor: "rgba(6,4,14,0.5)",
+  },
+  heroDimOff: {
+    backgroundColor: "transparent",
+  },
+  heroBadge: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    backgroundColor: alpha(colors.bg, 0.72),
+  },
+  heroBadgeText: {
+    ...type.caption,
+    fontSize: 11,
+    color: colors.textDim,
   },
 });

@@ -474,6 +474,16 @@ export class RoomHost {
     const points: Record<string, number> = {};
     for (const [id, g] of Object.entries(round.guesses)) points[id] = skalaPoints(g, round.target);
 
+    // The caller earns the average of their guessers — scoreSkalaRound has
+    // always paid it into the running total, but it never reached the
+    // round's own table, so the one player whose whole job was that clue
+    // watched everyone else collect points and never saw their own.
+    const guessIds = Object.keys(round.guesses);
+    if (guessIds.length > 0) {
+      const total = guessIds.reduce((sum, id) => sum + points[id], 0);
+      points[round.clueGiverId] = Math.round(total / guessIds.length);
+    }
+
     const scored = scoreSkalaRound(this.skalaGame, round);
     this.skalaGame = scored;
     this.state.skala = {

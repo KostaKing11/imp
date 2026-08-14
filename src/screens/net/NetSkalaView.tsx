@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import BigButton from "../../components/BigButton";
 import Dial from "../../components/Dial";
+import PlayerBubble from "../../components/PlayerBubble";
 import PlayerCard from "../../components/PlayerCard";
+import Pulse from "../../components/Pulse";
 import TextField from "../../components/TextField";
 import { useScrollToInputOnKeyboard } from "../../components/useScrollToInput";
 import WaitingOn from "../../components/WaitingOn";
@@ -70,8 +72,15 @@ export default function NetSkalaView({
   if (state.phase === "skalaClue") {
     if (!iAmGiver) {
       return (
+        // Everyone else is looking at a black screen with one line on it
+        // while the caller thinks. Give them the person to look at.
         <View style={styles.center}>
           {header}
+          {giver ? (
+            <Pulse to={1.03} period={1500}>
+              <PlayerBubble name={giver.name} color={giver.color} size={84} showName={false} />
+            </Pulse>
+          ) : null}
           <Text style={styles.waitBig}>{tf("skalaWaitingClue", { name: giver?.name ?? "" })}</Text>
         </View>
       );
@@ -201,6 +210,15 @@ export default function NetSkalaView({
                   name={p.name}
                   color={p.color}
                   note={p.id === myId ? t("youTag") : null}
+                  // The caller is in this table now, so say which one they
+                  // are — their points came from everyone else's guesses,
+                  // not from a guess of their own.
+                  badgeRight={
+                    playerId === skala.clueGiverId ? (
+                      <Text style={styles.callerTag}>{t("skalaCallerTag")}</Text>
+                    ) : null
+                  }
+                  badgeRightColor={p.color}
                   right={<Text style={[styles.points, { color: p.color }]}>+{points}</Text>}
                 />
               ) : null;
@@ -218,7 +236,15 @@ export default function NetSkalaView({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  scroll: { gap: spacing.sm, paddingTop: spacing.md, paddingBottom: spacing.md },
+  // Centred in whatever is left over — the dial is a big round thing and
+  // it wants the middle of the screen, not the top of it.
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
   eyebrow: { ...type.eyebrow, color: colors.textFaint, textAlign: "center" },
   title: { ...type.title, fontSize: 24, color: colors.text, textAlign: "center" },
   hint: {
@@ -243,5 +269,6 @@ const styles = StyleSheet.create({
   clueText: { fontSize: 26, fontWeight: "900", textAlign: "center" },
   list: { gap: spacing.xs },
   points: { fontSize: 22, fontWeight: "900" },
+  callerTag: { fontSize: 10, fontWeight: "900", color: colors.text, letterSpacing: 0.6 },
   counter: { ...type.caption, fontSize: 13, color: colors.textFaint, textAlign: "center" },
 });

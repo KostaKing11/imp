@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import BigButton from "../../components/BigButton";
+import PlayerBubble from "../../components/PlayerBubble";
 import TextField from "../../components/TextField";
 import { useScrollToInputOnKeyboard } from "../../components/useScrollToInput";
 import WaitingOn from "../../components/WaitingOn";
@@ -164,8 +165,18 @@ export default function NetSyncView({
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[styles.wordOwner, { color: p?.color }]}>{p?.name}</Text>
-              <Text style={styles.wordText}>{w}</Text>
+              {/* The same bead the roster uses, so a word belongs to a
+                  face and not just to a line of small print. */}
+              <PlayerBubble
+                name={p?.name ?? ""}
+                color={p?.color ?? colors.textDim}
+                size={38}
+                showName={false}
+              />
+              <View style={styles.wordText}>
+                <Text style={[styles.wordOwner, { color: p?.color }]}>{p?.name}</Text>
+                <Text style={styles.word}>{w}</Text>
+              </View>
             </Pressable>
           );
         })}
@@ -193,7 +204,13 @@ export default function NetSyncView({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  scroll: { gap: spacing.sm, paddingTop: spacing.md, paddingBottom: spacing.md },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
   eyebrow: { ...type.eyebrow, color: colors.textFaint, textAlign: "center" },
   label: { ...type.eyebrow, color: colors.textDim, textAlign: "center" },
   title: { ...type.title, fontSize: 24, color: colors.text, textAlign: "center" },
@@ -217,13 +234,17 @@ const styles = StyleSheet.create({
   targetDot: { fontSize: 26, fontWeight: "900", color: colors.textFaint },
   list: { gap: spacing.xs },
   wordCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     borderRadius: radius.lg,
     borderWidth: 1.5,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm + 2,
   },
   wordOwner: { ...type.caption, fontSize: 12 },
-  wordText: { fontSize: 24, fontWeight: "900", color: colors.text },
+  wordText: { flex: 1 },
+  word: { fontSize: 24, fontWeight: "900", color: colors.text },
   pressed: { opacity: 0.75 },
   matched: { ...type.display, fontSize: 40, textAlign: "center" },
   winnerRow: {

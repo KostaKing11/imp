@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Appear from "../../components/Appear";
 import BigButton from "../../components/BigButton";
+import PlayerBubble from "../../components/PlayerBubble";
 import Screen from "../../components/Screen";
 import { FakerAnswers, Player } from "../../game/types";
 import { t } from "../../i18n";
-import { colors, radius, spacing } from "../../theme";
+import { alpha, colors, radius, spacing } from "../../theme";
 
 type Props = {
   players: Player[];
@@ -62,15 +64,18 @@ export default function FakerAnswersScreen({
         <View style={styles.questionPill}>
           <Text style={styles.questionPillText}>{question}</Text>
         </View>
-        {players.map((p) => (
-          <View key={p.id} style={styles.answerCard}>
-            <View style={[styles.nameChip, { borderColor: p.color }]}>
-              <Text style={[styles.nameText, { color: p.color }]} numberOfLines={1}>
-                {p.name}
-              </Text>
+        {players.map((p, i) => (
+          <Appear key={p.id} index={i}>
+            <View style={[styles.answerCard, { borderColor: alpha(p.color, 0.5) }]}>
+              <PlayerBubble name={p.name} color={p.color} size={38} showName={false} />
+              <View style={styles.answerText}>
+                <Text style={[styles.nameText, { color: p.color }]} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                <Text style={styles.answer}>{answers[p.id] || "—"}</Text>
+              </View>
             </View>
-            <Text style={styles.answer}>{answers[p.id] || "—"}</Text>
-          </View>
+          </Appear>
         ))}
       </ScrollView>
 
@@ -149,34 +154,35 @@ const styles = StyleSheet.create({
     color: colors.textDim,
     textAlign: "center",
   },
+  // Centred, so four short answers do not sit against the instructions
+  // with the bottom third of the screen empty under them.
   list: {
+    flexGrow: 1,
+    justifyContent: "center",
     gap: spacing.sm,
     paddingBottom: spacing.md,
   },
   answerCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.sm,
-    gap: spacing.xs,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
   },
-  nameChip: {
-    alignSelf: "flex-start",
-    borderRadius: radius.sm,
-    borderWidth: 2,
-    paddingVertical: 3,
-    paddingHorizontal: 10,
+  answerText: {
+    flex: 1,
   },
   nameText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "800",
   },
   answer: {
     fontSize: 20,
-    fontWeight: "700",
+    fontWeight: "800",
     color: colors.text,
-    paddingHorizontal: 2,
   },
   bottom: {
     paddingBottom: spacing.md,

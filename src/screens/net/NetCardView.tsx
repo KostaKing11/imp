@@ -2,10 +2,11 @@ import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import BigButton from "../../components/BigButton";
 import FlipCard from "../../components/FlipCard";
+import Gradient from "../../components/Gradient";
 import { t, tf } from "../../i18n";
 import { NetCard } from "../../net/protocol";
-import { colors, radius, spacing } from "../../theme";
-import { capitalize } from "../../utils";
+import { alpha, colors, gradients, mix, radius, spacing, type } from "../../theme";
+import { capitalize, textColorFor } from "../../utils";
 
 type Props = {
   card: NetCard | null;
@@ -70,14 +71,35 @@ export default function NetCardView({
         onPeeked={() => setPeeked(true)}
       >
         {card?.roleName ? (
-          <Text style={[styles.roleName, { color: faceColor }]}>{card.roleName}</Text>
+          <>
+            <Text style={[styles.eyebrow, { color: mix(faceColor, "#FFFFFF", 0.4) }]}>
+              {t("yourRoleLabel")}
+            </Text>
+            <Text style={[styles.roleName, { color: faceColor }]}>{card.roleName}</Text>
+          </>
         ) : null}
         {card?.roleDesc ? <Text style={styles.roleDesc}>{card.roleDesc}</Text> : null}
 
+        {/* The line this whole card exists to deliver, on a plate in the
+            role's own colour — the same one the one-phone card uses. An
+            outline here let the eye slide straight past it. */}
         {valueLabel ? (
-          <View style={[styles.valueBox, { borderColor: faceColor }]}>
-            <Text style={styles.valueLabel}>{valueLabel}</Text>
-            <Text style={[styles.value, { color: faceColor }]}>
+          <View style={[styles.plate, { borderColor: alpha(faceColor, 0.5) }]}>
+            <Gradient
+              from={gradients.of(faceColor)[0]}
+              to={gradients.of(faceColor)[1]}
+              angle={0.85}
+            />
+            <View style={styles.plateGloss} pointerEvents="none">
+              <Gradient from="rgba(255,255,255,0.18)" to="rgba(255,255,255,0)" angle={1} />
+            </View>
+            <Text style={[styles.plateLabel, { color: textColorFor(faceColor) }]}>
+              {valueLabel}
+            </Text>
+            <Text
+              style={[styles.plateValue, { color: textColorFor(faceColor) }]}
+              numberOfLines={2}
+            >
               {capitalize(card?.value ?? "")}
             </Text>
           </View>
@@ -117,16 +139,41 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.textDim,
   },
-  valueBox: {
+  eyebrow: {
+    ...type.eyebrow,
+    fontSize: 10.5,
+    letterSpacing: 1.6,
+  },
+  plate: {
     alignItems: "center",
     alignSelf: "stretch",
-    borderWidth: 2,
+    marginTop: spacing.xs,
+    borderWidth: 1,
     borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
+    overflow: "hidden",
   },
-  valueLabel: { fontSize: 14, color: colors.textDim },
-  value: { fontSize: 34, fontWeight: "900", textAlign: "center" },
+  plateGloss: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "55%",
+  },
+  plateLabel: {
+    ...type.eyebrow,
+    fontSize: 10,
+    letterSpacing: 1.4,
+    opacity: 0.75,
+  },
+  plateValue: {
+    fontSize: 32,
+    fontWeight: "900",
+    letterSpacing: -0.5,
+    textAlign: "center",
+    marginTop: 2,
+  },
   note: { fontSize: 14, lineHeight: 20, textAlign: "center", color: colors.textDim },
   extra: { fontSize: 16, fontWeight: "800", textAlign: "center" },
   bottom: {

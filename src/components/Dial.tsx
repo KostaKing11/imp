@@ -14,6 +14,11 @@ const R_OUT = 132;
 const R_IN = 74;
 const H = 172;
 
+// How far apart two guesses have to be before their beads stop touching.
+// A bead is 16 across and the ring is 300 wide, so anything under about
+// this many points of the scale overlaps.
+const MARKER_APART = 4.5;
+
 function pointAt(value: number, radius: number): [number, number] {
   const deg = 180 - value * 1.8;
   const rad = (deg * Math.PI) / 180;
@@ -102,10 +107,6 @@ export default function Dial({
 }: Props) {
   const [width, setWidth] = useState(0);
   const offset = useRef({ x: 0, y: 0 });
-  // Where the needle is right now, readable from inside a gesture without
-  // making the gesture handlers depend on the render.
-  const latest = useRef(value);
-  latest.current = value;
 
   const scale = width > 0 ? width / W : 1;
 
@@ -114,16 +115,14 @@ export default function Dial({
     const x = (pageX - offset.current.x) / scale;
     const y = (pageY - offset.current.y) / scale;
     // atan2 covers the whole circle, but this dial is only the top half.
-    // Below the pivot the needle holds at the end it is already nearest —
-    // deciding by which side of the pivot the finger is on instead let it
-    // jump from one end to the other the moment the finger crossed the
-    // centre line down there, which is what made the needle spin the full
-    // way round when you dragged in a circle.
+    // A finger below the pivot is not pointing at anything on the dial, so
+    // it changes nothing. It used to slam the needle to whichever end it
+    // was nearest, which meant dragging down past the bottom quietly set a
+    // guess of 0 or 100 — the strongest call in the game — with no needle
+    // anywhere near the end you supposedly picked. The ends are still
+    // reachable the honest way: point at them, out along the arc.
     const deg = (Math.atan2(CY - y, x - CX) * 180) / Math.PI;
-    if (deg < 0) {
-      onChange(latest.current < 50 ? 0 : 100);
-      return;
-    }
+    if (deg < 0) return;
     const next = Math.round((180 - deg) / 1.8);
     onChange(Math.max(0, Math.min(100, next)));
   };
@@ -139,6 +138,22 @@ export default function Dial({
 
   const [nx, ny] = pointAt(value, R_OUT - 12);
   const revealed = target !== null && target !== undefined;
+
+  // Two people who read the caller the same way must both be visible. A
+  // bead that would land on one already there steps inside the ring
+  // instead of hiding underneath it — the angle never moves, because the
+  // angle IS the guess, and two identical guesses should still look
+  // identical. There is only room for one bead outside the ring before it
+  // runs off the top of the drawing, so the stack goes inwards.
+  const placedMarkers = (() => {
+    const taken: number[] = [];
+    return markers.map((m) => {
+      const clashes = taken.filter((v) => Math.abs(v - m.value) < MARKER_APART).length;
+      taken.push(m.value);
+      const r = clashes === 0 ? R_OUT + 11 : R_OUT - 8 - (clashes - 1) * 18;
+      return { ...m, r: Math.max(R_IN + 10, r) };
+    });
+  })();
 
   return (
     <View
@@ -195,8 +210,8 @@ export default function Dial({
         ) : null}
 
         {/* everyone's guesses */}
-        {markers.map((m) => {
-          const [mx, my] = pointAt(m.value, R_OUT + 11);
+        {placedMarkers.map((m) => {
+          const [mx, my] = pointAt(m.value, m.r);
           return (
             <Circle
               key={m.key}

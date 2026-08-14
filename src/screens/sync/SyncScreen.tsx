@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -12,6 +11,7 @@ import {
 import Appear from "../../components/Appear";
 import Confetti from "../../components/Confetti";
 import BigButton from "../../components/BigButton";
+import PlayerBubble from "../../components/PlayerBubble";
 import PlayerCard from "../../components/PlayerCard";
 import Screen from "../../components/Screen";
 import {
@@ -89,34 +89,39 @@ export default function SyncScreen({ players, game, setGame, onLeave, onQuit, on
   if (active) {
     return (
       <Screen glow={active.color}>
-        <KeyboardAvoidingView
-          style={styles.turn}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          {/* The prompt takes whatever room is left and gives it up first
-              when the keyboard arrives — so the box you are typing in
-              never ends up underneath it. */}
+        {/* No KeyboardAvoidingView. The app is edge-to-edge, so Android
+            never resizes the window for the keyboard and this one did
+            nothing on the way in — while still eating the layout on the
+            way out, which is how the confirm button ended up half under
+            the keys. Screen already takes the keyboard off the whole app. */}
+        <View style={styles.turn}>
           <ScrollView
             style={styles.promptScroll}
             contentContainerStyle={styles.promptArea}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            <PlayerBubble name={active.name} color={active.color} size={72} showName={false} />
             <Text style={[styles.turnOwner, { color: active.color }]} numberOfLines={1}>
               {active.name}
             </Text>
-            <Text style={styles.faceLabel}>
-              {game.history.length === 0 ? t("syncSeedLabel") : t("syncBetweenLabel")}
-            </Text>
-            {/* word · word — the dot says "between these two" far better
-                than stacking them one above the other did. */}
-            <View style={styles.targetWrap}>
-              {targets.map((w, i) => (
-                <React.Fragment key={`${w}-${i}`}>
-                  {i > 0 ? <Text style={styles.targetDot}>·</Text> : null}
-                  <Text style={[styles.targetText, { color: active.color }]}>{w}</Text>
-                </React.Fragment>
-              ))}
+            {/* The word everybody is working from, on a plate of its own —
+                it used to float in the middle of an empty screen with
+                nothing to say it was the thing being reacted to. */}
+            <View style={[styles.seed, { borderColor: alpha(active.color, 0.45) }]}>
+              <Text style={styles.faceLabel}>
+                {game.history.length === 0 ? t("syncSeedLabel") : t("syncBetweenLabel")}
+              </Text>
+              {/* word · word — the dot says "between these two" far better
+                  than stacking them one above the other did. */}
+              <View style={styles.targetWrap}>
+                {targets.map((w, i) => (
+                  <React.Fragment key={`${w}-${i}`}>
+                    {i > 0 ? <Text style={styles.targetDot}>·</Text> : null}
+                    <Text style={[styles.targetText, { color: active.color }]}>{w}</Text>
+                  </React.Fragment>
+                ))}
+              </View>
             </View>
           </ScrollView>
 
@@ -144,7 +149,7 @@ export default function SyncScreen({ players, game, setGame, onLeave, onQuit, on
               onPress={lockIn}
             />
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Screen>
     );
   }
@@ -159,7 +164,7 @@ export default function SyncScreen({ players, game, setGame, onLeave, onQuit, on
           {game.history.length === 0 ? t("syncSeedInstr") : t("syncBetweenInstr")}
         </Text>
 
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={styles.rosterList} showsVerticalScrollIndicator={false}>
           {players.map((p, i) => {
             const done = pending[p.id] !== undefined;
             return (
@@ -221,14 +226,28 @@ export default function SyncScreen({ players, game, setGame, onLeave, onQuit, on
                     pressed && styles.pressed,
                   ]}
                 >
-                  <Text style={[styles.wordOwner, { color: p?.color }]}>{p?.name}</Text>
-                  <Text style={styles.wordText}>{w}</Text>
+                  <PlayerBubble
+                    name={p?.name ?? ""}
+                    color={p?.color ?? colors.textDim}
+                    size={38}
+                    showName={false}
+                  />
+                  <View style={styles.wordText}>
+                    <Text style={[styles.wordOwner, { color: p?.color }]}>{p?.name}</Text>
+                    <Text style={styles.word}>{w}</Text>
+                  </View>
                 </Pressable>
                 </Appear>
               );
             })}
           </View>
 
+          {claim.length < 2 ? (
+            <Text style={styles.hint}>{t("syncSameThingHint")}</Text>
+          ) : null}
+        </ScrollView>
+
+        <View style={styles.bottomButtons}>
           {claim.length >= 2 ? (
             <BigButton
               label={t("syncSameThing")}
@@ -239,10 +258,7 @@ export default function SyncScreen({ players, game, setGame, onLeave, onQuit, on
                 setPhase("won");
               }}
             />
-          ) : (
-            <Text style={styles.hint}>{t("syncSameThingHint")}</Text>
-          )}
-
+          ) : null}
           <BigButton
             label={t("continueBtn")}
             onPress={() => {
@@ -253,7 +269,7 @@ export default function SyncScreen({ players, game, setGame, onLeave, onQuit, on
           {outOfRounds ? (
             <BigButton label={t("syncGiveUp")} variant="secondary" onPress={onQuit} />
           ) : null}
-        </ScrollView>
+        </View>
       </Screen>
     );
   }
@@ -292,20 +308,31 @@ export default function SyncScreen({ players, game, setGame, onLeave, onQuit, on
                   },
                 ]}
               >
-                <Text style={[styles.wordOwner, { color: p?.color }]}>
-                  {p?.name}
-                  {won ? `  ${t("syncWinnersTag")}` : ""}
-                </Text>
-                <Text style={styles.wordText}>{w}</Text>
+                <PlayerBubble
+                  name={p?.name ?? ""}
+                  color={p?.color ?? colors.textDim}
+                  size={38}
+                  showName={false}
+                  active={won}
+                />
+                <View style={styles.wordText}>
+                  <Text style={[styles.wordOwner, { color: p?.color }]}>
+                    {p?.name}
+                    {won ? `  ${t("syncWinnersTag")}` : ""}
+                  </Text>
+                  <Text style={styles.word}>{w}</Text>
+                </View>
               </View>
               </Appear>
             );
           })}
         </View>
+      </ScrollView>
 
+      <View style={styles.bottomButtons}>
         <BigButton label={t("newRoundBtn")} tone={tint} onPress={onDone} />
         <BigButton label={t("backToMenu")} variant="secondary" onPress={onQuit} />
-      </ScrollView>
+      </View>
     </Screen>
   );
 }
@@ -320,7 +347,27 @@ function leaveButton(onLeave: () => void) {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  scroll: { gap: spacing.sm, paddingTop: spacing.lg, paddingBottom: spacing.md },
+  // Centred in whatever room is left, like every other mode — these
+  // phases used to hang off the top with a third of the screen empty.
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  seed: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: spacing.xxs,
+    marginTop: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    backgroundColor: alpha(colors.card, 0.7),
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
+  },
+  bottomButtons: { gap: spacing.sm, paddingBottom: spacing.md },
   turn: { flex: 1 },
   promptScroll: { flex: 1 },
   promptArea: {
@@ -333,7 +380,9 @@ const styles = StyleSheet.create({
   turnOwner: { fontSize: 26, fontWeight: "900", marginBottom: spacing.sm },
   cardBottom: {
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
+    // A little air under the button: with the keyboard up it otherwise
+    // ends flush against the top row of keys.
+    paddingBottom: spacing.sm,
     alignSelf: "stretch",
     justifyContent: "center",
     gap: spacing.xs,
@@ -388,16 +437,26 @@ const styles = StyleSheet.create({
     ...Platform.select({ web: { outlineStyle: "none" } as object, default: {} }),
   },
   list: { gap: spacing.xs, paddingBottom: spacing.md },
+  rosterList: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.xs,
+    paddingBottom: spacing.md,
+  },
   check: { fontSize: 22, fontWeight: "900" },
   bottom: { paddingBottom: spacing.md },
   wordCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     borderRadius: radius.lg,
     borderWidth: 1.5,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm + 2,
   },
   wordOwner: { ...type.caption, fontSize: 12 },
-  wordText: { fontSize: 24, fontWeight: "900", color: colors.text },
+  wordText: { flex: 1 },
+  word: { fontSize: 24, fontWeight: "900", color: colors.text },
   pressed: { opacity: 0.75 },
   matched: { ...type.display, fontSize: 42, textAlign: "center" },
   winnerRow: {

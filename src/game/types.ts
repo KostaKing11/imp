@@ -5,7 +5,18 @@ import { WordEntry } from "../../data/words";
 
 // Shared types for all gamemodes.
 
-export type GameMode = "imp" | "odd" | "mafia" | "blef" | "faker" | "skala" | "sync";
+// The order they appear in on the shelf, and the only list anything is
+// allowed to check a mode against. It used to be written out by hand
+// wherever a mode had to be validated, and the copy that guards the saved
+// setup was never updated when Scale and Same Page were added — so those
+// two saved fine and silently loaded back as IMP Classic on every start.
+export const GAME_MODES = ["imp", "odd", "mafia", "blef", "faker", "skala", "sync"] as const;
+
+export type GameMode = (typeof GAME_MODES)[number];
+
+export function isGameMode(value: unknown): value is GameMode {
+  return typeof value === "string" && (GAME_MODES as readonly string[]).includes(value);
+}
 
 export type Player = {
   id: string;
@@ -31,6 +42,10 @@ export type RoleDef = {
   color: string;
   // Whether this role is shown the secret word (false = gets a hint instead).
   knowsWord: boolean;
+  // Legacy. Whether a role is in the game is `count > 0` and nothing else
+  // — that is what every screen and every deal reads. This survives only
+  // so old saves, which used it as the on/off switch, still load right;
+  // anything written today sets it true. Never turn a role off with it.
   enabled: boolean;
   count: number;
   builtin: boolean;

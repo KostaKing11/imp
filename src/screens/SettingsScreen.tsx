@@ -1,19 +1,24 @@
-import React from "react";
+import React, { useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import BigButton from "../components/BigButton";
 import Screen from "../components/Screen";
 import SectionTitle from "../components/SectionTitle";
 import Segmented from "../components/Segmented";
 import { usePressScale } from "../components/usePressScale";
 import { Settings } from "../game/types";
-import { Language, t } from "../i18n";
-import { currentVersion } from "../update/appUpdate";
+import { Language, t, tf } from "../i18n";
+import { checkForUpdate, currentVersion, updatesSupported } from "../update/appUpdate";
 import { alpha, colors, radius, spacing, type } from "../theme";
+import { confirmDialog } from "../utils";
 
 type Props = {
   settings: Settings;
   onChange: (settings: Settings) => void;
   language: Language;
   onLanguageChange: (lang: Language) => void;
+  // Puts every word/pair/question list and both role sets back to what
+  // the app ships with. The roster is deliberately left alone.
+  onResetLists: () => void;
   onBack: () => void;
 };
 
@@ -22,14 +27,39 @@ const LANGUAGES: { code: Language; label: string }[] = [
   { code: "sr", label: "Srpski" },
 ];
 
-// Just the language for now. The discussion timers went unused, and the
-// things that belong to one gamemode — Skala's round count, the
-// tournament's target — now live where that mode is being set up.
-export default function SettingsScreen({ language, onLanguageChange, onBack }: Props) {
+// The language, the build, and a way out of a setup you have wrecked.
+// The discussion timers went unused, and the things that belong to one
+// gamemode — Skala's round count, the tournament's target — live where
+// that mode is being set up.
+export default function SettingsScreen({
+  language,
+  onLanguageChange,
+  onResetLists,
+  onBack,
+}: Props) {
   const back = usePressScale(0.88);
   // Only the installed app knows what build it is; on the web the
   // service worker keeps it current and there is no number to show.
   const version = currentVersion();
+
+  // The app already offers an update on its own a beat after launch. This
+  // is for the other case: somebody has heard there is a new one and
+  // wants to know now rather than wait for the next start.
+  const [checking, setChecking] = useState(false);
+  const [checkResult, setCheckResult] = useState<string | null>(null);
+
+  const check = async () => {
+    setChecking(true);
+    setCheckResult(null);
+    try {
+      const found = await checkForUpdate();
+      setCheckResult(found ? tf("updateFound", { v: found.version }) : t("upToDate"));
+    } catch {
+      setCheckResult(t("checkFailed"));
+    } finally {
+      setChecking(false);
+    }
+  };
 
   return (
     <Screen glow={colors.party}>
@@ -58,13 +88,38 @@ export default function SettingsScreen({ language, onLanguageChange, onBack }: P
           onChange={onLanguageChange}
           options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
         />
+
+        {/* Only the installed Android build can replace itself, so the
+            browser gets no button it could not act on. */}
+        {updatesSupported() ? (
+          <>
+            <SectionTitle tone={colors.party}>{t("updateSection")}</SectionTitle>
+            <View style={styles.row}>
+              <Text style={styles.rowValue}>{tf("versionLabel", { v: version })}</Text>
+            </View>
+            <BigButton
+              label={checking ? t("checkingUpdate") : t("checkUpdate")}
+              variant="secondary"
+              compact
+              disabled={checking}
+              onPress={check}
+            />
+            {checkResult ? <Text style={styles.note}>{checkResult}</Text> : null}
+          </>
+        ) : null}
+
+        <SectionTitle tone={colors.party}>{t("resetSection")}</SectionTitle>
+        <Text style={styles.note}>{t("resetListsWhat")}</Text>
+        <BigButton
+          label={t("resetLists")}
+          variant="secondary"
+          compact
+          onPress={() => confirmDialog(t("resetListsQ"), t("resetListsText"), onResetLists)}
+        />
       </ScrollView>
 
-      {/* The screen has one setting on it; without this it reads as a
-          page that failed to load rather than a short one. */}
       <View style={styles.footer}>
         <Text style={styles.wordmark}>IMP</Text>
-        {version !== "0.0.0" ? <Text style={styles.version}>{version}</Text> : null}
       </View>
     </Screen>
   );
@@ -107,6 +162,27 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingBottom: spacing.lg,
   },
+  row: {
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    backgroundColor: alpha(colors.card, 0.6),
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
+  },
+  rowValue: {
+    ...type.bodyStrong,
+    fontSize: 15,
+    color: colors.textDim,
+  },
+  note: {
+    ...type.caption,
+    fontSize: 13,
+    fontWeight: "500",
+    lineHeight: 19,
+    color: colors.textFaint,
+    paddingHorizontal: spacing.xxs,
+  },
   footer: {
     alignItems: "center",
     paddingBottom: spacing.sm,
@@ -117,11 +193,5 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: 8,
     color: alpha(colors.text, 0.12),
-  },
-  version: {
-    ...type.caption,
-    fontSize: 11,
-    letterSpacing: 1,
-    color: alpha(colors.text, 0.16),
   },
 });

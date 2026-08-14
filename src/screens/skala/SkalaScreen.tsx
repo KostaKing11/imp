@@ -4,6 +4,7 @@ import Appear from "../../components/Appear";
 import Confetti from "../../components/Confetti";
 import BigButton from "../../components/BigButton";
 import Dial from "../../components/Dial";
+import PlayerBubble from "../../components/PlayerBubble";
 import PlayerCard from "../../components/PlayerCard";
 import Screen from "../../components/Screen";
 import TextField from "../../components/TextField";
@@ -82,24 +83,36 @@ export default function SkalaScreen({
             {tf("skalaPlayedRounds", { n: game.order.length, w: roundsWord(game.order.length) })}
           </Text>
           <View style={styles.scoreList}>
-            {table.map((p) => (
+            {table.map((p, i) => (
               <PlayerCard
                 key={p.id}
                 name={p.name}
                 color={p.color}
                 selected={winners.includes(p.id)}
-                badge={winners.includes(p.id) ? t("skalaWinnerTag") : null}
-                right={
-                  <Text style={[styles.points, { color: p.color }]}>
-                    {game.scores[p.id] ?? 0}
-                  </Text>
+                // On the right-hand corner: on the left it sat straight on
+                // top of the winner's own bead and read as a broken card.
+                badgeRight={
+                  winners.includes(p.id) ? (
+                    <Text style={styles.winTag}>{t("skalaWinnerTag")}</Text>
+                  ) : null
                 }
+                badgeRightColor={p.color}
+                right={
+                  <View style={styles.finalRight}>
+                    <Text style={[styles.points, { color: p.color }]}>
+                      {game.scores[p.id] ?? 0}
+                    </Text>
+                  </View>
+                }
+                badge={`${i + 1}`}
               />
             ))}
           </View>
+        </ScrollView>
+        <View style={styles.finalButtons}>
           <BigButton label={t("newRoundBtn")} onPress={onDone} />
           <BigButton label={t("backToMenu")} variant="secondary" onPress={onQuit} />
-        </ScrollView>
+        </View>
       </Screen>
     );
   }
@@ -135,13 +148,20 @@ export default function SkalaScreen({
         <View style={styles.center}>
           <Text style={styles.eyebrow}>{roundLabel}</Text>
           <Text style={styles.big}>{t("passPhoneTo")}</Text>
+          {/* The same bead the roster and every other screen uses, so the
+              phone is handed to a face rather than to a line of text. */}
+          {giver ? (
+            <PlayerBubble name={giver.name} color={giver.color} size={84} showName={false} />
+          ) : null}
           <Text style={[styles.name, { color: tint }]}>{giver?.name ?? ""}</Text>
           <Text style={styles.hint}>{t("skalaGiverHint")}</Text>
-          <BigButton
-            label={tf("skalaImGiver", { name: giver?.name ?? "" })}
-            tone={tint}
-            onPress={() => setPhase("clue")}
-          />
+          <View style={styles.giverButton}>
+            <BigButton
+              label={tf("skalaImGiver", { name: giver?.name ?? "" })}
+              tone={tint}
+              onPress={() => setPhase("clue")}
+            />
+          </View>
         </View>
       </Screen>
     );
@@ -170,9 +190,12 @@ export default function SkalaScreen({
             hideNeedle
           />
           {/* Scale is the mode people get wrong on their first go, so the
-              screen says what the bands are for and what a clue is. */}
+              screen says what the bands are for and what a clue is. Two
+              full paragraphs of it between the dial and the box was a wall
+              though — the rule you have to follow stays out in the open,
+              the scoring explanation sits in a quieter note under it. */}
+          <Text style={styles.rule}>{t("skalaClueHint")}</Text>
           <Text style={styles.hint}>{t("skalaHowGiver")}</Text>
-          <Text style={styles.hint}>{t("skalaClueHint")}</Text>
           <TextField
             label={t("skalaClueLabel")}
             value={clue}
@@ -283,6 +306,15 @@ export default function SkalaScreen({
       }))
       .sort((a, b) => b.points - a.points);
 
+    // The caller scores the average of their guessers. The engine has
+    // always paid it, but this screen never said so — the one player whose
+    // whole job was that clue watched everyone else collect points and
+    // learned nothing about how their own clue did.
+    const callerPoints =
+      scored.length > 0
+        ? Math.round(scored.reduce((sum, s) => sum + s.points, 0) / scored.length)
+        : 0;
+
     return (
       <Screen glow={tint}>
         <ScrollView contentContainerStyle={styles.scroll}>
@@ -313,6 +345,19 @@ export default function SkalaScreen({
                 </Appear>
               ) : null
             )}
+            {giver ? (
+              <Appear index={scored.length} delay={200}>
+                <PlayerCard
+                  name={giver.name}
+                  color={giver.color}
+                  badgeRight={<Text style={styles.callerTag}>{t("skalaCallerTag")}</Text>}
+                  badgeRightColor={giver.color}
+                  right={
+                    <Text style={[styles.points, { color: giver.color }]}>+{callerPoints}</Text>
+                  }
+                />
+              </Appear>
+            ) : null}
           </View>
           <BigButton
             label={t("continueBtn")}
@@ -348,9 +393,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
   },
+  // Centred in whatever is left over. Every phase of this mode used to
+  // hang off the top of the screen with a third of it empty underneath —
+  // the dial is a big round thing and it wants to sit in the middle.
+  // Phases taller than the screen scroll as before; centring only bites
+  // when there is room to spare.
   scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
     gap: spacing.sm,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
   eyebrow: {
@@ -404,7 +456,25 @@ const styles = StyleSheet.create({
   scoreList: {
     gap: spacing.xs,
   },
-  cardList: { gap: spacing.xs, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  cardList: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.xs,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  giverButton: {
+    alignSelf: "stretch",
+    paddingTop: spacing.xs,
+  },
+  // The one instruction you have to obey, kept out in the open.
+  rule: {
+    ...type.body,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.text,
+    textAlign: "center",
+  },
   heading: {
     ...type.title,
     fontSize: 26,
@@ -418,6 +488,26 @@ const styles = StyleSheet.create({
   points: {
     fontSize: 22,
     fontWeight: "900",
+  },
+  finalRight: {
+    minWidth: 34,
+    alignItems: "flex-end",
+  },
+  finalButtons: {
+    gap: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  winTag: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: colors.text,
+    letterSpacing: 0.6,
+  },
+  callerTag: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: colors.text,
+    letterSpacing: 0.6,
   },
   // Screen already insets its content — see NetScreen's leaveButton.
   leaveButton: {

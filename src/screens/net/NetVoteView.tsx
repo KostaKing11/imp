@@ -177,7 +177,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: spacing.xs,
   },
-  list: { gap: spacing.xs, paddingVertical: spacing.sm },
+  // Centred: three players used to sit in the top third with the bottom
+  // half of the screen empty under them.
+  list: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+  },
   choice: {
     width: 50,
     height: 44,

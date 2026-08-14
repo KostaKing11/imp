@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import BigButton from "../../components/BigButton";
+import PlayerBubble from "../../components/PlayerBubble";
+import PointCountdown from "../../components/PointCountdown";
 import Screen from "../../components/Screen";
 import { FakerRound, Player } from "../../game/types";
 import { t } from "../../i18n";
@@ -27,6 +29,9 @@ export default function FakerResultScreen({ players, round, onNewRound, onBackTo
         <View style={styles.center}>
           <Text style={styles.heading}>{t("pointFingers")}</Text>
           <Text style={styles.instructions}>{t("fakerPointInstr")}</Text>
+          {/* The screen says "on three" — so it counts. Same component as
+              IMP Classic's vote, because it is the same moment. */}
+          <PointCountdown />
         </View>
         <View style={styles.bottom}>
           <BigButton label={t("fakerRevealFaker")} onPress={() => setRevealed(true)} />
@@ -39,6 +44,14 @@ export default function FakerResultScreen({ players, round, onNewRound, onBackTo
     <Screen>
       <ScrollView contentContainerStyle={styles.revealList} showsVerticalScrollIndicator={false}>
         <Text style={styles.revealLabel}>{t("fakerWas")}</Text>
+        {oddPlayer ? (
+          <PlayerBubble
+            name={oddPlayer.name}
+            color={oddPlayer.color}
+            size={92}
+            showName={false}
+          />
+        ) : null}
         <Text
           style={[styles.grandName, { color: oddPlayer?.color ?? colors.accent }]}
           numberOfLines={1}
@@ -96,9 +109,10 @@ const styles = StyleSheet.create({
     color: colors.textDim,
   },
   grandName: {
-    fontSize: 44,
+    fontSize: 40,
     fontWeight: "900",
     textAlign: "center",
+    marginTop: spacing.xs,
     // Soft glow so even very dark player colors stay readable.
     textShadowColor: "rgba(255,255,255,0.3)",
     textShadowOffset: { width: 0, height: 0 },

@@ -179,7 +179,13 @@ export default function NetTournamentView({ state, myId, isHost, onVoteMode, onN
 
 const styles = StyleSheet.create({
   voteWrap: { flex: 1, justifyContent: "center", gap: spacing.sm },
-  scroll: { gap: spacing.sm, paddingTop: spacing.lg, paddingBottom: spacing.md },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
   eyebrow: { ...type.eyebrow, color: colors.textFaint, textAlign: "center" },
   title: { ...type.title, fontSize: 26, color: colors.text, textAlign: "center" },
   clock: {

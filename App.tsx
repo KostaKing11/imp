@@ -35,6 +35,7 @@ import {
   SkalaGame,
   SpectrumCategoryState,
   SyncGame,
+  isGameMode,
 } from "./src/game/types";
 import { getLanguage, Language, setLanguage, t, tf } from "./src/i18n";
 import ConfirmHost from "./src/components/ConfirmHost";
@@ -250,15 +251,7 @@ export default function App() {
           });
         }
       }
-      if (
-        storedMode === "imp" ||
-        storedMode === "odd" ||
-        storedMode === "mafia" ||
-        storedMode === "blef" ||
-        storedMode === "faker"
-      ) {
-        setGameMode(storedMode);
-      }
+      if (isGameMode(storedMode)) setGameMode(storedMode);
       setLoaded(true);
     })();
   }, []);
@@ -322,6 +315,19 @@ export default function App() {
     setCategories((prev) => buildCategories(serializeCategories(prev), lang));
     setPairCategories((prev) => buildPairCategories(serializePairCategories(prev), lang));
     setFakerCategories((prev) => buildFakerCategories(serializeFakerCategories(prev), lang));
+  };
+
+  // The way out of a setup somebody has painted themselves into: every
+  // list back to what the app ships with, in the language in use. The
+  // roster is left alone — losing your players because you wanted the
+  // categories back would be its own bug report.
+  const resetLists = () => {
+    setCategories(buildCategories(null, language));
+    setPairCategories(buildPairCategories(null, language));
+    setFakerCategories(buildFakerCategories(null, language));
+    setSpectrumCategories(buildSpectrumCategories(null, language));
+    setRoles(DEFAULT_ROLES);
+    setMafiaRoles(DEFAULT_MAFIA_ROLES);
   };
 
   // The timer belonging to whatever mode is picked right now.
@@ -477,6 +483,7 @@ export default function App() {
             onChange={setSettings}
             language={language}
             onLanguageChange={changeLanguage}
+            onResetLists={resetLists}
             onBack={() => setScreen("home")}
           />
         );

@@ -31,8 +31,11 @@ export const DEFAULT_ROLES: RoleDef[] = [
     description: "You know the word, but you WIN if the group votes you out. Act suspicious!",
     color: "#7B2CBF",
     knowsWord: true,
-    enabled: false,
-    count: 1,
+    // Off out of the box: a fresh game is one Imposter and nothing else.
+    // This used to say `enabled: false, count: 1`, which read as "off" but
+    // dealt a Jester anyway, because the count is what gets dealt.
+    enabled: true,
+    count: 0,
     builtin: true,
     kind: "jester",
   },
@@ -42,8 +45,8 @@ export const DEFAULT_ROLES: RoleDef[] = [
     description: "You know the word AND who the imposter is. Secretly help them — if the imposter wins, you win too. But if YOU got voted out, only the imposter wins.",
     color: "#C77800",
     knowsWord: true,
-    enabled: false,
-    count: 1,
+    enabled: true,
+    count: 0,
     builtin: true,
     kind: "helper",
     seesImposter: true,
