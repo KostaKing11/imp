@@ -86,7 +86,7 @@ export default {
         ...base,
         phase: "write",
         private: true,
-        card: { title: "Uhvaćen si", big: "Poslednja šansa", tone: "bad", sub: s.hints[pid] ? `Tvoj trag je bio: ${s.hints[pid]}` : null },
+        card: { title: "Uhvatili su te", big: "Poslednja šansa", tone: "bad", sub: s.hints[pid] ? `Tvoj trag je bio: ${s.hints[pid]}` : null },
         prompt: "Pogodi tajnu reč. Ako pogodiš, ipak pobeđuješ.",
         fields: [{ placeholder: "Tajna reč…", max: 40 }],
         button: "Pogodi",
@@ -154,8 +154,7 @@ function card(s, pid) {
       big: "IMPOSTER",
       tone: "bad",
       sub: s.hints[pid] ? `Tvoj jedini trag: ${s.hints[pid]}` : "Nemaš trag. Srećno.",
-      lines: others.length ? [`Sa tobom: ${others.join(", ")}`] : [],
-      role: ROLES.imposter,
+      lines: [ROLES.imposter.desc, ...(others.length ? [`Sa tobom: ${others.join(", ")}`] : [])],
     };
   }
   const lines = [];
@@ -194,7 +193,7 @@ function conclude(s) {
     tone,
     big: s.word,
     bigLabel: "Reč je bila",
-    sub: ejRole === "imposter" && s.guess ? `${nameOf(s, ej)} je pogađao: „${s.guess}“` : null,
+    sub: ejRole === "imposter" && s.guess ? `Pokušaj: „${s.guess}“` : null,
     list: s.players.map((p) => ({
       pid: p.id,
       label: p.name,

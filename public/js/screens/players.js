@@ -1,5 +1,6 @@
 import { html, useState } from "../lib.js";
 import { Sheet, Avatar, Button, Swatches, IconButton } from "../ui/kit.js";
+import { Icon } from "../ui/icons.js";
 import { update, newPlayerId, nextFreeColor } from "../store.js";
 
 const MAX = 20;
@@ -34,7 +35,7 @@ export function PlayersSheet({ players, onClose }) {
     </div>
     <form class="row" style=${{ marginTop: "14px", gap: "10px" }} onSubmit=${add}>
       <input class="field" placeholder=${players.length >= MAX ? "Najviše 20 igrača" : "Ime igrača"} maxlength="16" value=${name} onInput=${(e) => setName(e.currentTarget.value)} disabled=${players.length >= MAX} enterkeyhint="done" />
-      <button class="icon-btn" style=${{ width: "58px", height: "58px", background: "var(--accent)", color: "var(--brand-ink)" }} aria-label="Dodaj" type="submit">+</button>
+      <button class="icon-btn" style=${{ width: "58px", height: "58px", background: "var(--accent)", color: "var(--brand-ink)" }} aria-label="Dodaj" type="submit"><${Icon} name="plus" /></button>
     </form>
     <div class="gap-m"></div>
     <${Button} kind="secondary" onClick=${onClose}>Gotovo</${Button}>

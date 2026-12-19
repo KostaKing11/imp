@@ -31,7 +31,7 @@ export function Home() {
   const [sheet, setSheet] = useState(null);
   const multi = s.mode === "multi";
   const room = n.room;
-  const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length;
+  const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length || null;
   const games = multi ? GAMES.filter((g) => !g.onePhoneOnly) : GAMES;
   const hasScores = Object.keys(s.scores).length > 0;
 
