@@ -24,7 +24,7 @@ export function PlayersSheet({ players, onClose }) {
   }
   return html`<${Sheet} title=${`Igrači · ${players.length}`} onClose=${onClose}>
     <div class="panel">
-      ${players.length === 0 && html`<div class="empty">Dodaj ekipu. Redosled je redosled sedenja.</div>`}
+      ${players.length === 0 && html`<div class="empty">Još nema igrača</div>`}
       ${players.map(
         (p) => html`<div class="item" key=${p.id}>
           <${Avatar} name=${p.name} color=${p.color} />
@@ -33,7 +33,7 @@ export function PlayersSheet({ players, onClose }) {
         </div>`,
       )}
     </div>
-    <form class="row" style=${{ marginTop: "14px", gap: "10px" }} onSubmit=${add}>
+    <form class="row" style=${{ marginTop: "var(--s4)", gap: "var(--s3)" }} onSubmit=${add}>
       <input class="field" placeholder=${players.length >= MAX ? "Najviše 20 igrača" : "Ime igrača"} maxlength="16" value=${name} onInput=${(e) => setName(e.currentTarget.value)} disabled=${players.length >= MAX} enterkeyhint="done" />
       <button class="icon-btn" style=${{ width: "58px", height: "58px", background: "var(--accent)", color: "var(--brand-ink)" }} aria-label="Dodaj" type="submit"><${Icon} name="plus" /></button>
     </form>
@@ -66,8 +66,8 @@ function EditPlayer({ player, players, onClose }) {
     <div class="stack">
       <div class="row"><${Avatar} name=${name || "?"} color=${color} size="l" /><input class="field" value=${name} maxlength="16" onInput=${(e) => setName(e.currentTarget.value)} /></div>
       <div class="label">Boja</div>
-      <${Swatches} value=${color} onChange=${setColor} taken=${players.filter((p) => p.id !== player.id).map((p) => p.color)} />
-      <div class="row" style=${{ marginTop: "6px" }}>
+      <${Swatches} value=${color} onChange=${setColor} taken=${players.filter((p) => p.id !== player.id).map((p) => ({ color: p.color, name: p.name }))} />
+      <div class="row" style=${{ marginTop: "var(--s2)" }}>
         <${Button} kind="secondary" small onClick=${() => move(-1)}>Pomeri gore</${Button}>
         <${Button} kind="secondary" small onClick=${() => move(1)}>Pomeri dole</${Button}>
       </div>

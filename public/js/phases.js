@@ -39,13 +39,13 @@ export function WritePhase({ view, act, error }) {
     act({ type: "write", values: values.map((v) => v.trim()), mark: needMark ? mark : undefined });
   };
   return html`
-    <form class="middle" onSubmit=${submit} style=${{ justifyContent: "flex-start", paddingTop: "4px" }}>
+    <form class="middle" onSubmit=${submit} style=${{ justifyContent: "flex-start", paddingTop: "var(--s1)" }}>
       ${view.card && html`<${CardFace} card=${view.card} />`}
-      ${view.prompt && html`<p class="h-l" style=${{ margin: "6px 0 2px" }}>${view.prompt}</p>`}
+      ${view.prompt && html`<p class="h-l" style=${{ margin: "var(--s2) 0 var(--s1)" }}>${view.prompt}</p>`}
       ${view.used?.length > 0 && html`<div class="dim" style=${{ fontSize: "13px" }}>Već bilo: ${view.used.join(", ")}</div>`}
       ${needMark && html`<div class="label">${view.mark.label}</div>`}
       ${fields.map(
-        (f, i) => html`<div class="row" key=${i} style=${{ gap: "8px" }}>
+        (f, i) => html`<div class="row" key=${i} style=${{ gap: "var(--s2)" }}>
           ${needMark &&
           html`<button type="button" class=${`chip ${mark === i ? "on" : ""}`} style=${{ height: "58px", minWidth: "58px", justifyContent: "center", "--accent": "var(--bad)" }} onClick=${() => setMark(i)} aria-label="Ovo je laž">
             ${mark === i ? "LAŽ" : i + 1}
@@ -75,11 +75,11 @@ export function PickPhase({ view, act, host, error }) {
   const textual = view.options.some((o) => !o.color);
   const canAct = view.group ? host : true;
   return html`
-    <div class="middle" style=${{ justifyContent: "flex-start", paddingTop: "4px" }}>
+    <div class="middle" style=${{ justifyContent: "flex-start", paddingTop: "var(--s1)" }}>
       ${view.card && html`<${CardFace} card=${view.card} />`}
       <div>
         <h1 class="h-xl" style=${{ fontSize: "24px" }}>${view.prompt}</h1>
-        ${view.sub && html`<p class="dim" style=${{ margin: "8px 0 0" }}>${view.sub}</p>`}
+        ${view.sub && html`<p class="dim" style=${{ margin: "var(--s2) 0 0" }}>${view.sub}</p>`}
       </div>
       <div class=${`opts ${textual ? "text" : ""}`}>
         ${view.options.map(
@@ -112,7 +112,7 @@ export function DialPhase({ view, act, error }) {
       ${view.card && html`<${CardFace} card=${view.card} />`}
       <div class="center">
         ${view.prompt && html`<div class="label">${view.prompt}</div>`}
-        ${view.clue && html`<div class="h-xl" style=${{ marginTop: "6px" }}>„${view.clue}“</div>`}
+        ${view.clue && html`<div class="h-xl" style=${{ marginTop: "var(--s2)" }}>„${view.clue}“</div>`}
       </div>
       <${Dial} left=${view.left} right=${view.right} value=${value} onChange=${(v) => {
         setValue(v);
@@ -131,13 +131,13 @@ export function InfoPhase({ view, act, host, players, error }) {
     <div class="middle" style=${{ justifyContent: view.list?.length > 3 ? "flex-start" : "center" }}>
       <div class=${view.list?.length > 3 ? "" : "center"}>
         ${view.title && html`<div class="label">${view.title}</div>`}
-        ${starter && html`<div style=${{ margin: "14px 0 8px", display: "flex", justifyContent: "center" }}><${Avatar} name=${starter.name} color=${starter.color} size="xl" /></div>`}
-        ${view.big && html`<h1 class="h-xl" style=${{ marginTop: "8px" }}>${view.big}</h1>`}
-        ${view.sub && html`<p class="dim" style=${{ margin: "8px 0 0" }}>${view.sub}</p>`}
+        ${starter && html`<div style=${{ margin: "var(--s4) 0 var(--s2)", display: "flex", justifyContent: "center" }}><${Avatar} name=${starter.name} color=${starter.color} size="xl" /></div>`}
+        ${view.big && html`<h1 class="h-xl" style=${{ marginTop: "var(--s2)" }}>${view.big}</h1>`}
+        ${view.sub && html`<p class="dim" style=${{ margin: "var(--s2) 0 0" }}>${view.sub}</p>`}
       </div>
       ${view.meter && html`<${Meter} ...${view.meter} />`}
-      ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "6px" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
-      ${view.timer > 0 && html`<div style=${{ marginTop: "8px" }}><${Timer} seconds=${view.timer} key=${view.step} /></div>`}
+      ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "var(--s2)" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
+      ${view.timer > 0 && html`<div style=${{ marginTop: "var(--s2)" }}><${Timer} seconds=${view.timer} key=${view.step} /></div>`}
       ${view.list?.length > 0 && html`<${Rows} rows=${view.list} players=${players} />`}
     </div>
     <${Dock} err=${error} hint=${host ? null : "Domaćin nastavlja."}>
@@ -162,10 +162,10 @@ export function ResultView({ view, players, children }) {
       ${view.big &&
       html`<div class="reveal-word fade-up">
         ${view.bigLabel && html`<div class="label">${view.bigLabel}</div>`}
-        <div class="h-l" style=${{ marginTop: "6px", fontSize: view.big.length > 24 ? "16px" : "22px" }}>${view.big}</div>
+        <div class="h-l" style=${{ marginTop: "var(--s2)", fontSize: view.big.length > 24 ? "16px" : "22px" }}>${view.big}</div>
       </div>`}
       ${view.meter && html`<${Meter} ...${view.meter} />`}
-      ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "4px" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
+      ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "var(--s1)" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
       ${view.list?.length > 0 && html`<${Rows} rows=${view.list} players=${players} />`}
       ${table && !view.list?.length && html`<${Rows} rows=${Object.entries(pts).map(([pid, n]) => ({ pid, label: players.find((p) => p.id === pid)?.name ?? "?", tag: `+${n}` }))} players=${players} />`}
     </div>
@@ -230,21 +230,31 @@ function beep(ref, freq, dur, type = "sine") {
 }
 
 export function WaitScreen({ view, players, me }) {
-  const waiting = players.filter((p) => view.waiting?.includes(p.id));
-  const done = !view.waiting?.includes(me);
-  return html`<div class="middle waitbox">
-    <svg class="orbit" viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="32" r="22" fill="none" stroke="var(--line-strong)" stroke-width="4" />
-      <circle cx="32" cy="10" r="6" fill="var(--accent)">
-        <animateTransform attributeName="transform" type="rotate" from="0 32 32" to="360 32 32" dur="1.6s" repeatCount="indefinite" />
-      </circle>
-    </svg>
-    <h1 class="h-l">${done ? view.waitText ?? "Čekamo ostale" : "Sačekaj"}</h1>
-    ${waiting.length > 0 &&
-    html`<div class="stack" style=${{ alignItems: "center", gap: "10px" }}>
-      <${Faces} players=${waiting} max=${6} />
-      <div class="dim">${waiting.map((p) => p.name).join(", ")}</div>
-    </div>`}
+  const waiting = new Set(view.waiting ?? []);
+  const total = players.length;
+  const done = players.filter((p) => !waiting.has(p.id)).length;
+  const meDone = !waiting.has(me);
+  const left = total - done;
+  return html`<div class="middle wait">
+    <div class="wait-head">
+      <div>
+        <div class="label">${done} od ${total} gotovo</div>
+        <h1 class="h-l">${meDone ? view.waitText ?? (left === 1 ? "Čekamo još jednog" : `Čekamo još ${left}`) : "Sačekaj"}</h1>
+      </div>
+    </div>
+    <div class="wait-bar"><i style=${{ width: `${(done / Math.max(1, total)) * 100}%` }}></i></div>
+    <div class="wait-grid">
+      ${players.map((p, i) => {
+        const ready = !waiting.has(p.id);
+        return html`<div class=${`wait-p ${ready ? "ready" : ""}`} key=${p.id} style=${{ "--c": p.color, animationDelay: `${i * 40}ms` }}>
+          <div class="wait-av">
+            <${Avatar} name=${p.name} color=${p.color} size="l" />
+            ${ready && html`<span class="wait-check"><${Icon} name="check" /></span>`}
+          </div>
+          <div class="wait-name">${p.id === me ? "Ti" : p.name}</div>
+        </div>`;
+      })}
+    </div>
   </div>`;
 }
 

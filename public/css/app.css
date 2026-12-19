@@ -51,7 +51,13 @@
   --r-s: 12px;
   --r-m: 18px;
   --r-l: 26px;
-  --pad: 20px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --pad: var(--s4);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
@@ -117,8 +123,11 @@ button {
   cursor: pointer;
 }
 #app {
-  height: 100%;
-  position: relative;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--vv-top, 0px);
+  height: var(--app-h, 100%);
   overflow: hidden;
 }
 
@@ -137,7 +146,7 @@ button {
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding-top: calc(var(--safe-top) + 10px);
+  padding-top: calc(var(--safe-top) + var(--s2));
   animation: screen-in 0.34s var(--ease-out) both;
 }
 .back .screen {
@@ -159,7 +168,7 @@ button {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 var(--pad) calc(var(--safe-bottom) + 120px);
+  padding: 0 var(--pad) calc(var(--safe-bottom) + 128px);
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -175,8 +184,8 @@ button {
 .topbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px var(--pad) 14px;
+  gap: var(--s3);
+  padding: var(--s2) var(--pad) var(--s4);
   max-width: 600px;
   margin: 0 auto;
   width: 100%;
@@ -193,7 +202,7 @@ button {
   letter-spacing: -0.02em;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
 }
 .wordmark .ring {
   width: 26px;
@@ -263,12 +272,12 @@ button {
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--s3);
 }
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s3);
 }
 .gap-l {
   height: 28px;
@@ -290,13 +299,13 @@ button {
 .btn {
   height: 58px;
   border-radius: 18px;
-  padding: 0 24px;
+  padding: 0 var(--s5);
   font-weight: 700;
   font-size: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--s3);
   width: 100%;
   transition: transform 0.16s var(--ease-out), background 0.2s, opacity 0.2s, box-shadow 0.2s;
   position: relative;
@@ -336,7 +345,7 @@ button {
   height: 44px;
   font-size: 14px;
   border-radius: 14px;
-  padding: 0 16px;
+  padding: 0 var(--s4);
   width: auto;
 }
 .btn.busy::after {
@@ -360,14 +369,14 @@ button {
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 18px var(--pad) calc(var(--safe-bottom) + 18px);
+  padding: var(--s4) var(--pad) calc(var(--safe-bottom) + var(--s4));
   background: linear-gradient(to top, var(--bg) 62%, color-mix(in srgb, var(--bg) 0%, transparent));
   z-index: 5;
 }
 .dock .wrap {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s2);
 }
 .dock .hint {
   text-align: center;
@@ -386,7 +395,7 @@ button {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 4px;
+  padding: var(--s1);
   height: 52px;
 }
 .seg button {
@@ -417,8 +426,8 @@ button {
 .players-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: var(--s4);
+  padding: var(--s4) var(--s4);
   border-radius: var(--r-m);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -481,7 +490,7 @@ button {
 .game-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--s4);
 }
 .game-card {
   --gc: #fff;
@@ -505,10 +514,10 @@ button {
 }
 .game-card .txt {
   flex: 1;
-  padding: 18px 0 18px 20px;
+  padding: var(--s4) 0 var(--s4) var(--s5);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--s2);
   min-width: 0;
   z-index: 1;
 }
@@ -519,7 +528,7 @@ button {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   display: flex;
-  gap: 8px;
+  gap: var(--s2);
   align-items: center;
 }
 .game-card .name {
@@ -560,7 +569,7 @@ button {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  padding: 3px 8px;
+  padding: var(--s1) var(--s2);
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--dim);
@@ -571,7 +580,7 @@ button {
   --gc: #fff;
   position: relative;
   border-radius: var(--r-l);
-  padding: 22px 22px 24px;
+  padding: var(--s5) var(--s5) var(--s5);
   background:
     radial-gradient(80% 90% at 80% 30%, color-mix(in srgb, var(--gc) 32%, transparent) 0%, transparent 65%),
     var(--surface);
@@ -596,18 +605,18 @@ button {
   position: relative;
 }
 .hero p {
-  margin: 8px 0 0;
+  margin: var(--s2) 0 0;
   color: var(--dim);
   max-width: 78%;
   position: relative;
 }
 
 .section {
-  margin-top: 26px;
+  margin-top: var(--s5);
 }
 .section > .label {
   display: block;
-  margin: 0 4px 10px;
+  margin: 0 var(--s1) var(--s3);
 }
 .panel {
   background: var(--surface);
@@ -618,8 +627,8 @@ button {
 .panel .item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 16px;
+  gap: var(--s4);
+  padding: 0 var(--s4);
   min-height: 62px;
   border-top: 1px solid var(--line);
   width: 100%;
@@ -635,20 +644,20 @@ button {
 .panel .item .note {
   font-size: var(--fs-s);
   color: var(--muted);
-  margin-top: 1px;
+  margin-top: var(--s1);
 }
 .rules {
   margin: 0;
-  padding: 16px 18px 16px 18px;
+  padding: var(--s4) var(--s4) var(--s4) var(--s4);
   counter-reset: r;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--s3);
 }
 .rules li {
   display: flex;
-  gap: 12px;
+  gap: var(--s3);
   color: var(--dim);
 }
 .rules li::before {
@@ -664,7 +673,7 @@ button {
   font-size: 13px;
   display: grid;
   place-items: center;
-  margin-top: 1px;
+  margin-top: var(--s1);
 }
 
 .toggle {
@@ -707,10 +716,10 @@ button {
 .stepper {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s1);
   background: var(--surface-2);
   border-radius: 14px;
-  padding: 4px;
+  padding: var(--s1);
   flex: none;
 }
 .stepper button {
@@ -741,12 +750,12 @@ button {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s2);
 }
 .chip {
   height: 40px;
   border-radius: 12px;
-  padding: 0 14px;
+  padding: 0 var(--s4);
   background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--dim);
@@ -754,7 +763,7 @@ button {
   font-size: 14px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--s2);
   transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.12s;
 }
 .chip:active {
@@ -779,28 +788,28 @@ button {
 .panel .item.stacked {
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: var(--s3);
+  padding: var(--s4) var(--s4);
 }
 .choice-grid {
   display: grid;
-  gap: 6px;
+  gap: var(--s2);
 }
 .choice-grid .chip {
   justify-content: center;
-  padding: 0 4px;
+  padding: 0 var(--s1);
   height: 42px;
   white-space: nowrap;
 }
 .choice-row {
   display: flex;
-  gap: 6px;
+  gap: var(--s2);
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 .choice-row .chip {
   height: 36px;
-  padding: 0 11px;
+  padding: 0 var(--s3);
 }
 
 .field {
@@ -813,7 +822,7 @@ button {
   font: inherit;
   font-size: 17px;
   font-weight: 550;
-  padding: 0 18px;
+  padding: 0 var(--s4);
   outline: none;
   transition: border-color 0.2s, background 0.2s;
 }
@@ -827,7 +836,7 @@ button {
 textarea.field {
   height: auto;
   min-height: 150px;
-  padding: 14px 16px;
+  padding: var(--s4) var(--s4);
   resize: vertical;
   font-size: 15px;
   line-height: 1.5;
@@ -840,7 +849,7 @@ textarea.field {
 .code-boxes {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: var(--s3);
   position: relative;
 }
 .code-boxes .box {
@@ -871,7 +880,7 @@ textarea.field {
 .swatches {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: 10px;
+  gap: var(--s3);
 }
 .swatch {
   aspect-ratio: 1;
@@ -886,40 +895,37 @@ textarea.field {
   box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--c);
 }
 .swatch.taken {
-  background: transparent;
-  box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--c) 55%, transparent);
-  transform: scale(0.78);
+  background: color-mix(in srgb, var(--c) 24%, var(--surface));
+  display: grid;
+  place-items: center;
 }
-.swatch.taken svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: color-mix(in srgb, var(--c) 55%, transparent);
-  stroke-width: 2.5;
-  stroke-linecap: round;
+.swatch.taken span {
+  color: var(--c);
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
 }
 .swatch.shake {
   animation: shake 0.38s var(--ease-out);
 }
 @keyframes shake {
   20% {
-    transform: scale(0.78) translateX(-3px) rotate(-8deg);
+    transform: translateX(-3px) rotate(-8deg);
   }
   40% {
-    transform: scale(0.78) translateX(3px) rotate(8deg);
+    transform: translateX(3px) rotate(8deg);
   }
   60% {
-    transform: scale(0.78) translateX(-2px) rotate(-4deg);
+    transform: translateX(-2px) rotate(-4deg);
   }
   80% {
-    transform: scale(0.78) translateX(1px) rotate(2deg);
+    transform: translateX(1px) rotate(2deg);
   }
 }
 
 .sheet-wrap {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 50;
   display: flex;
@@ -942,12 +948,12 @@ textarea.field {
   position: relative;
   width: 100%;
   max-width: 560px;
-  max-height: 88vh;
+  max-height: calc(var(--app-h, 100vh) * 0.9);
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-bottom: 0;
   border-radius: 28px 28px 0 0;
-  padding: 10px var(--pad) calc(var(--safe-bottom) + 22px);
+  padding: var(--s3) var(--pad) calc(var(--safe-bottom) + var(--s5));
   overflow-y: auto;
   animation: sheet-in 0.38s var(--ease-out) both;
   transform-origin: var(--ox, 50%) var(--oy, 100%);
@@ -963,10 +969,10 @@ textarea.field {
   height: 5px;
   border-radius: 9px;
   background: var(--line-strong);
-  margin: 0 auto 14px;
+  margin: 0 auto var(--s4);
 }
 .sheet .h-l {
-  margin-bottom: 14px;
+  margin-bottom: var(--s4);
 }
 
 .toast {
@@ -977,7 +983,7 @@ textarea.field {
   z-index: 80;
   background: var(--surface-3);
   border: 1px solid var(--line-strong);
-  padding: 12px 18px;
+  padding: var(--s3) var(--s4);
   border-radius: 16px;
   font-weight: 600;
   font-size: 14px;
@@ -1042,7 +1048,7 @@ textarea.field {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
+  gap: var(--s4);
   min-height: 0;
 }
 
@@ -1051,7 +1057,7 @@ textarea.field {
   align-items: center;
 }
 .pass .avatar.xl {
-  margin: 0 auto 6px;
+  margin: 0 auto var(--s2);
   animation: pop 0.55s var(--ease-spring) both;
 }
 @keyframes pop {
@@ -1092,8 +1098,8 @@ textarea.field {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 26px 22px;
-  gap: 10px;
+  padding: var(--s5) var(--s5);
+  gap: var(--s3);
 }
 .flip .front {
   background:
@@ -1134,11 +1140,11 @@ textarea.field {
   background: var(--surface-2);
   border: 2px solid var(--tc);
   box-shadow: inset 0 0 80px -34px var(--tc);
-  padding: 22px 20px;
+  padding: var(--s5) var(--s5);
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s2);
   align-items: center;
 }
 .card-title {
@@ -1166,13 +1172,13 @@ textarea.field {
 .card-lines {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s1);
   color: var(--text);
   font-weight: 600;
 }
 .role-box {
-  margin-top: 6px;
-  padding: 12px 14px;
+  margin-top: var(--s2);
+  padding: var(--s3) var(--s4);
   border-radius: 16px;
   background: color-mix(in srgb, var(--rc) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--rc) 40%, transparent);
@@ -1185,7 +1191,7 @@ textarea.field {
   font-size: 14px;
 }
 .role-box p {
-  margin: 4px 0 0;
+  margin: var(--s1) 0 0;
   color: var(--dim);
   font-size: 13.5px;
   line-height: 1.4;
@@ -1194,7 +1200,7 @@ textarea.field {
 .opts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--s3);
 }
 .opt {
   --oc: var(--accent);
@@ -1204,8 +1210,8 @@ textarea.field {
   border: 1.5px solid var(--line);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--s3);
+  padding: var(--s3) var(--s3);
   text-align: left;
   font-weight: 650;
   transition: transform 0.15s var(--ease-out), border-color 0.2s, background 0.2s;
@@ -1222,7 +1228,7 @@ textarea.field {
   grid-template-columns: 1fr;
 }
 .opts.text .opt {
-  padding: 14px 16px;
+  padding: var(--s4) var(--s4);
   font-weight: 550;
   line-height: 1.35;
 }
@@ -1230,13 +1236,13 @@ textarea.field {
 .list-rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s2);
 }
 .lrow {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: var(--s3);
+  padding: var(--s3) var(--s3);
   border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1263,7 +1269,7 @@ textarea.field {
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  padding: 4px 9px;
+  padding: var(--s1) var(--s3);
   border-radius: 99px;
   color: var(--tgc, var(--accent));
   background: color-mix(in srgb, var(--tgc, var(--accent)) 16%, transparent);
@@ -1278,11 +1284,11 @@ textarea.field {
 
 .result-head {
   text-align: center;
-  padding: 10px 0 6px;
+  padding: var(--s3) 0 var(--s2);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: var(--s3);
 }
 .result-head .burst {
   width: 84px;
@@ -1300,7 +1306,7 @@ textarea.field {
 }
 .reveal-word {
   border-radius: 22px;
-  padding: 16px;
+  padding: var(--s4);
   background: var(--surface);
   border: 1px dashed var(--line-strong);
   text-align: center;
@@ -1354,7 +1360,7 @@ textarea.field {
 
 .meter {
   position: relative;
-  padding: 26px 0 8px;
+  padding: var(--s5) 0 var(--s2);
 }
 .meter .bar {
   height: 16px;
@@ -1404,7 +1410,7 @@ textarea.field {
 .meter .ends {
   display: flex;
   justify-content: space-between;
-  margin-top: 12px;
+  margin-top: var(--s3);
   font-weight: 700;
   font-size: 14px;
 }
@@ -1428,7 +1434,7 @@ textarea.field {
   display: flex;
   justify-content: space-between;
   font-weight: 700;
-  margin-top: 6px;
+  margin-top: var(--s2);
 }
 .dial .ends span {
   max-width: 45%;
@@ -1462,8 +1468,8 @@ textarea.field {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 18px 20px;
+  gap: var(--s3);
+  padding: var(--s4) var(--s5);
   border-radius: var(--r-l);
   background:
     radial-gradient(70% 120% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
@@ -1480,7 +1486,7 @@ textarea.field {
 .qr-box {
   background: #fff;
   border-radius: 22px;
-  padding: 16px;
+  padding: var(--s4);
   width: min(280px, 80vw);
   margin: 0 auto;
 }
@@ -1495,7 +1501,7 @@ textarea.field {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: var(--s5);
   flex: 1;
   text-align: center;
 }
@@ -1559,14 +1565,14 @@ textarea.field {
 
 .empty {
   text-align: center;
-  padding: 30px 10px;
+  padding: var(--s6) var(--s3);
   color: var(--muted);
 }
 
 @media (min-width: 700px) {
   :root {
     --fs-xl: 36px;
-    --pad: 28px;
+    --pad: var(--s5);
   }
 }
 
@@ -1578,4 +1584,96 @@ textarea.field {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.list-split {
+  display: block;
+  margin: var(--s3) var(--s1) 0;
+}
+
+.wait {
+  justify-content: center;
+  gap: var(--s4);
+}
+.wait-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.wait-head .h-l {
+  margin-top: var(--s1);
+}
+.wait-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.wait-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+  transition: width 0.5s var(--ease-out);
+}
+.wait-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--s3);
+}
+.wait-p {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s1);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  animation: fade-up 0.4s var(--ease-out) both;
+}
+.wait-av {
+  position: relative;
+}
+.wait-p:not(.ready) .avatar {
+  opacity: 0.45;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+.wait-p:not(.ready) .wait-av::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--c) 60%, transparent);
+  animation: spin 6s linear infinite;
+}
+.wait-check {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--good);
+  color: #0c0b16;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 3px var(--surface);
+  animation: pop 0.4s var(--ease-spring) both;
+}
+.wait-check svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.wait-name {
+  font-size: var(--fs-s);
+  font-weight: 650;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wait-p:not(.ready) .wait-name {
+  color: var(--muted);
 }

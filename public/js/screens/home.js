@@ -32,7 +32,10 @@ export function Home() {
   const multi = s.mode === "multi";
   const room = n.room;
   const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length || null;
-  const games = multi ? GAMES.filter((g) => !g.onePhoneOnly) : GAMES;
+  const available = multi ? GAMES.filter((g) => !g.onePhoneOnly) : GAMES;
+  const fits = (g) => count == null || (count >= g.players.min && count <= g.players.max);
+  const games = [...available.filter(fits), ...available.filter((g) => !fits(g))];
+  const firstOff = count == null ? -1 : games.findIndex((g) => !fits(g));
   const hasScores = Object.keys(s.scores).length > 0;
 
   const setMode = (m) => {
@@ -64,11 +67,12 @@ export function Home() {
             <${Icon} name="edit" size="20" />
           </button>`}
       <div class="gap-l"></div>
-      <div class="label" style=${{ display: "block", margin: "0 4px 12px" }}>${multi && room && room.hostId === n.you ? "Izaberi igru za sobu" : "Igre"}</div>
+      <div class="label" style=${{ display: "block", margin: "0 var(--s1) var(--s3)" }}>${multi && room && room.hostId === n.you ? "Izaberi igru za sobu" : "Igre"}</div>
       <div class="game-list">
-        ${games.map((g, i) => html`<${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}
+        ${games.map((g, i) => html`
+          ${i === firstOff && firstOff > 0 && html`<div class="label list-split">Treba drugi broj igrača</div>`}
+          <${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}
       </div>
-      ${!multi && html`<p class="muted center" style=${{ fontSize: "13px", marginTop: "22px" }}>Za igru gde svako ima svoj telefon prebaci gore na „Svako svoj”.</p>`}
     </div></div>
     ${sheet?.kind === "players" && html`<${PlayersSheet} players=${s.players} onClose=${() => setSheet(null)} />`}
     ${sheet?.kind === "profile" &&
@@ -101,11 +105,10 @@ function MultiStart({ profile, status, openSheet, pending }) {
       <${Avatar} name=${profile.name || "?"} color=${profile.color} size="l" />
       <div class="grow">
         <div class="count">${profile.name || "Tvoje ime"}</div>
-        <div class="dim" style=${{ fontSize: "13px" }}>${named ? "Dodirni da promeniš ime ili boju" : "Upiši ime da drugi znaju ko si"}</div>
       </div>
       <${Icon} name="edit" size="20" />
     </button>
-    <div class="row" style=${{ gap: "10px" }}>
+    <div class="row" style=${{ gap: "var(--s3)" }}>
       <${Button} onClick=${create} busy=${status === "connecting"}>Napravi sobu</${Button}>
       <${Button} kind="secondary" onClick=${join}>Uđi u sobu</${Button}>
     </div>
@@ -136,7 +139,6 @@ export function JoinSheet({ onClose, initial = "" }) {
     onClose();
   };
   return html`<${Sheet} title="Uđi u sobu" onClose=${onClose}>
-    <p class="dim" style=${{ marginTop: 0 }}>Upiši četiri cifre sa domaćinovog telefona, ili skeniraj njegov QR kamerom.</p>
     <label class="code-boxes">
       ${[0, 1, 2, 3].map((i) => html`<div class=${`box ${code.length === i ? "cur" : ""} ${code[i] ? "full" : ""}`}>${code[i] ?? ""}</div>`)}
       <input

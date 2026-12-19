@@ -55,7 +55,6 @@ export function FlipCard({ card, onSeen }) {
       <div class="face front">
         <div class="ring-big"><${Icon} name="eye" /></div>
         <div class="h-l">Drži da vidiš</div>
-        <div class="dim">Pusti i karta se sakrije</div>
       </div>
       <div class="face back">${open ? html`<${CardBody} card=${card} />` : null}</div>
     </div>

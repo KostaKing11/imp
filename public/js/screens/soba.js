@@ -69,7 +69,6 @@ function LobbyView({ net }) {
             </button>`,
           )}
         </div>
-        <p class="muted" style=${{ fontSize: "13px", margin: "8px 4px 0" }}>${host ? "Dodirni sebe za ime i boju, nekog drugog da ga izbaciš." : "Dodirni sebe da promeniš ime ili boju."}</p>
       </div>
 
       <div class="section">
@@ -102,7 +101,6 @@ function LobbyView({ net }) {
     ${sheet?.kind === "qr" &&
     html`<${Sheet} title=${`Soba ${room.code}`} onClose=${() => setSheet(null)}>
       <${Qr} text=${joinLink(room.code)} />
-      <p class="dim center">Skeniraj običnom kamerom telefona i otvoriće se soba.</p>
       <${Button} kind="secondary" onClick=${() => setSheet(null)}>Zatvori</${Button}>
     </${Sheet}>`}
     ${sheet?.kind === "copied" &&
@@ -123,13 +121,13 @@ function LobbyView({ net }) {
     </${Sheet}>`}
     ${sheet?.kind === "rules" &&
     html`<${Sheet} title=${game.name} onClose=${() => setSheet(null)}>
-      <ol class="rules" style=${{ padding: "0 0 14px" }}>${game.rules.map((r) => html`<li>${r}</li>`)}</ol>
+      <ol class="rules" style=${{ padding: "0 0 var(--s4)" }}>${game.rules.map((r) => html`<li>${r}</li>`)}</ol>
       <${Button} kind="secondary" onClick=${() => setSheet(null)}>Važi</${Button}>
     </${Sheet}>`}
     ${sheet?.kind === "me" &&
     html`<${ProfileSheet}
       profile=${{ name: me?.name ?? s.profile.name, color: me?.color ?? s.profile.color }}
-      taken=${room.players.filter((p) => p.id !== you).map((p) => p.color)}
+      taken=${room.players.filter((p) => p.id !== you).map((p) => ({ color: p.color, name: p.name }))}
       onClose=${() => setSheet(null)}
       onSave=${(p) => {
         update((st) => Object.assign(st.profile, p));
@@ -167,7 +165,7 @@ function NetPlay({ net }) {
         : html`<div class="hint">Domaćin bira šta dalje.</div>`}
     </${ResultView}>`;
   } else if (view.private && !view.waiting?.includes(you)) {
-    body = html`<${WaitScreen} view=${view} players=${players} me=${you} />`;
+    body = html`<${WaitScreen} view=${view} players=${players.filter((p) => room.inGame?.includes(p.id))} me=${you} />`;
   } else {
     body = html`<${PhaseView} key=${`${view.step}`} view=${view} act=${act} host=${host} me=${you} players=${players} error=${err} mode="multi" />`;
   }

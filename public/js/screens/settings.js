@@ -47,7 +47,7 @@ export function Settings() {
   return html`<div class="screen">
     <${Topbar} onBack=${back} title="Podešavanja" />
     <div class="scroll"><div class="wrap">
-      <div class="section" style=${{ marginTop: "6px" }}>
+      <div class="section" style=${{ marginTop: "var(--s2)" }}>
         <span class="label">Pozadina</span>
         <div class="opts">
           ${THEMES.map(
@@ -71,10 +71,10 @@ export function Settings() {
       <div class="section">
         <span class="label">O aplikaciji</span>
         <div class="panel">
-          <div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>KRUG 1.0</div><div class="note">Party igre za ekipu. Jedan telefon ili svako svoj.</div></div></div>
+          <div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>KRUG 1.0</div></div></div>
           ${!window.KrugAndroid &&
           html`<a class="item" href="/KRUG.apk" download style=${{ color: "inherit", textDecoration: "none" }}>
-            <div class="grow"><div style=${{ fontWeight: 650 }}>Android aplikacija</div><div class="note">Skini APK i instaliraj, sama javlja kad izađe nova verzija.</div></div>
+            <div class="grow"><div style=${{ fontWeight: 650 }}>Android aplikacija</div></div>
             <${Icon} name="share" size="18" />
           </a>`}
         </div>
@@ -91,7 +91,6 @@ export function CustomEditor({ source }) {
   return html`<div class="screen">
     <${Topbar} onBack=${back} title=${meta[1]} />
     <div class="scroll"><div class="wrap">
-      <p class="dim" style=${{ marginTop: 0 }}>Tvoje kategorije za ${meta[2]}. Pojavljuju se u podešavanjima igre, pored ugrađenih.</p>
       <div class="panel">
         ${cats.length === 0 && html`<div class="empty">Još nemaš svoje kategorije.</div>`}
         ${cats.map(
@@ -143,7 +142,6 @@ export function Scores() {
   return html`<div class="screen">
     <${Topbar} onBack=${back} title="Tabela" />
     <div class="scroll"><div class="wrap">
-      <p class="dim" style=${{ marginTop: 0 }}>Poeni iz svih igara na ovom telefonu.</p>
       <div class="list-rows">
         ${rows.length === 0 && html`<div class="empty">Još nema poena.</div>`}
         ${rows.map(

@@ -126,6 +126,29 @@ function NameFirst({ code, onDone }) {
   />`;
 }
 
+function fitViewport() {
+  const vv = window.visualViewport;
+  const root = document.documentElement.style;
+  const apply = () => {
+    const h = vv ? vv.height : window.innerHeight;
+    const top = vv ? vv.offsetTop : 0;
+    root.setProperty("--app-h", `${Math.round(h)}px`);
+    root.setProperty("--vv-top", `${Math.round(top)}px`);
+  };
+  apply();
+  (vv ?? window).addEventListener("resize", apply);
+  vv?.addEventListener("scroll", apply);
+  document.addEventListener("focusin", (e) => {
+    const el = e.target;
+    if (!el.matches?.("input, textarea")) return;
+    setTimeout(() => {
+      apply();
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 320);
+  });
+}
+
+fitViewport();
 render(html`<${App} />`, document.getElementById("app"));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {

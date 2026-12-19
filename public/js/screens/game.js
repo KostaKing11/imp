@@ -26,7 +26,7 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
             const next = on.includes(name) ? on.filter((x) => x !== name) : [...on, name];
             set(o.key, next.length === names.length ? null : next);
           };
-          return html`<div class="item" style=${{ flexDirection: "column", alignItems: "stretch", padding: "14px 16px", gap: "10px" }} key=${o.key}>
+          return html`<div class="item" style=${{ flexDirection: "column", alignItems: "stretch", padding: "var(--s4) var(--s4)", gap: "var(--s3)" }} key=${o.key}>
             <div class="row"><div class="grow" style=${{ fontWeight: 650 }}>${o.label}</div><span class="muted" style=${{ fontSize: "13px" }}>${on.length} od ${names.length}</span></div>
             <div class="chips">
               ${names.map((name) => html`<button class=${`chip ${on.includes(name) ? "on" : ""}`} key=${name} disabled=${readOnly} onClick=${() => flip(name)}><span class="dot"></span>${name}</button>`)}
@@ -101,7 +101,7 @@ export function GamePage({ id }) {
       <div class="hero fade-up" style=${{ "--gc": game.color }}>
         <div class="art"><${Art} id=${game.id} color=${game.color} /></div>
         <div class="label" style=${{ position: "relative", color: game.color }}>${game.players.min}${game.players.max >= 20 ? "+" : game.players.max === game.players.min ? "" : `–${game.players.max}`} igrača</div>
-        <h1 class="h-xl" style=${{ marginTop: "6px" }}>${game.name}</h1>
+        <h1 class="h-xl" style=${{ marginTop: "var(--s2)" }}>${game.name}</h1>
         <p>${game.tagline}</p>
       </div>
       <${Rules} game=${game} />

@@ -1,6 +1,7 @@
 import { html, useEffect, useRef, useState } from "../lib.js";
 import { Icon } from "./icons.js";
 import { PALETTE } from "/shared/palette.js";
+import { useLayer } from "../nav.js";
 
 export function Avatar({ name = "?", color = "#888", size = "", off = false }) {
   return html`<div class=${`avatar ${size} ${off ? "off" : ""}`} style=${{ "--c": color }}>${[...name.trim()][0] ?? "?"}</div>`;
@@ -61,6 +62,7 @@ export function Segmented({ value, options, onChange }) {
 }
 
 export function Sheet({ title, onClose, children, origin }) {
+  useLayer(onClose);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     addEventListener("keydown", onKey);
@@ -105,6 +107,7 @@ export function HoldButton({ children, onDone, kind = "danger", ms = 900 }) {
 
 export function Swatches({ value, onChange, taken = [] }) {
   const [shake, setShake] = useState(null);
+  const owners = new Map(taken.map((t) => (typeof t === "string" ? [t, ""] : [t.color, t.name ?? ""])));
   const tap = (c, blocked) => {
     if (!blocked) return onChange(c);
     navigator.vibrate?.(40);
@@ -112,16 +115,17 @@ export function Swatches({ value, onChange, taken = [] }) {
   };
   return html`<div class="swatches">
     ${PALETTE.map((c) => {
-      const blocked = taken.includes(c) && c !== value;
+      const blocked = owners.has(c) && c !== value;
       const shaking = shake?.c === c;
+      const owner = owners.get(c) ?? "";
       return html`<button
         key=${shaking ? `${c}-${shake.at}` : c}
-        aria-label=${blocked ? `Boja ${c} je zauzeta` : `Boja ${c}`}
+        aria-label=${blocked ? `Boju ima ${owner || "neko drugi"}` : `Boja ${c}`}
         aria-disabled=${blocked}
         class=${`swatch ${c === value ? "on" : ""} ${blocked ? "taken" : ""} ${shaking ? "shake" : ""}`}
         style=${{ "--c": c }}
         onClick=${() => tap(c, blocked)}
-      >${blocked && html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 18.4 18.4 5.6" /></svg>`}</button>`;
+      >${blocked && html`<span>${[...owner.trim()][0] ?? ""}</span>`}</button>`;
     })}
   </div>`;
 }
