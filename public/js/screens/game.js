@@ -123,7 +123,7 @@ export function GamePage({ id }) {
     dock = html`<${Button} icon="sparkle" disabled=${room.playing || (same && !changed)} onClick=${() => {
       send({ t: "suggest", gameId: id, opts: draft });
       toast("Predlog je poslat domaćinu");
-      back();
+      reset([["lobby"]]);
     }}>${same ? "Predloži ova podešavanja" : "Predloži ovu igru"}</${Button}>`;
   }
 
