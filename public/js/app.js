@@ -7,7 +7,7 @@ import { ToastHost, toast } from "./ui/kit.js";
 import { Home, JoinSheet } from "./screens/home.js";
 import { GamePage } from "./screens/game.js";
 import { LocalPlay } from "./screens/play.js";
-import { Lobby } from "./screens/room.js";
+import { Lobby } from "./screens/soba.js";
 import { Settings, CustomEditor, Scores } from "./screens/settings.js";
 import { ProfileSheet } from "./screens/players.js";
 
