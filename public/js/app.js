@@ -3,7 +3,7 @@ import { gameById } from "/shared/runner.js";
 import { useStore, update } from "./store.js";
 import { useNet, connect, send, joinRoom } from "./net.js";
 import { useNav, go } from "./nav.js";
-import { ToastHost, toast } from "./ui/kit.js";
+import { ToastHost, toast, Sheet, Button } from "./ui/kit.js";
 import { Home, JoinSheet } from "./screens/home.js";
 import { GamePage } from "./screens/game.js";
 import { LocalPlay } from "./screens/play.js";
@@ -74,8 +74,34 @@ function App() {
     </div>
     ${joinCode &&
     html`<${JoinGate} code=${joinCode} profile=${s.profile} onDone=${() => setJoinCode(null)} />`}
+    <${UpdatePrompt} />
     <${ToastHost} />
   `;
+}
+
+function UpdatePrompt() {
+  const [update, setUpdate] = useState(null);
+  useEffect(() => {
+    const bridge = window.KrugAndroid;
+    if (!bridge) return;
+    fetch("/apk.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (info && info.code > bridge.versionCode()) setUpdate(info);
+      })
+      .catch(() => {});
+  }, []);
+  if (!update) return null;
+  return html`<${Sheet} title=${`Nova verzija ${update.name}`} onClose=${() => setUpdate(null)}>
+    <p class="dim" style=${{ marginTop: 0 }}>Instalacija traje par sekundi. Igrači i podešavanja ostaju.</p>
+    <div class="stack">
+      <${Button} icon="share" onClick=${() => {
+        window.KrugAndroid.update(update.url);
+        setUpdate(null);
+      }}>Instaliraj</${Button}>
+      <${Button} kind="secondary" onClick=${() => setUpdate(null)}>Kasnije</${Button}>
+    </div>
+  </${Sheet}>`;
 }
 
 function JoinGate({ code, profile, onDone }) {

@@ -70,7 +70,14 @@ export function Settings() {
       </div>
       <div class="section">
         <span class="label">O aplikaciji</span>
-        <div class="panel"><div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>KRUG 1.0</div><div class="note">Party igre za ekipu. Jedan telefon ili svako svoj.</div></div></div></div>
+        <div class="panel">
+          <div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>KRUG 1.0</div><div class="note">Party igre za ekipu. Jedan telefon ili svako svoj.</div></div></div>
+          ${!window.KrugAndroid &&
+          html`<a class="item" href="/KRUG.apk" download style=${{ color: "inherit", textDecoration: "none" }}>
+            <div class="grow"><div style=${{ fontWeight: 650 }}>Android aplikacija</div><div class="note">Skini APK i instaliraj, sama javlja kad izađe nova verzija.</div></div>
+            <${Icon} name="share" size="18" />
+          </a>`}
+        </div>
       </div>
     </div></div>
   </div>`;

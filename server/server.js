@@ -22,6 +22,7 @@ const TYPES = {
   ".png": "image/png",
   ".woff2": "font/woff2",
   ".ico": "image/x-icon",
+  ".apk": "application/vnd.android.package-archive",
 };
 
 async function serveFile(req, res) {
