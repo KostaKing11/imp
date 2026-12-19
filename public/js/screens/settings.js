@@ -1,0 +1,159 @@
+import { html, useState } from "../lib.js";
+import { useStore, update } from "../store.js";
+import { back, go } from "../nav.js";
+import { Topbar, Button, Sheet, HoldButton, Avatar } from "../ui/kit.js";
+import { Icon } from "../ui/icons.js";
+
+const THEMES = [
+  ["noc", "Noć", "#0c0b16", "#2a1f5c"],
+  ["ponoc", "Crna", "#000000", "#1a1a1a"],
+  ["sljiva", "Šljiva", "#170a17", "#5c1f4d"],
+  ["more", "More", "#06131a", "#0f4a5c"],
+];
+
+export const SOURCES = [
+  ["words", "Reči", "IMP i Blef", "Jedna reč po redu, pa dvotačka i tragovi odvojeni zarezom.", "Kišobran: kiša, vetar, sklapa se"],
+  ["pairs", "Parovi", "Uljez", "Dve slične reči po redu, odvojene crtom |", "Kafa | Čaj"],
+  ["questions", "Pitanja", "Folirant", "Pitanje za sve | pitanje za foliranta", "Najbolja igrica? | Najgora igrica?"],
+  ["kobipre", "Ko bi pre", "Ko bi pre?", "Jedno pitanje po redu.", "Ko bi pre zaboravio sopstveni rođendan?"],
+  ["odgovori", "Teme", "Najbolji odgovor", "Jedna tema po redu. ___ je prazno mesto.", "Moj tajni talenat je ___."],
+  ["spectrums", "Skale", "Skala", "Dva suprotna kraja odvojena crtom |", "Dosadno | Zanimljivo"],
+];
+
+export function parseItems(source, text) {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const out = [];
+  for (const line of lines) {
+    if (source === "words") {
+      const [word, rest = ""] = line.split(":");
+      const hints = rest.split(",").map((h) => h.trim()).filter(Boolean);
+      if (word.trim() && hints.length) out.push({ word: word.trim().slice(0, 40), hints: hints.slice(0, 10).map((h) => h.slice(0, 40)) });
+    } else if (["pairs", "questions", "spectrums"].includes(source)) {
+      const [a, b] = line.split("|").map((x) => x?.trim());
+      if (a && b) out.push([a.slice(0, 120), b.slice(0, 120)]);
+    } else out.push(line.slice(0, 140));
+  }
+  return out;
+}
+
+export function itemsToText(source, items) {
+  if (source === "words") return items.map((i) => `${i.word}: ${i.hints.join(", ")}`).join("\n");
+  if (["pairs", "questions", "spectrums"].includes(source)) return items.map(([a, b]) => `${a} | ${b}`).join("\n");
+  return items.join("\n");
+}
+
+export function Settings() {
+  const s = useStore();
+  return html`<div class="screen">
+    <${Topbar} onBack=${back} title="Podešavanja" />
+    <div class="scroll"><div class="wrap">
+      <div class="section" style=${{ marginTop: "6px" }}>
+        <span class="label">Pozadina</span>
+        <div class="opts">
+          ${THEMES.map(
+            ([id, name, bg, glow]) => html`<button key=${id} class=${`opt ${s.theme === id ? "on" : ""}`} style=${{ minHeight: "84px", background: `radial-gradient(120% 90% at 50% 0%, ${glow}, ${bg} 70%)` }} onClick=${() => update((st) => (st.theme = id))}>
+              <span>${name}</span>
+            </button>`,
+          )}
+        </div>
+      </div>
+      <div class="section">
+        <span class="label">Moje kategorije</span>
+        <div class="panel">
+          ${SOURCES.map(
+            ([key, label, game]) => html`<button class="item" key=${key} onClick=${() => go("custom", { source: key })}>
+              <div class="grow"><div style=${{ fontWeight: 650 }}>${label}</div><div class="note">${game}</div></div>
+              <span class="pill-tag">${s.custom[key]?.length ?? 0}</span>
+            </button>`,
+          )}
+        </div>
+      </div>
+      <div class="section">
+        <span class="label">O aplikaciji</span>
+        <div class="panel"><div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>KRUG 1.0</div><div class="note">Party igre za ekipu. Jedan telefon ili svako svoj.</div></div></div></div>
+      </div>
+    </div></div>
+  </div>`;
+}
+
+export function CustomEditor({ source }) {
+  const s = useStore();
+  const meta = SOURCES.find(([k]) => k === source);
+  const [edit, setEdit] = useState(null);
+  const cats = s.custom[source] ?? [];
+  return html`<div class="screen">
+    <${Topbar} onBack=${back} title=${meta[1]} />
+    <div class="scroll"><div class="wrap">
+      <p class="dim" style=${{ marginTop: 0 }}>Tvoje kategorije za ${meta[2]}. Pojavljuju se u podešavanjima igre, pored ugrađenih.</p>
+      <div class="panel">
+        ${cats.length === 0 && html`<div class="empty">Još nemaš svoje kategorije.</div>`}
+        ${cats.map(
+          (c, i) => html`<button class="item" key=${i} onClick=${() => setEdit({ index: i, name: c.name, text: itemsToText(source, c.items) })}>
+            <div class="grow"><div style=${{ fontWeight: 650 }}>${c.name}</div><div class="note">${c.items.length} stavki</div></div>
+            <${Icon} name="edit" size="18" />
+          </button>`,
+        )}
+      </div>
+      <div class="gap-m"></div>
+      <${Button} kind="secondary" icon="plus" onClick=${() => setEdit({ index: -1, name: "", text: "" })}>Nova kategorija</${Button}>
+    </div></div>
+    ${edit && html`<${CategorySheet} source=${source} meta=${meta} edit=${edit} onClose=${() => setEdit(null)} />`}
+  </div>`;
+}
+
+function CategorySheet({ source, meta, edit, onClose }) {
+  const [name, setName] = useState(edit.name);
+  const [text, setText] = useState(edit.text);
+  const items = parseItems(source, text);
+  const save = () => {
+    update((st) => {
+      const list = (st.custom[source] ??= []);
+      const cat = { name: name.trim().slice(0, 40), items };
+      if (edit.index >= 0) list[edit.index] = cat;
+      else list.push(cat);
+    });
+    onClose();
+  };
+  return html`<${Sheet} title=${edit.index >= 0 ? "Izmeni kategoriju" : "Nova kategorija"} onClose=${onClose}>
+    <div class="stack">
+      <input class="field" placeholder="Naziv kategorije" value=${name} maxlength="40" onInput=${(e) => setName(e.currentTarget.value)} />
+      <div class="dim" style=${{ fontSize: "13px" }}>${meta[3]} Primer: <b>${meta[4]}</b></div>
+      <textarea class="field" placeholder=${meta[4]} value=${text} onInput=${(e) => setText(e.currentTarget.value)}></textarea>
+      <div class="muted" style=${{ fontSize: "13px" }}>${items.length} ispravnih stavki</div>
+      <${Button} disabled=${!name.trim() || items.length === 0} onClick=${save}>Sačuvaj</${Button}>
+      ${edit.index >= 0 &&
+      html`<${HoldButton} onDone=${() => {
+        update((st) => st.custom[source].splice(edit.index, 1));
+        onClose();
+      }}>Drži da obrišeš</${HoldButton}>`}
+    </div>
+  </${Sheet}>`;
+}
+
+export function Scores() {
+  const s = useStore();
+  const rows = Object.values(s.scores).sort((a, b) => b.points - a.points);
+  return html`<div class="screen">
+    <${Topbar} onBack=${back} title="Tabela" />
+    <div class="scroll"><div class="wrap">
+      <p class="dim" style=${{ marginTop: 0 }}>Poeni iz svih igara na ovom telefonu.</p>
+      <div class="list-rows">
+        ${rows.length === 0 && html`<div class="empty">Još nema poena.</div>`}
+        ${rows.map(
+          (r, i) => html`<div class=${`lrow ${i === 0 ? "hi" : ""}`} key=${r.name} style=${{ animationDelay: `${i * 50}ms` }}>
+            <span class="pts" style=${{ width: "28px", color: "var(--muted)" }}>${i + 1}</span>
+            <${Avatar} name=${r.name} color=${r.color} />
+            <div class="grow nm">${r.name}</div>
+            <span class="pts">${r.points}</span>
+          </div>`,
+        )}
+      </div>
+      <div class="gap-l"></div>
+      ${rows.length > 0 &&
+      html`<${HoldButton} onDone=${() => {
+        update((st) => (st.scores = {}));
+        back();
+      }}>Drži da obrišeš tabelu</${HoldButton}>`}
+    </div></div>
+  </div>`;
+}

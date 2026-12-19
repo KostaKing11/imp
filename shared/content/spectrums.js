@@ -1,0 +1,32 @@
+export default [
+ { "name": "Skala", "items": [
+   ["Jeftino", "Skupo" ],
+   ["Dosadno", "Uzbudljivo" ],
+   ["Lako", "Teško" ],
+   ["Tiho", "Glasno" ],
+   ["Sporo", "Brzo" ],
+   ["Malo", "Ogromno" ],
+   ["Ružno", "Lepo" ],
+   ["Beskorisno", "Neophodno" ],
+   ["Obično", "Čudno" ],
+   ["Bezbedno", "Opasno" ],
+   ["Nezdravo", "Zdravo" ],
+   ["Staromodno", "Moderno" ],
+   ["Prosto", "Komplikovano" ],
+   ["Hladno", "Vruće" ],
+   ["Retko se viđa", "Na svakom ćošku" ],
+   ["Za decu", "Za odrasle" ],
+   ["Precenjeno", "Potcenjeno" ],
+   ["Nervira", "Opušta" ],
+   ["Prljavo", "Čisto" ],
+   ["Slabo", "Jako" ],
+   ["Zaboravi se", "Pamti se zauvek" ],
+   ["Prostački", "Otmeno" ],
+   ["Sam", "Pred svima" ],
+   ["Svaki dan", "Jednom u životu" ],
+   ["Lagano", "Teško" ],
+   ["Neuredno", "Uredno" ],
+   ["Ozbiljno", "Blesavo" ],
+   ["Unutra", "Napolju" ] ]
+ }
+]

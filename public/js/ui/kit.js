@@ -1,0 +1,175 @@
+import { html, useEffect, useRef, useState } from "../lib.js";
+import { Icon } from "./icons.js";
+import { PALETTE } from "/shared/palette.js";
+
+export function Avatar({ name = "?", color = "#888", size = "", off = false }) {
+  return html`<div class=${`avatar ${size} ${off ? "off" : ""}`} style=${{ "--c": color }}>${[...name.trim()][0] ?? "?"}</div>`;
+}
+
+export function Faces({ players, max = 5 }) {
+  const shown = players.slice(0, max);
+  return html`<div class="faces">${shown.map((p) => html`<${Avatar} key=${p.id} name=${p.name} color=${p.color} />`)}</div>`;
+}
+
+export function Button({ kind = "primary", icon, children, onClick, disabled, busy, small, type = "button" }) {
+  return html`<button type=${type} class=${`btn ${kind} ${small ? "small" : ""} ${busy ? "busy" : ""}`} disabled=${disabled} onClick=${onClick}>
+    ${icon && html`<${Icon} name=${icon} />`}<span>${children}</span>
+  </button>`;
+}
+
+export function IconButton({ icon, label, onClick }) {
+  return html`<button class="icon-btn" aria-label=${label} onClick=${onClick}><${Icon} name=${icon} /></button>`;
+}
+
+export function Toggle({ on, onChange, label }) {
+  const [squash, setSquash] = useState(false);
+  return html`<button
+    role="switch"
+    aria-checked=${on}
+    aria-label=${label}
+    class=${`toggle ${on ? "on" : ""} ${squash ? "squash" : ""}`}
+    onClick=${() => {
+      setSquash(true);
+      setTimeout(() => setSquash(false), 340);
+      onChange(!on);
+    }}
+  ></button>`;
+}
+
+export function Stepper({ value, min, max, onChange }) {
+  return html`<div class="stepper">
+    <button aria-label="Manje" disabled=${value <= min} onClick=${() => onChange(Math.max(min, value - 1))}>−</button>
+    <div class="v">${value}</div>
+    <button aria-label="Više" disabled=${value >= max} onClick=${() => onChange(Math.min(max, value + 1))}>+</button>
+  </div>`;
+}
+
+export function Segmented({ value, options, onChange }) {
+  const idx = Math.max(0, options.findIndex(([v]) => v === value));
+  const prev = useRef(idx);
+  const toLeft = idx < prev.current;
+  useEffect(() => {
+    prev.current = idx;
+  }, [idx]);
+  const n = options.length;
+  const left = `calc(${(idx / n) * 100}% + 4px)`;
+  const right = `calc(${((n - idx - 1) / n) * 100}% + 4px)`;
+  return html`<div class="seg" style=${{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+    <div class=${`pill ${toLeft ? "to-left" : ""}`} style=${{ left, right }}></div>
+    ${options.map(([v, label]) => html`<button key=${v} class=${v === value ? "on" : ""} onClick=${() => onChange(v)}>${label}</button>`)}
+  </div>`;
+}
+
+export function Sheet({ title, onClose, children, origin }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const style = origin ? { "--ox": `${origin.x}px`, "--oy": `${origin.y}px` } : {};
+  return html`<div class="sheet-wrap">
+    <div class="scrim" onClick=${onClose}></div>
+    <div class="sheet" style=${style} role="dialog" aria-label=${title}>
+      <div class="grab"></div>
+      ${title && html`<h2 class="h-l">${title}</h2>`}
+      ${children}
+    </div>
+  </div>`;
+}
+
+export function HoldButton({ children, onDone, kind = "danger", ms = 900 }) {
+  const [holding, setHolding] = useState(false);
+  const timer = useRef(null);
+  const start = (e) => {
+    e.preventDefault();
+    setHolding(true);
+    timer.current = setTimeout(() => {
+      setHolding(false);
+      navigator.vibrate?.(30);
+      onDone();
+    }, ms);
+  };
+  const stop = () => {
+    clearTimeout(timer.current);
+    setHolding(false);
+  };
+  return html`<button
+    class=${`btn ${kind} hold ${holding ? "holding" : ""}`}
+    onPointerDown=${start}
+    onPointerUp=${stop}
+    onPointerLeave=${stop}
+    onPointerCancel=${stop}
+    onContextMenu=${(e) => e.preventDefault()}
+  ><div class="fill"></div><span>${children}</span></button>`;
+}
+
+export function Swatches({ value, onChange, taken = [] }) {
+  return html`<div class="swatches">
+    ${PALETTE.map(
+      (c) => html`<button
+        key=${c}
+        aria-label=${`Boja ${c}`}
+        class=${`swatch ${c === value ? "on" : ""} ${taken.includes(c) && c !== value ? "taken" : ""}`}
+        style=${{ "--c": c }}
+        onClick=${() => onChange(c)}
+      ></button>`,
+    )}
+  </div>`;
+}
+
+let toastSet = null;
+export function toast(msg) {
+  toastSet?.({ msg, at: Date.now() });
+}
+export function ToastHost() {
+  const [t, set] = useState(null);
+  toastSet = set;
+  useEffect(() => {
+    if (!t) return;
+    const id = setTimeout(() => set(null), 2900);
+    return () => clearTimeout(id);
+  }, [t]);
+  return t ? html`<div class="toast" key=${t.at} role="status">${t.msg}</div>` : null;
+}
+
+export function Confetti({ colors }) {
+  const bits = Array.from({ length: 70 }, (_, i) => {
+    const c = colors[i % colors.length];
+    return html`<i
+      style=${{
+        left: `${Math.random() * 100}%`,
+        background: c,
+        "--dx": `${(Math.random() - 0.5) * 160}px`,
+        "--rot": `${Math.random() * 720 - 360}deg`,
+        animationDelay: `${Math.random() * 0.5}s`,
+        animationDuration: `${1.5 + Math.random() * 1.2}s`,
+      }}
+    ></i>`;
+  });
+  return html`<div class="confetti" aria-hidden="true">${bits}</div>`;
+}
+
+export function Topbar({ title, onBack, right }) {
+  return html`<header class="topbar">
+    ${onBack && html`<${IconButton} icon="back" label="Nazad" onClick=${onBack} />`}
+    <div class="grow">${title && html`<div class="title-s">${title}</div>`}</div>
+    ${right}
+  </header>`;
+}
+
+export function originOf(e) {
+  const r = e?.currentTarget?.getBoundingClientRect?.();
+  if (!r) return null;
+  const sheetLeft = Math.max(0, (innerWidth - 560) / 2);
+  return { x: r.left + r.width / 2 - sheetLeft, y: 0 };
+}
+
+export function plural(n, one, few, many) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
+export const playersWord = (n) => `${n} ${plural(n, "igrač", "igrača", "igrača")}`;

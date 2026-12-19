@@ -1,0 +1,281 @@
+import { html, useEffect, useRef, useState } from "./lib.js";
+import { Avatar, Button, Confetti, Faces } from "./ui/kit.js";
+import { Icon } from "./ui/icons.js";
+import { CardFace, FlipCard, Meter, Dial, Timer, Rows, toneColor } from "./ui/play.js";
+import { BombArt } from "./ui/art.js";
+import { PALETTE } from "/shared/palette.js";
+
+function Dock({ children, hint, err }) {
+  return html`<div class="dock"><div class="wrap">
+    ${(hint || err) && html`<div class=${`hint ${err ? "err" : ""}`}>${err || hint}</div>`}
+    ${children}
+  </div></div>`;
+}
+
+export function CardPhase({ view, act }) {
+  const [seen, setSeen] = useState(false);
+  return html`
+    <div class="middle">
+      <${FlipCard} card=${view.card} onSeen=${() => setSeen(true)} />
+    </div>
+    <${Dock} hint=${seen ? "Zapamti i sakrij." : "Proveri da niko ne gleda."}>
+      <${Button} disabled=${!seen} onClick=${() => act({ type: "ready" })}>Važi, sakrij kartu</${Button}>
+    </${Dock}>
+  `;
+}
+
+export function WritePhase({ view, act, error }) {
+  const fields = view.fields ?? [{}];
+  const [values, setValues] = useState(() => fields.map(() => ""));
+  const [mark, setMark] = useState(null);
+  const first = useRef(null);
+  const setAt = (i, v) => setValues((old) => old.map((x, j) => (j === i ? v : x)));
+  const needMark = !!view.mark;
+  const filled = values.some((v) => v.trim());
+  const ready = filled && (!needMark || mark != null);
+  const submit = (e) => {
+    e?.preventDefault();
+    if (!ready) return;
+    act({ type: "write", values: values.map((v) => v.trim()), mark: needMark ? mark : undefined });
+  };
+  return html`
+    <form class="middle" onSubmit=${submit} style=${{ justifyContent: "flex-start", paddingTop: "4px" }}>
+      ${view.card && html`<${CardFace} card=${view.card} />`}
+      ${view.prompt && html`<p class="h-l" style=${{ margin: "6px 0 2px" }}>${view.prompt}</p>`}
+      ${view.used?.length > 0 && html`<div class="dim" style=${{ fontSize: "13px" }}>Već bilo: ${view.used.join(", ")}</div>`}
+      ${needMark && html`<div class="label">${view.mark.label}</div>`}
+      ${fields.map(
+        (f, i) => html`<div class="row" key=${i} style=${{ gap: "8px" }}>
+          ${needMark &&
+          html`<button type="button" class=${`chip ${mark === i ? "on" : ""}`} style=${{ height: "58px", minWidth: "58px", justifyContent: "center", "--accent": "var(--bad)" }} onClick=${() => setMark(i)} aria-label="Ovo je laž">
+            ${mark === i ? "LAŽ" : i + 1}
+          </button>`}
+          <input
+            ref=${i === 0 ? first : null}
+            class=${`field ${needMark && mark === i ? "marked" : ""}`}
+            placeholder=${f.placeholder ?? f.label ?? ""}
+            maxlength=${f.max ?? 80}
+            value=${values[i]}
+            enterkeyhint=${i === fields.length - 1 ? "done" : "next"}
+            autocomplete="off"
+            onInput=${(e) => setAt(i, e.currentTarget.value)}
+          />
+        </div>`,
+      )}
+      <button type="submit" hidden></button>
+    </form>
+    <${Dock} err=${error}>
+      <${Button} disabled=${!ready} onClick=${submit}>${view.button ?? "Potvrdi"}</${Button}>
+    </${Dock}>
+  `;
+}
+
+export function PickPhase({ view, act, host, error }) {
+  const [choice, setChoice] = useState(undefined);
+  const textual = view.options.some((o) => !o.color);
+  const canAct = view.group ? host : true;
+  return html`
+    <div class="middle" style=${{ justifyContent: "flex-start", paddingTop: "4px" }}>
+      ${view.card && html`<${CardFace} card=${view.card} />`}
+      <div>
+        <h1 class="h-xl" style=${{ fontSize: "24px" }}>${view.prompt}</h1>
+        ${view.sub && html`<p class="dim" style=${{ margin: "8px 0 0" }}>${view.sub}</p>`}
+      </div>
+      <div class=${`opts ${textual ? "text" : ""}`}>
+        ${view.options.map(
+          (o, i) => html`<button
+            key=${o.id}
+            class=${`opt ${choice === o.id ? "on" : ""}`}
+            style=${{ "--oc": o.color ?? "var(--accent)", animation: `fade-up .4s var(--ease-out) ${i * 40}ms both` }}
+            disabled=${o.disabled || !canAct}
+            onClick=${() => setChoice(o.id)}
+          >
+            ${o.color && html`<${Avatar} name=${o.label} color=${o.color} />`}
+            <span>${o.label}${o.note && html`<div class="muted" style=${{ fontSize: "12.5px", fontWeight: 500 }}>${o.note}</div>`}</span>
+          </button>`,
+        )}
+      </div>
+      ${view.skip &&
+      html`<button class=${`chip ${choice === null ? "on" : ""}`} style=${{ alignSelf: "center" }} disabled=${!canAct} onClick=${() => setChoice(null)}>${view.skip}</button>`}
+    </div>
+    <${Dock} err=${error} hint=${!canAct ? "Domaćin bira." : null}>
+      ${canAct && html`<${Button} disabled=${choice === undefined} onClick=${() => act({ type: "pick", choice })}>${view.button ?? "Potvrdi"}</${Button}>`}
+    </${Dock}>
+  `;
+}
+
+export function DialPhase({ view, act, error }) {
+  const [value, setValue] = useState(50);
+  const [touched, setTouched] = useState(false);
+  return html`
+    <div class="middle">
+      ${view.card && html`<${CardFace} card=${view.card} />`}
+      <div class="center">
+        ${view.prompt && html`<div class="label">${view.prompt}</div>`}
+        ${view.clue && html`<div class="h-xl" style=${{ marginTop: "6px" }}>„${view.clue}“</div>`}
+      </div>
+      <${Dial} left=${view.left} right=${view.right} value=${value} onChange=${(v) => {
+        setValue(v);
+        setTouched(true);
+      }} />
+    </div>
+    <${Dock} err=${error} hint=${touched ? null : "Povuci strelicu."}>
+      <${Button} disabled=${!touched} onClick=${() => act({ type: "dial", value })}>${view.button ?? "Potvrdi"}</${Button}>
+    </${Dock}>
+  `;
+}
+
+export function InfoPhase({ view, act, host, players, error }) {
+  const starter = view.starter ? players.find((p) => p.id === view.starter) : null;
+  return html`
+    <div class="middle" style=${{ justifyContent: view.list?.length > 3 ? "flex-start" : "center" }}>
+      <div class=${view.list?.length > 3 ? "" : "center"}>
+        ${view.title && html`<div class="label">${view.title}</div>`}
+        ${starter && html`<div style=${{ margin: "14px 0 8px", display: "flex", justifyContent: "center" }}><${Avatar} name=${starter.name} color=${starter.color} size="xl" /></div>`}
+        ${view.big && html`<h1 class="h-xl" style=${{ marginTop: "8px" }}>${view.big}</h1>`}
+        ${view.sub && html`<p class="dim" style=${{ margin: "8px 0 0" }}>${view.sub}</p>`}
+      </div>
+      ${view.meter && html`<${Meter} ...${view.meter} />`}
+      ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "6px" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
+      ${view.timer > 0 && html`<div style=${{ marginTop: "8px" }}><${Timer} seconds=${view.timer} key=${view.step} /></div>`}
+      ${view.list?.length > 0 && html`<${Rows} rows=${view.list} players=${players} />`}
+    </div>
+    <${Dock} err=${error} hint=${host ? null : "Domaćin nastavlja."}>
+      ${host && html`<${Button} onClick=${() => act({ type: "next" })}>${view.next ?? "Dalje"}</${Button}>`}
+    </${Dock}>
+  `;
+}
+
+export function ResultView({ view, players, children }) {
+  const tc = toneColor(view.tone === "win" ? "good" : view.tone === "lose" ? "bad" : view.tone);
+  const icon = view.tone === "win" ? "trophy" : view.tone === "lose" ? "sad" : view.tone === "odd" ? "mask" : "sparkle";
+  const pts = view.points ?? {};
+  const table = Object.keys(pts).length > 0 && !view.list?.some((r) => r.pid && r.text?.includes("poen"));
+  return html`
+    ${view.tone === "win" && html`<${Confetti} colors=${PALETTE} />`}
+    <div class="middle" style=${{ justifyContent: "flex-start" }}>
+      <div class="result-head" style=${{ "--tc": tc }}>
+        <div class="burst"><${Icon} name=${icon} /></div>
+        <h1 class="h-xl">${view.title}</h1>
+        ${view.sub && html`<p class="dim" style=${{ margin: 0 }}>${view.sub}</p>`}
+      </div>
+      ${view.big &&
+      html`<div class="reveal-word fade-up">
+        ${view.bigLabel && html`<div class="label">${view.bigLabel}</div>`}
+        <div class="h-l" style=${{ marginTop: "6px", fontSize: view.big.length > 24 ? "16px" : "22px" }}>${view.big}</div>
+      </div>`}
+      ${view.meter && html`<${Meter} ...${view.meter} />`}
+      ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "4px" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
+      ${view.list?.length > 0 && html`<${Rows} rows=${view.list} players=${players} />`}
+      ${table && !view.list?.length && html`<${Rows} rows=${Object.entries(pts).map(([pid, n]) => ({ pid, label: players.find((p) => p.id === pid)?.name ?? "?", tag: `+${n}` }))} players=${players} />`}
+    </div>
+    <${Dock}>${children}</${Dock}>
+  `;
+}
+
+export function BombPhase({ view, act, host }) {
+  const [left, setLeft] = useState(view.fuseMs);
+  const [boom, setBoom] = useState(false);
+  const audio = useRef(null);
+  useEffect(() => {
+    const end = Date.now() + view.fuseMs;
+    let lastTick = 0;
+    const id = setInterval(() => {
+      const l = end - Date.now();
+      setLeft(l);
+      const gap = l < 5000 ? 220 : l < 12000 ? 450 : 900;
+      if (Date.now() - lastTick > gap) {
+        lastTick = Date.now();
+        beep(audio, l < 5000 ? 1200 : 900, 0.04);
+      }
+      if (l <= 0) {
+        clearInterval(id);
+        setBoom(true);
+        beep(audio, 80, 0.6, "sawtooth");
+        navigator.vibrate?.([400, 80, 400]);
+        setTimeout(() => act({ type: "boom" }), 1200);
+      }
+    }, 60);
+    return () => clearInterval(id);
+  }, [view.step]);
+  const speed = left < 5000 ? "faster" : left < 12000 ? "fast" : "";
+  return html`
+    ${boom && html`<div class="boom-flash"></div>`}
+    <div class=${`bomb ${speed}`}>
+      <div class="label">Runda ${view.round} od ${view.rounds}</div>
+      <h1 class="h-xl">${view.prompt}</h1>
+      <${BombArt} />
+      <p class="dim" style=${{ margin: 0 }}>${boom ? "BUM!" : "Reci nešto i dodaj telefon levo."}</p>
+    </div>
+    <${Dock}>
+      ${host && !boom && html`<${Button} kind="ghost" onClick=${() => act({ type: "boom" })}>Prekini rundu</${Button}>`}
+    </${Dock}>
+  `;
+}
+
+function beep(ref, freq, dur, type = "sine") {
+  try {
+    ref.current ??= new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = ref.current;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.18, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + dur);
+  } catch {}
+}
+
+export function WaitScreen({ view, players, me }) {
+  const waiting = players.filter((p) => view.waiting?.includes(p.id));
+  const done = !view.waiting?.includes(me);
+  return html`<div class="middle waitbox">
+    <svg class="orbit" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="22" fill="none" stroke="var(--line-strong)" stroke-width="4" />
+      <circle cx="32" cy="10" r="6" fill="var(--accent)">
+        <animateTransform attributeName="transform" type="rotate" from="0 32 32" to="360 32 32" dur="1.6s" repeatCount="indefinite" />
+      </circle>
+    </svg>
+    <h1 class="h-l">${done ? view.waitText ?? "Čekamo ostale" : "Sačekaj"}</h1>
+    ${waiting.length > 0 &&
+    html`<div class="stack" style=${{ alignItems: "center", gap: "10px" }}>
+      <${Faces} players=${waiting} max=${6} />
+      <div class="dim">${waiting.map((p) => p.name).join(", ")}</div>
+    </div>`}
+  </div>`;
+}
+
+export function PassScreen({ player, onGo, verb = "Ja sam" }) {
+  return html`
+    <div class="middle pass" key=${player.id}>
+      <div class="label">Dodaj telefon</div>
+      <${Avatar} name=${player.name} color=${player.color} size="xl" />
+      <h1 class="h-xl" style=${{ color: player.color }}>${player.name}</h1>
+      <p class="dim" style=${{ margin: 0 }}>Ostali neka ne gledaju.</p>
+    </div>
+    <${Dock}>
+      <${Button} onClick=${onGo}>${verb} ${player.name}</${Button}>
+    </${Dock}>
+  `;
+}
+
+export function PhaseView(props) {
+  const { view } = props;
+  switch (view.phase) {
+    case "card":
+      return html`<${CardPhase} ...${props} />`;
+    case "write":
+      return html`<${WritePhase} ...${props} />`;
+    case "pick":
+      return html`<${PickPhase} ...${props} />`;
+    case "dial":
+      return html`<${DialPhase} ...${props} />`;
+    case "bomb":
+      return html`<${BombPhase} ...${props} />`;
+    default:
+      return html`<${InfoPhase} ...${props} />`;
+  }
+}

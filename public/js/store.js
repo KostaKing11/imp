@@ -1,0 +1,77 @@
+import { useEffect, useState } from "./lib.js";
+import { PALETTE } from "/shared/palette.js";
+
+const KEY = "krug.v1";
+const listeners = new Set();
+
+const randomToken = () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  return [...bytes].map((b) => b.toString(36).padStart(2, "0")).join("").slice(0, 28);
+};
+
+const DEFAULT = () => ({
+  players: [],
+  mode: "one",
+  opts: {},
+  theme: "noc",
+  profile: { name: "", color: PALETTE[Math.floor(Math.random() * 8)], token: randomToken() },
+  custom: {},
+  scores: {},
+  lastRoom: null,
+  sound: true,
+});
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (raw && typeof raw === "object") {
+      const base = DEFAULT();
+      return { ...base, ...raw, profile: { ...base.profile, ...raw.profile } };
+    }
+  } catch {}
+  return DEFAULT();
+}
+
+export const store = { state: load() };
+
+export function update(fn) {
+  const next = structuredClone(store.state);
+  fn(next);
+  store.state = next;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {}
+  for (const l of listeners) l(next);
+}
+
+export function useStore() {
+  const [s, set] = useState(store.state);
+  useEffect(() => {
+    listeners.add(set);
+    set(store.state);
+    return () => listeners.delete(set);
+  }, []);
+  return s;
+}
+
+let nextPlayerId = Date.now();
+export const newPlayerId = () => `l${(nextPlayerId++).toString(36)}`;
+
+export function nextFreeColor(players) {
+  const taken = new Set(players.map((p) => p.color));
+  return PALETTE.find((c) => !taken.has(c)) ?? PALETTE[players.length % PALETTE.length];
+}
+
+export function addScores(points, players) {
+  update((s) => {
+    for (const [pid, n] of Object.entries(points ?? {})) {
+      const p = players.find((x) => x.id === pid);
+      if (!p) continue;
+      const key = p.name.trim().toLowerCase();
+      const row = (s.scores[key] ??= { name: p.name, color: p.color, points: 0 });
+      row.points += n;
+      row.name = p.name;
+      row.color = p.color;
+    }
+  });
+}

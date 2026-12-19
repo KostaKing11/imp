@@ -1,0 +1,107 @@
+import { html, render, useEffect, useRef, useState } from "./lib.js";
+import { gameById } from "/shared/runner.js";
+import { useStore, update } from "./store.js";
+import { useNet, connect, send, joinRoom } from "./net.js";
+import { useNav, go } from "./nav.js";
+import { ToastHost, toast } from "./ui/kit.js";
+import { Home, JoinSheet } from "./screens/home.js";
+import { GamePage } from "./screens/game.js";
+import { LocalPlay } from "./screens/play.js";
+import { Lobby } from "./screens/room.js";
+import { Settings, CustomEditor, Scores } from "./screens/settings.js";
+import { ProfileSheet } from "./screens/players.js";
+
+const SCREENS = {
+  home: Home,
+  game: GamePage,
+  play: LocalPlay,
+  lobby: Lobby,
+  settings: Settings,
+  custom: CustomEditor,
+  scores: Scores,
+};
+
+function App() {
+  const s = useStore();
+  const n = useNet();
+  const { top, dir, depth } = useNav();
+  const [joinCode, setJoinCode] = useState(null);
+  const lastErr = useRef(0);
+  const lastNote = useRef(0);
+  const hadRoom = useRef(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = s.theme;
+  }, [s.theme]);
+
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get("soba");
+    if (code && /^\d{4}$/.test(code)) {
+      history.replaceState(null, "", "/");
+      update((st) => (st.mode = "multi"));
+      setJoinCode(code);
+    }
+    if (s.mode === "multi" || code) connect();
+  }, []);
+
+  useEffect(() => {
+    if (n.error && n.error.at !== lastErr.current) {
+      lastErr.current = n.error.at;
+      if (!n.room || !n.room.playing) toast(n.error.msg);
+    }
+  }, [n.error]);
+
+  useEffect(() => {
+    if (n.note && n.note.at !== lastNote.current) {
+      lastNote.current = n.note.at;
+      toast(n.note.msg);
+    }
+  }, [n.note]);
+
+  useEffect(() => {
+    const code = n.room?.code ?? null;
+    if (code && code !== hadRoom.current && top.name !== "lobby") go("lobby");
+    hadRoom.current = code;
+  }, [n.room?.code]);
+
+  const Screen = SCREENS[top.name] ?? Home;
+  const game = top.params?.id ? gameById(top.params.id) : top.name === "lobby" && n.room?.gameId ? gameById(n.room.gameId) : null;
+
+  return html`
+    <div class="backdrop" style=${game ? { "--accent": game.color } : {}}></div>
+    <div key=${`${depth}-${top.name}-${top.params?.id ?? ""}`} class=${dir === "back" ? "screen-host back" : "screen-host"} style=${{ display: "contents" }}>
+      <${Screen} ...${top.params} />
+    </div>
+    ${joinCode &&
+    html`<${JoinGate} code=${joinCode} profile=${s.profile} onDone=${() => setJoinCode(null)} />`}
+    <${ToastHost} />
+  `;
+}
+
+function JoinGate({ code, profile, onDone }) {
+  if (!profile.name) {
+    return html`<${NameFirst} code=${code} onDone=${onDone} />`;
+  }
+  return html`<${JoinSheet} initial=${code} onClose=${onDone} />`;
+}
+
+function NameFirst({ code, onDone }) {
+  const s = useStore();
+  return html`<${ProfileSheet}
+    title=${`Soba ${code}: kako se zoveš?`}
+    profile=${s.profile}
+    onClose=${onDone}
+    onSave=${(p) => {
+      update((st) => Object.assign(st.profile, p));
+      send({ t: "profile", ...p });
+      joinRoom(code);
+      onDone();
+    }}
+  />`;
+}
+
+render(html`<${App} />`, document.getElementById("app"));
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
