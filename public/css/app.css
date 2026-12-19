@@ -886,16 +886,18 @@ textarea.field {
   box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--c);
 }
 .swatch.taken {
-  background: color-mix(in srgb, var(--c) 28%, var(--surface-2));
-  display: grid;
-  place-items: center;
+  background: transparent;
+  box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--c) 55%, transparent);
+  transform: scale(0.78);
 }
 .swatch.taken svg {
-  width: 52%;
-  height: 52%;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   fill: none;
-  stroke: rgba(255, 255, 255, 0.75);
-  stroke-width: 2.6;
+  stroke: color-mix(in srgb, var(--c) 55%, transparent);
+  stroke-width: 2.5;
   stroke-linecap: round;
 }
 .swatch.shake {
@@ -903,16 +905,16 @@ textarea.field {
 }
 @keyframes shake {
   20% {
-    transform: translateX(-5px);
+    transform: scale(0.78) translateX(-6px);
   }
   40% {
-    transform: translateX(5px);
+    transform: scale(0.78) translateX(6px);
   }
   60% {
-    transform: translateX(-3px);
+    transform: scale(0.78) translateX(-4px);
   }
   80% {
-    transform: translateX(2px);
+    transform: scale(0.78) translateX(2px);
   }
 }
 

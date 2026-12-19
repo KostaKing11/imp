@@ -121,7 +121,7 @@ export function Swatches({ value, onChange, taken = [] }) {
         class=${`swatch ${c === value ? "on" : ""} ${blocked ? "taken" : ""} ${shaking ? "shake" : ""}`}
         style=${{ "--c": c }}
         onClick=${() => tap(c, blocked)}
-      >${blocked && html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>`}</button>`;
+      >${blocked && html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 18.4 18.4 5.6" /></svg>`}</button>`;
     })}
   </div>`;
 }
