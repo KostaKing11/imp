@@ -42,7 +42,7 @@ async function serveFile(req, res) {
       if (!st.isFile()) break;
       const body = await readFile(file);
       const ext = path.extname(file);
-      const cache = ext === ".woff2" || rel.startsWith("vendor/") ? "public, max-age=604800" : "no-cache";
+      const cache = ext === ".woff2" || rel.startsWith("vendor/") ? "public, max-age=604800" : "no-store";
       res.writeHead(200, {
         "content-type": TYPES[ext] ?? "application/octet-stream",
         "cache-control": cache,
@@ -55,7 +55,7 @@ async function serveFile(req, res) {
   }
   if (!path.extname(pathname)) {
     const body = await readFile(path.join(ROOT, "public", "index.html"));
-    res.writeHead(200, { "content-type": TYPES[".html"], "cache-control": "no-cache" });
+    res.writeHead(200, { "content-type": TYPES[".html"], "cache-control": "no-store" });
     return res.end(body);
   }
   res.writeHead(404, { "content-type": "text/plain" });
