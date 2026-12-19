@@ -776,6 +776,22 @@ button {
   background: var(--accent);
   opacity: 1;
 }
+.panel .item.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.choice-grid {
+  display: grid;
+  gap: 6px;
+}
+.choice-grid .chip {
+  justify-content: center;
+  padding: 0 4px;
+  height: 42px;
+  white-space: nowrap;
+}
 .choice-row {
   display: flex;
   gap: 6px;
@@ -870,7 +886,34 @@ textarea.field {
   box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--c);
 }
 .swatch.taken {
-  opacity: 0.2;
+  background: color-mix(in srgb, var(--c) 28%, var(--surface-2));
+  display: grid;
+  place-items: center;
+}
+.swatch.taken svg {
+  width: 52%;
+  height: 52%;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.swatch.shake {
+  animation: shake 0.38s var(--ease-out);
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
 }
 
 .sheet-wrap {

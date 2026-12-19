@@ -104,16 +104,25 @@ export function HoldButton({ children, onDone, kind = "danger", ms = 900 }) {
 }
 
 export function Swatches({ value, onChange, taken = [] }) {
+  const [shake, setShake] = useState(null);
+  const tap = (c, blocked) => {
+    if (!blocked) return onChange(c);
+    navigator.vibrate?.(40);
+    setShake({ c, at: Date.now() });
+  };
   return html`<div class="swatches">
-    ${PALETTE.map(
-      (c) => html`<button
-        key=${c}
-        aria-label=${`Boja ${c}`}
-        class=${`swatch ${c === value ? "on" : ""} ${taken.includes(c) && c !== value ? "taken" : ""}`}
+    ${PALETTE.map((c) => {
+      const blocked = taken.includes(c) && c !== value;
+      const shaking = shake?.c === c;
+      return html`<button
+        key=${shaking ? `${c}-${shake.at}` : c}
+        aria-label=${blocked ? `Boja ${c} je zauzeta` : `Boja ${c}`}
+        aria-disabled=${blocked}
+        class=${`swatch ${c === value ? "on" : ""} ${blocked ? "taken" : ""} ${shaking ? "shake" : ""}`}
         style=${{ "--c": c }}
-        onClick=${() => onChange(c)}
-      ></button>`,
-    )}
+        onClick=${() => tap(c, blocked)}
+      >${blocked && html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>`}</button>`;
+    })}
   </div>`;
 }
 

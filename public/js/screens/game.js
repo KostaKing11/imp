@@ -33,6 +33,17 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
             </div>
           </div>`;
         }
+        if (o.type === "choice") {
+          return html`<div class="item stacked" key=${o.key}>
+            <div>
+              <div style=${{ fontWeight: 650 }}>${o.label}</div>
+              ${o.note && html`<div class="note">${o.note}</div>`}
+            </div>
+            <div class="choice-grid" style=${{ gridTemplateColumns: `repeat(${o.choices.length}, 1fr)` }}>
+              ${o.choices.map(([cv, label]) => html`<button key=${cv} class=${`chip ${cv === v ? "on" : ""}`} disabled=${readOnly} onClick=${() => set(o.key, cv)}>${label}</button>`)}
+            </div>
+          </div>`;
+        }
         return html`<div class="item" key=${o.key}>
           <div class="grow">
             <div style=${{ fontWeight: 650 }}>${o.label}</div>
@@ -40,10 +51,6 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
           </div>
           ${o.type === "toggle" && html`<${Toggle} on=${!!v} label=${o.label} onChange=${(x) => set(o.key, x)} />`}
           ${o.type === "stepper" && html`<${Stepper} value=${v} min=${o.min} max=${o.max} onChange=${(x) => set(o.key, x)} />`}
-          ${o.type === "choice" &&
-          html`<div class="choice-row">
-            ${o.choices.map(([cv, label]) => html`<button key=${cv} class=${`chip ${cv === v ? "on" : ""}`} disabled=${readOnly} onClick=${() => set(o.key, cv)}>${label}</button>`)}
-          </div>`}
         </div>`;
       })}
     </div>
