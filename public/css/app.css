@@ -1717,3 +1717,7 @@ textarea.field {
   margin: var(--s3) 0 var(--s4);
   word-break: break-all;
 }
+
+.btn span {
+  white-space: nowrap;
+}

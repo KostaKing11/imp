@@ -102,7 +102,7 @@ function LobbyView({ net }) {
       <${Qr} text=${qrLink(room.code)} />
       <div class="share-link">${link.replace(/^https?:\/\//, "")}</div>
       <div class="share-actions">
-        <${Button} kind="secondary" icon="copy" onClick=${copy}>Kopiraj link</${Button}>
+        <${Button} kind="secondary" onClick=${copy}>Kopiraj link</${Button}>
         ${navigator.share ? html`<${Button} icon="share" onClick=${share}>Pošalji</${Button}>` : html`<${Button} kind="secondary" onClick=${() => setSheet(null)}>Zatvori</${Button}>`}
       </div>
     </${Sheet}>`}
