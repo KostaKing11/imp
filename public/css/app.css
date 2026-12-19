@@ -905,16 +905,16 @@ textarea.field {
 }
 @keyframes shake {
   20% {
-    transform: scale(0.78) translateX(-6px);
+    transform: scale(0.78) translateX(-3px) rotate(-8deg);
   }
   40% {
-    transform: scale(0.78) translateX(6px);
+    transform: scale(0.78) translateX(3px) rotate(8deg);
   }
   60% {
-    transform: scale(0.78) translateX(-4px);
+    transform: scale(0.78) translateX(-2px) rotate(-4deg);
   }
   80% {
-    transform: scale(0.78) translateX(2px);
+    transform: scale(0.78) translateX(1px) rotate(2deg);
   }
 }
 
