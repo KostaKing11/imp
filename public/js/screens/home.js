@@ -36,7 +36,7 @@ export function Home() {
   const fits = (g) => count == null || (count >= g.players.min && count <= g.players.max);
   const games = [...available.filter(fits), ...available.filter((g) => !fits(g))];
   const firstOff = count == null ? -1 : games.findIndex((g) => !fits(g));
-  const hasScores = Object.keys(s.scores).length > 0;
+  const hasScores = Object.keys(s.scores).length > 0 || (multi && Object.keys(room?.scores ?? {}).length > 0);
 
   const setMode = (m) => {
     update((st) => (st.mode = m));
@@ -67,11 +67,11 @@ export function Home() {
             <${Icon} name="edit" size="20" />
           </button>`}
       <div class="gap-l"></div>
-      <div class="label" style=${{ display: "block", margin: "0 var(--s1) var(--s3)" }}>${multi && room && room.hostId === n.you ? "Izaberi igru za sobu" : "Igre"}</div>
+      <div class="label" style=${{ display: "block", margin: "0 var(--s1) var(--s3)" }}>${multi && room ? (room.hostId === n.you ? "Izaberi igru za sobu" : "Predloži igru domaćinu") : "Igre"}</div>
       <div class="game-list">
         ${games.map((g, i) => html`
           ${i === firstOff && firstOff > 0 && html`<div class="label list-split">Treba drugi broj igrača</div>`}
-          <${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}
+          <${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${multi && room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}
       </div>
     </div></div>
     ${sheet?.kind === "players" && html`<${PlayersSheet} players=${s.players} onClose=${() => setSheet(null)} />`}
@@ -124,7 +124,7 @@ function RoomBar({ room, you }) {
     <${Faces} players=${online} />
     <div class="grow">
       <div class="count">Soba ${room.code}</div>
-      <div class="dim" style=${{ fontSize: "13px" }}>${playersWord(online.length)} · ${room.playing ? "igra je u toku" : host ? "ti si domaćin" : "u čekaonici"}</div>
+      <div class="dim" style=${{ fontSize: "13px" }}>${playersWord(online.length)} · ${room.playing ? "igra je u toku" : host && room.suggestions?.length ? `${room.suggestions.length} ${room.suggestions.length === 1 ? "predlog" : "predloga"}` : host ? "ti si domaćin" : "u čekaonici"}</div>
     </div>
     <${Icon} name="back" size="20" />
   </button>`;

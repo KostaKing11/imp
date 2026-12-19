@@ -4,7 +4,7 @@ import { CONTENT } from "/shared/content/index.js";
 import { useStore, update } from "../store.js";
 import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
-import { Topbar, Button, Toggle, Stepper } from "../ui/kit.js";
+import { Topbar, Button, Toggle, Stepper, toast } from "../ui/kit.js";
 import { Art } from "../ui/art.js";
 
 export function categoryNames(source, custom) {
@@ -57,6 +57,22 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
   </div>`;
 }
 
+export function optionChanges(game, opts, base, custom) {
+  const out = [];
+  for (const o of game.options ?? []) {
+    const v = opts?.[o.key] ?? (o.type === "categories" ? null : o.def);
+    const b = base?.[o.key] ?? (o.type === "categories" ? null : o.def);
+    if (JSON.stringify(v) === JSON.stringify(b)) continue;
+    if (o.type === "categories") {
+      const names = categoryNames(o.source, custom);
+      out.push(`${o.label}: ${(v ?? names).length} od ${names.length}`);
+    } else if (o.type === "toggle") out.push(`${o.label}: ${v ? "da" : "ne"}`);
+    else if (o.type === "choice") out.push(`${o.label}: ${o.choices.find(([cv]) => cv === v)?.[1] ?? v}`);
+    else out.push(`${o.label}: ${v}`);
+  }
+  return out;
+}
+
 export function Rules({ game }) {
   return html`<div class="section">
     <span class="label">Kako se igra</span>
@@ -69,6 +85,8 @@ export function GamePage({ id }) {
   const n = useNet();
   const game = gameById(id);
   const [err, setErr] = useState(null);
+  const room0 = n.room;
+  const [draft, setDraft] = useState(() => (game ? { ...defaultOptions(game), ...(room0?.gameId === id ? room0.opts : s.opts[id] ?? {}) } : {}));
   if (!game) return html`<div class="screen"><${Topbar} onBack=${back} /><div class="empty">Nema te igre.</div></div>`;
   const multi = s.mode === "multi";
   const room = n.room;
@@ -100,7 +118,13 @@ export function GamePage({ id }) {
       reset([["lobby"]]);
     }}>Izaberi za sobu</${Button}>`;
   } else {
-    dock = html`<${Button} kind="secondary" onClick=${back}>Nazad</${Button}>`;
+    const same = room.gameId === id;
+    const changed = optionChanges(game, draft, same ? room.opts : defaultOptions(game), room.custom).length > 0;
+    dock = html`<${Button} icon="sparkle" disabled=${room.playing || (same && !changed)} onClick=${() => {
+      send({ t: "suggest", gameId: id, opts: draft });
+      toast("Predlog je poslat domaćinu");
+      back();
+    }}>${same ? "Predloži ova podešavanja" : "Predloži ovu igru"}</${Button}>`;
   }
 
   return html`<div class="screen" style=${{ "--accent": game.color, "--brand-ink": "#0c0b16" }}>
@@ -113,7 +137,8 @@ export function GamePage({ id }) {
         <p>${game.tagline}</p>
       </div>
       <${Rules} game=${game} />
-      ${(!multi || isHost) && html`<${Options} game=${game} opts=${opts} custom=${s.custom} onChange=${setOpts} />`}
+      ${(!multi || !room || isHost) && html`<${Options} game=${game} opts=${opts} custom=${s.custom} onChange=${setOpts} />`}
+      ${multi && room && !isHost && html`<${Options} game=${game} opts=${draft} custom=${room.custom} onChange=${setDraft} />`}
     </div></div>
     <div class="dock"><div class="wrap">
       ${(problem || err) && html`<div class="hint err">${err || problem}</div>`}

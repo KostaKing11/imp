@@ -93,7 +93,11 @@ function ScrollTop({ screen }) {
       const prev = last.current.get(t) ?? y;
       last.current.set(t, y);
       if (y < 360) setEl(null);
-      else if (y - prev < -4) setEl(t);
+      else if (y - prev < -4) {
+        const dock = t.closest(".screen")?.querySelector(":scope > .dock");
+        document.documentElement.style.setProperty("--to-top-bottom", `${dock ? dock.offsetHeight + 12 : 24}px`);
+        setEl(t);
+      }
       else if (y - prev > 4) setEl(null);
     };
     document.addEventListener("scroll", onScroll, true);
@@ -107,7 +111,7 @@ function ScrollTop({ screen }) {
       el?.scrollTo({ top: 0, behavior: "smooth" });
       setEl(null);
     }}
-  ><${Icon} name="up" size="18" /> Na vrh</button>`;
+  ><${Icon} name="up" size="22" /></button>`;
 }
 
 function UpdatePrompt() {
@@ -161,6 +165,7 @@ function fitViewport() {
   const vv = window.visualViewport;
   const root = document.documentElement.style;
   const apply = () => {
+    if (document.scrollingElement && document.scrollingElement.scrollTop) document.scrollingElement.scrollTop = 0;
     const h = vv ? vv.height : window.innerHeight;
     const top = vv ? vv.offsetTop : 0;
     root.setProperty("--app-h", `${Math.round(h)}px`);
@@ -169,13 +174,36 @@ function fitViewport() {
   apply();
   (vv ?? window).addEventListener("resize", apply);
   vv?.addEventListener("scroll", apply);
-  document.addEventListener("focusin", (e) => {
-    const el = e.target;
-    if (!el.matches?.("input, textarea")) return;
+  let lastH = vv ? vv.height : window.innerHeight;
+  const reveal = (delay) => {
     setTimeout(() => {
+      const el = document.activeElement;
+      if (!el?.matches?.("input, textarea")) return;
       apply();
-      el.scrollIntoView({ block: "center", behavior: "smooth" });
-    }, 320);
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+      const box = el.closest(".scroll, .play, .sheet");
+      if (!box) return;
+      const r = el.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      const dock = box.classList.contains("sheet") ? null : box.closest(".screen")?.querySelector(":scope > .dock");
+      const visible = Math.max(r.height, b.height - (dock ? dock.offsetHeight : 0));
+      const target = box.scrollTop + (r.top - b.top) - (visible - r.height) / 2;
+      box.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+    }, delay);
+  };
+  (vv ?? window).addEventListener("resize", () => {
+    const h = vv ? vv.height : window.innerHeight;
+    if (h < lastH - 80) reveal(60);
+    lastH = h;
+  });
+  document.addEventListener("focusin", (e) => {
+    if (e.target.matches?.("input, textarea")) reveal(320);
+  });
+  document.addEventListener("pointerup", (e) => {
+    if (e.target.matches?.("input, textarea") && e.target === document.activeElement) {
+      reveal(320);
+      reveal(650);
+    }
   });
 }
 

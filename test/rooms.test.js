@@ -107,3 +107,24 @@ test("game survives a player vanishing mid-round", () => {
   rooms.tick();
   assert.equal(conns[0].view.phase, "info", "round moved on without the dropped player");
 });
+
+test("igrač predlaže igru, domaćin prihvata", () => {
+  const { rooms, connect } = world();
+  const a = connect("Ana");
+  const b = connect("Bane");
+  rooms.handle(a, { t: "create" });
+  rooms.handle(b, { t: "join", code: a.room.code });
+  rooms.handle(a, { t: "setGame", gameId: "imp", opts: {} });
+  rooms.handle(b, { t: "suggest", gameId: "folirant", opts: {} });
+  assert.equal(a.room.suggestions.length, 1);
+  assert.equal(a.room.suggestions[0].gameId, "folirant");
+  rooms.handle(b, { t: "answerSuggest", id: a.room.suggestions[0].id, accept: true });
+  assert.ok(b.errors.length > 0);
+  rooms.handle(a, { t: "answerSuggest", id: a.room.suggestions[0].id, accept: true });
+  assert.equal(a.room.gameId, "folirant");
+  assert.equal(a.room.suggestions.length, 0);
+  rooms.handle(b, { t: "suggest", gameId: "imp", opts: {} });
+  rooms.handle(a, { t: "answerSuggest", id: a.room.suggestions[0].id, accept: false });
+  assert.equal(a.room.gameId, "folirant");
+  assert.equal(b.room.suggestions.length, 0);
+});

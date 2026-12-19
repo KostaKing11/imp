@@ -1678,14 +1678,13 @@ textarea.field {
 .to-top {
   position: absolute;
   left: 50%;
-  top: calc(var(--safe-top) + 84px);
+  bottom: calc(var(--safe-bottom) + var(--to-top-bottom, 24px));
   z-index: 8;
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  height: 40px;
-  padding: 0 var(--s4) 0 var(--s3);
-  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
   background: color-mix(in srgb, var(--surface-2) 88%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -1694,7 +1693,7 @@ textarea.field {
   font-weight: 650;
   font-size: var(--fs-s);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  transform: translate(-50%, -16px) scale(0.92);
+  transform: translate(-50%, 16px) scale(0.85);
   opacity: 0;
   pointer-events: none;
   transition: transform 0.28s var(--ease-spring), opacity 0.2s;
@@ -1720,4 +1719,140 @@ textarea.field {
 
 .btn span {
   white-space: nowrap;
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  align-items: end;
+  gap: var(--s3);
+  padding-top: var(--s5, 20px);
+}
+.pod {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  animation: fade-up 0.5s var(--ease-out) both;
+}
+.pod .avatar {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--c);
+}
+.pod-crown {
+  color: #ffd23f;
+  margin-bottom: calc(var(--s1) * -1);
+  animation: pop 0.6s var(--ease-spring) 0.4s both;
+}
+.pod-name {
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pod-col {
+  width: 100%;
+  border-radius: 18px 18px 8px 8px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--c) 42%, var(--surface)), color-mix(in srgb, var(--c) 10%, var(--surface)));
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s3) 0 var(--s2);
+  transform-origin: bottom;
+  animation: grow-up 0.6s var(--ease-spring) both;
+  animation-delay: inherit;
+}
+.p1 .pod-col {
+  height: 148px;
+}
+.p2 .pod-col {
+  height: 112px;
+}
+.p3 .pod-col {
+  height: 88px;
+}
+.pod-pts {
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: 26px;
+}
+.p1 .pod-pts {
+  font-size: 32px;
+}
+.pod-place {
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--dim);
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+.board-row .board-n {
+  width: 22px;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 700;
+}
+.board-bar {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  margin-top: var(--s2);
+  overflow: hidden;
+}
+.board-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--c);
+}
+.board-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  text-align: center;
+  padding: var(--s6) var(--s4);
+}
+.board-cup {
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: #ffd23f;
+}
+
+.sug {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  text-align: left;
+  padding: var(--s3) var(--s4) var(--s3) var(--s3);
+  border-radius: 20px 20px 20px 6px;
+  background: color-mix(in srgb, var(--gc) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gc) 45%, transparent);
+  color: var(--text);
+}
+.sug .grow {
+  flex: 1;
+  min-width: 0;
+}
+.sug-t {
+  font-size: var(--fs-m);
+}
+.sug > svg {
+  transform: rotate(180deg);
+  color: var(--dim);
+  flex: none;
 }

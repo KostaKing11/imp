@@ -1,7 +1,8 @@
 import { html, useState } from "../lib.js";
 import { useStore, update } from "../store.js";
 import { back, go } from "../nav.js";
-import { Topbar, Button, Sheet, HoldButton, Avatar } from "../ui/kit.js";
+import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented } from "../ui/kit.js";
+import { useNet } from "../net.js";
 import { Icon } from "../ui/icons.js";
 
 const THEMES = [
@@ -136,28 +137,61 @@ function CategorySheet({ source, meta, edit, onClose }) {
   </${Sheet}>`;
 }
 
+function Board({ rows }) {
+  if (rows.length === 0) return html`<div class="board-empty"><div class="board-cup"><${Icon} name="trophy" size="34" /></div><div class="dim">Odigrajte rundu i ovde se pojave poeni.</div></div>`;
+  const max = Math.max(1, ...rows.map((r) => r.points));
+  const top = rows.slice(0, 3);
+  const podium = [top[1], top[0], top[2]];
+  return html`<div>
+    <div class="podium">
+      ${podium.map((r, i) => {
+        if (!r) return html`<div class="pod empty" key=${i}></div>`;
+        const place = i === 1 ? 1 : i === 0 ? 2 : 3;
+        return html`<div class=${`pod p${place}`} key=${r.key} style=${{ "--c": r.color, animationDelay: `${[120, 0, 220][i]}ms` }}>
+          ${place === 1 && html`<div class="pod-crown"><${Icon} name="crown" size="22" /></div>`}
+          <${Avatar} name=${r.name} color=${r.color} size="l" />
+          <div class="pod-name">${r.name}</div>
+          <div class="pod-col"><span class="pod-pts">${r.points}</span><span class="pod-place">${place}</span></div>
+        </div>`;
+      })}
+    </div>
+    ${rows.length > 3 &&
+    html`<div class="list-rows" style=${{ marginTop: "var(--s4)" }}>
+      ${rows.slice(3).map(
+        (r, i) => html`<div class="lrow board-row" key=${r.key} style=${{ animationDelay: `${300 + i * 50}ms`, "--c": r.color }}>
+          <span class="board-n">${i + 4}</span>
+          <${Avatar} name=${r.name} color=${r.color} />
+          <div class="grow">
+            <div class="nm">${r.name}</div>
+            <div class="board-bar"><i style=${{ width: `${(r.points / max) * 100}%` }}></i></div>
+          </div>
+          <span class="pts">${r.points}</span>
+        </div>`,
+      )}
+    </div>`}
+  </div>`;
+}
+
 export function Scores() {
   const s = useStore();
-  const rows = Object.values(s.scores).sort((a, b) => b.points - a.points);
+  const n = useNet();
+  const room = s.mode === "multi" ? n.room : null;
+  const roomRows = room
+    ? room.players.map((p) => ({ key: p.id, name: p.name, color: p.color, points: room.scores?.[p.id] ?? 0 })).filter((r) => r.points > 0 || Object.keys(room.scores ?? {}).length > 0).sort((a, b) => b.points - a.points)
+    : [];
+  const localRows = Object.entries(s.scores).map(([key, r]) => ({ key, ...r })).sort((a, b) => b.points - a.points);
+  const [tab, setTab] = useState(room && roomRows.length ? "room" : "local");
+  const showRoom = room && tab === "room";
+  const rows = showRoom ? roomRows : localRows;
   return html`<div class="screen">
     <${Topbar} onBack=${back} title="Tabela" />
     <div class="scroll"><div class="wrap">
-      <div class="list-rows">
-        ${rows.length === 0 && html`<div class="empty">Još nema poena.</div>`}
-        ${rows.map(
-          (r, i) => html`<div class=${`lrow ${i === 0 ? "hi" : ""}`} key=${r.name} style=${{ animationDelay: `${i * 50}ms` }}>
-            <span class="pts" style=${{ width: "28px", color: "var(--muted)" }}>${i + 1}</span>
-            <${Avatar} name=${r.name} color=${r.color} />
-            <div class="grow nm">${r.name}</div>
-            <span class="pts">${r.points}</span>
-          </div>`,
-        )}
-      </div>
-      <div class="gap-l"></div>
-      ${rows.length > 0 &&
-      html`<${HoldButton} onDone=${() => {
+      ${room && html`<${Segmented} value=${tab} onChange=${setTab} options=${[["room", `Soba ${room.code}`], ["local", "Jedan telefon"]]} /><div class="gap-l"></div>`}
+      <${Board} key=${tab} rows=${rows} />
+      ${!showRoom &&
+      localRows.length > 0 &&
+      html`<div class="gap-l"></div><${HoldButton} onDone=${() => {
         update((st) => (st.scores = {}));
-        back();
       }}>Drži da obrišeš tabelu</${HoldButton}>`}
     </div></div>
   </div>`;

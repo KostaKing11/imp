@@ -83,6 +83,28 @@ export class Rooms {
         room.custom = cleanCustom(msg.custom);
         return this.broadcastRoom(room);
       }
+      case "suggest": {
+        if (host) throw new GameError("Domaćin bira sam.");
+        const game = gameById(msg.gameId);
+        if (!game || game.onePhoneOnly) throw new GameError("Ta igra ne ide na više telefona.");
+        room.suggestions = (room.suggestions ?? []).filter((x) => x.from !== me.id);
+        room.suggestSeq = (room.suggestSeq ?? 0) + 1;
+        room.suggestions.push({ id: `${me.id}-${room.suggestSeq}`, from: me.id, gameId: game.id, opts: cleanOptions(game, msg.opts ?? {}) });
+        return this.broadcastRoom(room);
+      }
+      case "answerSuggest": {
+        needHost();
+        const sug = (room.suggestions ?? []).find((x) => x.id === msg.id);
+        if (!sug) return;
+        room.suggestions = room.suggestions.filter((x) => x !== sug);
+        if (msg.accept) {
+          if (room.state && !room.state.over) throw new GameError("Igra je u toku.");
+          if (sug.gameId !== room.gameId) room.custom = {};
+          room.gameId = sug.gameId;
+          room.opts = sug.opts;
+        }
+        return this.broadcastRoom(room);
+      }
       case "start":
       case "again": {
         needHost();
@@ -299,6 +321,7 @@ export class Rooms {
       playing: !!room.state,
       inGame: room.inGame,
       scores: room.scores,
+      suggestions: (room.suggestions ?? []).filter((x) => room.players.some((p) => p.id === x.from)),
       players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, online: p.online })),
     };
   }

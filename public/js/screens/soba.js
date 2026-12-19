@@ -10,7 +10,7 @@ import { PhaseView, WaitScreen, ResultView } from "../phases.js";
 import { GameCard } from "./home.js";
 import { ProfileSheet } from "./players.js";
 import { PlayHeader, LeaveSheet } from "./play.js";
-import { Options } from "./game.js";
+import { Options, optionChanges } from "./game.js";
 
 const joinLink = (code) => `${location.origin}/s/${code}`;
 const qrLink = (code) => `${location.origin}/s/${code}`.toUpperCase();
@@ -76,15 +76,41 @@ function LobbyView({ net }) {
         </div>
       </div>
 
+      ${host && room.suggestions?.length > 0 &&
+      html`<div class="section">
+        <span class="label">Predlozi</span>
+        <div class="stack">
+          ${room.suggestions.map((sg) => {
+            const who = room.players.find((p) => p.id === sg.from);
+            const g = gameById(sg.gameId);
+            if (!who || !g) return null;
+            const same = sg.gameId === room.gameId;
+            const changes = optionChanges(g, sg.opts, same ? room.opts : null, room.custom);
+            return html`<button class="sug fade-up" key=${sg.id} style=${{ "--gc": g.color }} onClick=${() => setSheet({ kind: "sug", sg })}>
+              <${Avatar} name=${who.name} color=${who.color} />
+              <div class="grow">
+                <div class="sug-t"><b>${who.name}</b> ${same ? "predlaže podešavanja" : html`predlaže <b style=${{ color: g.color }}>${g.name}</b>`}</div>
+                ${changes.length > 0 && html`<div class="note">${changes.slice(0, 2).join(" · ")}${changes.length > 2 ? ` · još ${changes.length - 2}` : ""}</div>`}
+              </div>
+              <${Icon} name="back" size="18" />
+            </button>`;
+          })}
+        </div>
+      </div>`}
+
       <div class="section">
         <span class="label">Igra</span>
         ${game
           ? html`<div class="stack">
-              <${GameCard} game=${game} count=${online.length} picked onClick=${() => (host ? go("game", { id: game.id }) : setSheet({ kind: "rules" }))} />
+              <${GameCard} game=${game} picked onClick=${() => go("game", { id: game.id })} />
+              ${!host && html`<${Button} kind="secondary" small icon="sparkle" onClick=${() => go("home")}>Predloži drugu igru</${Button}>`}
             </div>`
           : host
             ? html`<${Button} kind="secondary" icon="list" onClick=${() => go("home")}>Izaberi igru</${Button}>`
-            : html`<div class="panel"><div class="empty">Domaćin bira igru.</div></div>`}
+            : html`<div class="stack">
+                <div class="panel"><div class="empty">Domaćin bira igru.</div></div>
+                <${Button} kind="secondary" small icon="sparkle" onClick=${() => go("home")}>Predloži igru</${Button}>
+              </div>`}
         ${game && !host && html`<${Options} game=${game} opts=${room.opts} custom=${room.custom} readOnly onChange=${() => {}} />`}
       </div>
 
@@ -129,6 +155,27 @@ function LobbyView({ net }) {
         <${Button} kind="secondary" onClick=${() => setSheet(null)}>Odustani</${Button}>
       </div>
     </${Sheet}>`}
+    ${sheet?.kind === "sug" &&
+    (() => {
+      const sg = sheet.sg;
+      const g = gameById(sg.gameId);
+      const who = room.players.find((p) => p.id === sg.from);
+      const same = sg.gameId === room.gameId;
+      const changes = optionChanges(g, sg.opts, same ? room.opts : null, room.custom);
+      const answer = (accept) => {
+        send({ t: "answerSuggest", id: sg.id, accept });
+        setSheet(null);
+      };
+      return html`<${Sheet} title=${`${who?.name ?? "Igrač"} predlaže`} onClose=${() => setSheet(null)}>
+        <${GameCard} game=${g} picked=${same} onClick=${() => {}} />
+        ${changes.length > 0 && html`<div class="panel" style=${{ marginTop: "var(--s3)" }}>${changes.map((c) => html`<div class="item" key=${c}><div class="grow">${c}</div></div>`)}</div>`}
+        <div class="gap-m"></div>
+        <div class="share-actions">
+          <${Button} kind="secondary" onClick=${() => answer(false)}>Odbij</${Button}>
+          <${Button} icon="check" onClick=${() => answer(true)}>Prihvati</${Button}>
+        </div>
+      </${Sheet}>`;
+    })()}
     ${sheet?.kind === "rules" &&
     html`<${Sheet} title=${game.name} onClose=${() => setSheet(null)}>
       <ol class="rules" style=${{ padding: "0 0 var(--s4)" }}>${game.rules.map((r) => html`<li>${r}</li>`)}</ol>
