@@ -23,9 +23,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.AlphaAnimation;
-import android.view.animation.Animation;
-import android.view.animation.ScaleAnimation;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -33,9 +30,12 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
     static final String BASE = "https://krug.kosat.dpdns.org";
     static final String APK_NAME = "KRUG.apk";
+    static final float RING = 0.498f;
     WebView web;
     ImageView splash;
     View splashView;
+    View sysSplash;
+    volatile String geom = "";
     long downloadId = -1;
     Uri apkUri;
     BroadcastReceiver downloadDone;
@@ -51,22 +51,35 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(bg);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        splash = new ImageView(this);
-        splash.setImageResource(R.mipmap.ic_launcher_fg);
-        splash.setBackgroundColor(bg);
-        splash.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int size = Math.round(193 * getResources().getDisplayMetrics().density);
-        FrameLayout splashBox = new FrameLayout(this);
-        splashBox.setBackgroundColor(bg);
-        splashBox.addView(splash, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-        root.addView(splashBox, new FrameLayout.LayoutParams(-1, -1));
-        splashView = splashBox;
-        ScaleAnimation pulse = new ScaleAnimation(1f, 1.05f, 1f, 1.05f, Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f);
-        pulse.setDuration(700);
-        pulse.setStartOffset(500);
-        pulse.setRepeatMode(Animation.REVERSE);
-        pulse.setRepeatCount(Animation.INFINITE);
-        splash.startAnimation(pulse);
+        if (Build.VERSION.SDK_INT >= 31) {
+            getSplashScreen().setOnExitAnimationListener(v -> {
+                sysSplash = v;
+                v.post(() -> {
+                    View icon = v.getIconView();
+                    if (icon != null) geom = geomOf(icon);
+                });
+                v.postDelayed(this::hideSplash, 6000);
+            });
+        } else {
+            final float dens = getResources().getDisplayMetrics().density;
+            splash = new ImageView(this);
+            splash.setImageResource(R.mipmap.ic_launcher_fg);
+            splash.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int size = Math.round(144 / RING * dens);
+            final FrameLayout box = new FrameLayout(this);
+            box.setBackgroundColor(bg);
+            box.addView(splash, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+            root.addView(box, new FrameLayout.LayoutParams(-1, -1));
+            splashView = box;
+            box.post(() -> {
+                int[] at = new int[2];
+                splash.getLocationOnScreen(at);
+                float screenMid = getResources().getDisplayMetrics().heightPixels / 2f;
+                splash.setTranslationY(screenMid - (at[1] + splash.getHeight() / 2f));
+                splash.post(() -> geom = geomOf(splash));
+            });
+            box.postDelayed(this::hideSplash, 6000);
+        }
         setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -76,13 +89,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "KrugAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override
-            public void onPageCommitVisible(WebView v, String url) {
-                hideSplash();
-            }
-
-            @Override
             public void onPageFinished(WebView v, String url) {
-                hideSplash();
+                v.postDelayed(MainActivity.this::hideSplash, 1500);
             }
 
             @Override
@@ -97,22 +105,33 @@ public class MainActivity extends Activity {
         else web.loadUrl(startUrl(getIntent()));
     }
 
+    String geomOf(View icon) {
+        float dens = getResources().getDisplayMetrics().density;
+        int[] a = new int[2];
+        int[] w = new int[2];
+        icon.getLocationOnScreen(a);
+        web.getLocationOnScreen(w);
+        float cx = (a[0] + icon.getWidth() / 2f - w[0]) / dens;
+        float cy = (a[1] + icon.getHeight() / 2f - w[1]) / dens;
+        float d = icon.getWidth() * RING / dens;
+        return String.format(java.util.Locale.US, "{\"x\":%.1f,\"y\":%.1f,\"d\":%.1f}", cx, cy, d);
+    }
+
     void hideSplash() {
-        if (splashView == null) return;
+        final View sys = sysSplash;
+        sysSplash = null;
+        if (sys != null) {
+            sys.animate().alpha(0f).setDuration(180).withEndAction(() -> {
+                if (Build.VERSION.SDK_INT >= 31) ((android.window.SplashScreenView) sys).remove();
+            }).start();
+        }
         final View box = splashView;
         splashView = null;
-        splash.clearAnimation();
-        AlphaAnimation fade = new AlphaAnimation(1f, 0f);
-        fade.setDuration(160);
-        fade.setAnimationListener(new Animation.AnimationListener() {
-            public void onAnimationStart(Animation a) { }
-            public void onAnimationRepeat(Animation a) { }
-            public void onAnimationEnd(Animation a) {
-                box.setVisibility(View.GONE);
-                ((FrameLayout) box.getParent()).removeView(box);
-            }
-        });
-        box.startAnimation(fade);
+        if (box != null) {
+            box.animate().alpha(0f).setDuration(180).withEndAction(() -> {
+                if (box.getParent() != null) ((FrameLayout) box.getParent()).removeView(box);
+            }).start();
+        }
     }
 
     String startUrl(Intent i) {
@@ -228,6 +247,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public int versionCode() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+
+        @JavascriptInterface
+        public String splashGeom() {
+            return geom;
+        }
+
+        @JavascriptInterface
+        public void splashShown() {
+            runOnUiThread(MainActivity.this::hideSplash);
         }
 
         @JavascriptInterface
