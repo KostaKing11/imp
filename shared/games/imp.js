@@ -201,7 +201,7 @@ function conclude(s) {
       color: p.color,
       tag: s.roles[p.id] === "civil" ? null : ROLES[s.roles[p.id]].name,
       tagColor: ROLES[s.roles[p.id]].color,
-      text: s.mode === "multi" ? votesText(counts[p.id]) : p.id === ej ? "izglasan" : "",
+      text: s.mode === "multi" ? votesText(counts[p.id]) : p.id === ej ? "izbor grupe" : "",
       highlight: winners.includes(p.id),
     })),
     winners,
