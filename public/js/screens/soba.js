@@ -2,8 +2,8 @@ import { html, useEffect, useState } from "../lib.js";
 import { gameById, playerProblem } from "/shared/runner.js";
 import { useStore, update } from "../store.js";
 import { useNet, send, act, leaveRoom } from "../net.js";
-import { back, home, setBackGuard } from "../nav.js";
-import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, playersWord } from "../ui/kit.js";
+import { back, go, home, setBackGuard } from "../nav.js";
+import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, playersWord, toast } from "../ui/kit.js";
 import { Icon } from "../ui/icons.js";
 import { Qr } from "../ui/play.js";
 import { PhaseView, WaitScreen, ResultView } from "../phases.js";
@@ -12,7 +12,8 @@ import { ProfileSheet } from "./players.js";
 import { PlayHeader, LeaveSheet } from "./play.js";
 import { Options } from "./game.js";
 
-const joinLink = (code) => `${location.origin}/?soba=${code}`;
+const joinLink = (code) => `${location.origin}/s/${code}`;
+const qrLink = (code) => `${location.origin}/s/${code}`.toUpperCase();
 
 export function Lobby() {
   const n = useNet();
@@ -33,25 +34,29 @@ function LobbyView({ net }) {
   const online = room.players.filter((p) => p.online);
   const problem = game ? playerProblem(game, online.length) : null;
   const me = room.players.find((p) => p.id === you);
-  const share = async () => {
-    const url = joinLink(room.code);
+  const link = joinLink(room.code);
+  const copy = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: "KRUG", text: `Uđi u sobu ${room.code}`, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setSheet({ kind: "copied" });
-      }
+      await navigator.clipboard.writeText(link);
+      toast("Link je kopiran");
+    } catch {
+      toast(link);
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ title: "KRUG", text: `Uđi u sobu ${room.code}`, url: link });
     } catch {}
   };
   return html`<div class="screen" style=${game ? { "--accent": game.color, "--brand-ink": "#0c0b16" } : {}}>
-    <${Topbar} onBack=${back} title="Soba" right=${html`<${IconButton} icon="share" label="Pošalji link" onClick=${share} />`} />
+    <${Topbar} onBack=${back} title="Soba" right=${html`<${IconButton} icon="door" label="Izađi iz sobe" onClick=${() => setSheet({ kind: "leave" })} />`} />
     <div class="scroll"><div class="wrap">
       <div class="lobby-code fade-up">
         <div>
           <div class="label">Kod sobe</div>
           <div class="digits">${room.code}</div>
         </div>
-        <button class="icon-btn" style=${{ width: "64px", height: "64px", borderRadius: "18px" }} aria-label="Pokaži QR kod" onClick=${() => setSheet({ kind: "qr" })}><${Icon} name="qr" size="30" /></button>
+        <button class="icon-btn" style=${{ width: "56px", height: "56px", borderRadius: "18px" }} aria-label="Pozovi u sobu" onClick=${() => setSheet({ kind: "qr" })}><${Icon} name="share" size="24" /></button>
       </div>
 
       <div class="section">
@@ -75,20 +80,14 @@ function LobbyView({ net }) {
         <span class="label">Igra</span>
         ${game
           ? html`<div class="stack">
-              <${GameCard} game=${game} count=${online.length} picked onClick=${() => (host ? home() : setSheet({ kind: "rules" }))} />
-              ${host ? html`<${Button} kind="secondary" small onClick=${home}>Promeni igru</${Button}>` : null}
+              <${GameCard} game=${game} count=${online.length} picked onClick=${() => (host ? go("game", { id: game.id }) : setSheet({ kind: "rules" }))} />
             </div>`
           : host
-            ? html`<${Button} kind="secondary" icon="list" onClick=${home}>Izaberi igru</${Button}>`
+            ? html`<${Button} kind="secondary" icon="list" onClick=${() => go("home")}>Izaberi igru</${Button}>`
             : html`<div class="panel"><div class="empty">Domaćin bira igru.</div></div>`}
         ${game && !host && html`<${Options} game=${game} opts=${room.opts} custom=${room.custom} readOnly onChange=${() => {}} />`}
       </div>
 
-      <div class="gap-l"></div>
-      <${HoldButton} onDone=${() => {
-        leaveRoom();
-        home();
-      }}>Drži da izađeš iz sobe</${HoldButton}>
     </div></div>
     <div class="dock"><div class="wrap">
       ${host
@@ -100,13 +99,24 @@ function LobbyView({ net }) {
 
     ${sheet?.kind === "qr" &&
     html`<${Sheet} title=${`Soba ${room.code}`} onClose=${() => setSheet(null)}>
-      <${Qr} text=${joinLink(room.code)} />
-      <${Button} kind="secondary" onClick=${() => setSheet(null)}>Zatvori</${Button}>
+      <${Qr} text=${qrLink(room.code)} />
+      <div class="share-link">${link.replace(/^https?:\/\//, "")}</div>
+      <div class="share-actions">
+        <${Button} kind="secondary" icon="copy" onClick=${copy}>Kopiraj link</${Button}>
+        ${navigator.share ? html`<${Button} icon="share" onClick=${share}>Pošalji</${Button}>` : html`<${Button} kind="secondary" onClick=${() => setSheet(null)}>Zatvori</${Button}>`}
+      </div>
     </${Sheet}>`}
-    ${sheet?.kind === "copied" &&
-    html`<${Sheet} title="Link je kopiran" onClose=${() => setSheet(null)}>
-      <p class="dim">${joinLink(room.code)}</p>
-      <${Button} kind="secondary" onClick=${() => setSheet(null)}>Važi</${Button}>
+    ${sheet?.kind === "leave" &&
+    html`<${Sheet} title="Izađi iz sobe?" onClose=${() => setSheet(null)}>
+      <p class="dim" style=${{ marginTop: 0 }}>${host && online.length > 1 ? "Domaćin postaje sledeći igrač." : "Možeš ponovo da uđeš sa kodom."}</p>
+      <div class="stack">
+        <${Button} kind="danger" icon="door" onClick=${() => {
+          setSheet(null);
+          leaveRoom();
+          home();
+        }}>Izađi</${Button}>
+        <${Button} kind="secondary" onClick=${() => setSheet(null)}>Ostani</${Button}>
+      </div>
     </${Sheet}>`}
     ${sheet?.kind === "kick" &&
     html`<${Sheet} title=${sheet.p.name} onClose=${() => setSheet(null)}>

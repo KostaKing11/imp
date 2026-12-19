@@ -17,6 +17,12 @@ let retry = 0;
 let wanted = false;
 let pingTimer = null;
 let queue = [];
+let pendingGame = null;
+
+export function createRoom(game = null) {
+  pendingGame = game;
+  send({ t: "create" });
+}
 
 const emit = () => {
   const snap = { ...net };
@@ -78,6 +84,10 @@ function receive(msg) {
       }
       break;
     case "room":
+      if (pendingGame && !net.room && msg.room.hostId === msg.you && !msg.room.gameId) {
+        raw({ t: "setGame", ...pendingGame });
+      }
+      pendingGame = null;
       net.room = msg.room;
       net.you = msg.you;
       net.pendingJoin = null;
@@ -88,6 +98,7 @@ function receive(msg) {
       net.view = msg.view;
       break;
     case "err":
+      pendingGame = null;
       net.error = { msg: msg.msg, at: Date.now() };
       if (msg.code === "noroom") net.pendingJoin = null;
       break;

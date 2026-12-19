@@ -7,6 +7,9 @@ const P = {
   plus: "M12 5v14M5 12h14",
   check: "M5 12.5l4.5 4.5L19 7.5",
   users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7 M16 3.5a4 4 0 0 1 0 7.5 M22 21c0-3.3-2-6-5-6.8",
+  up: "M12 19V5 M5 12l7-7 7 7",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  copy: "M9 9h11v11H9z M5 15H4V4h11v1",
   qr: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 14h2v2h-2z M14 18h2v2h-2z M18 18h2v2h-2z",
   share: "M12 3v12 M7 8l5-5 5 5 M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6",
   trophy: "M7 4h10v5a5 5 0 0 1-10 0V4Z M7 6H4v1a4 4 0 0 0 4 4 M17 6h3v1a4 4 0 0 1-4 4 M12 14v4 M8 21h8 M9 18h6",
@@ -32,11 +35,19 @@ export function Icon({ name, size }) {
   return html`<svg viewBox="0 0 24 24" width=${size} height=${size} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 }
 
+const MARK = [
+  ["#FFD23F", "M106 106A212 212 0 0 1 406 106L354 158A138 138 0 0 0 158 158Z", "M329 56A212 212 0 0 1 406 106L354 158A138 138 0 0 0 303 126Z", 380, 132],
+  ["#FF5A5F", "M406 106A212 212 0 0 1 406 406L354 354A138 138 0 0 0 354 158Z", "M456 329A212 212 0 0 1 406 406L354 354A138 138 0 0 0 386 303Z", 380, 380],
+  ["#9B5DE5", "M406 406A212 212 0 0 1 106 406L158 354A138 138 0 0 0 354 354Z", "M183 456A212 212 0 0 1 106 406L158 354A138 138 0 0 0 209 386Z", 132, 380],
+  ["#4CC9F0", "M106 406A212 212 0 0 1 106 106L158 158A138 138 0 0 0 158 354Z", "M56 183A212 212 0 0 1 106 106L158 158A138 138 0 0 0 126 209Z", 132, 132],
+];
+const MARK_R = 37;
+const MARK_CUT = 52;
+
 export function Ring({ size = 26 }) {
-  return html`<svg class="ring" viewBox="0 0 32 32" width=${size} height=${size} aria-hidden="true">
-    <circle cx="16" cy="16" r="11" fill="none" stroke="var(--accent)" stroke-width="5" />
-    <circle cx="16" cy="5" r="3.2" fill="var(--text)" />
-    <circle cx="25.5" cy="21.5" r="3.2" fill="#FF5A5F" />
-    <circle cx="6.5" cy="21.5" r="3.2" fill="#4CC9F0" />
+  return html`<svg class="ring" viewBox="0 0 512 512" width=${size} height=${size} aria-hidden="true">
+    <defs><mask id="krug-mark-cut"><rect width="512" height="512" fill="#fff" />${MARK.map(([, , , x, y]) => html`<circle cx=${x} cy=${y} r=${MARK_CUT} fill="#000" />`)}</mask></defs>
+    <g mask="url(#krug-mark-cut)">${MARK.map(([c, d]) => html`<path d=${d} fill=${c} />`)}</g>
+    ${MARK.map(([c, , d, x, y]) => html`<path d=${d} fill=${c} /><circle cx=${x} cy=${y} r=${MARK_R} fill=${c} />`)}
   </svg>`;
 }

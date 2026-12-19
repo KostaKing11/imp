@@ -2,7 +2,7 @@ import { html, useState } from "../lib.js";
 import { gameById, defaultOptions, playerProblem } from "/shared/runner.js";
 import { CONTENT } from "/shared/content/index.js";
 import { useStore, update } from "../store.js";
-import { useNet, send } from "../net.js";
+import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
 import { Topbar, Button, Toggle, Stepper } from "../ui/kit.js";
 import { Art } from "../ui/art.js";
@@ -84,13 +84,21 @@ export function GamePage({ id }) {
   } else if (!room) {
     dock = html`<${Button} onClick=${() => {
       if (!s.profile.name) return setErr("Prvo upiši ime na početnom ekranu.");
-      send({ t: "create" });
+      createRoom({ gameId: id, opts, custom: s.custom });
     }}>Napravi sobu za ovu igru</${Button}>`;
+  } else if (isHost && room.gameId === id) {
+    dock = html`<div class="share-actions">
+      <${Button} kind="secondary" disabled=${room.playing} onClick=${() => go("home")}>Promeni igru</${Button}>
+      <${Button} disabled=${room.playing} onClick=${() => {
+        send({ t: "setGame", gameId: id, opts, custom: s.custom });
+        back();
+      }}>Sačuvaj</${Button}>
+    </div>`;
   } else if (isHost) {
     dock = html`<${Button} disabled=${room.playing} onClick=${() => {
       send({ t: "setGame", gameId: id, opts, custom: s.custom });
       reset([["lobby"]]);
-    }}>${room.gameId === id ? "Sačuvaj i nazad u sobu" : "Izaberi za sobu"}</${Button}>`;
+    }}>Izaberi za sobu</${Button}>`;
   } else {
     dock = html`<${Button} kind="secondary" onClick=${back}>Nazad</${Button}>`;
   }

@@ -171,7 +171,8 @@ export function Rows({ rows, players }) {
 
 export function Qr({ text }) {
   const q = qrcode(0, "M");
-  q.addData(text);
+  const alnum = /^[0-9A-Z $%*+\-./:]+$/.test(text);
+  q.addData(text, alnum ? "Alphanumeric" : "Byte");
   q.make();
   const n = q.getModuleCount();
   let d = "";

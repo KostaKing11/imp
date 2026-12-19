@@ -168,7 +168,7 @@ button {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 var(--pad) calc(var(--safe-bottom) + 128px);
+  padding: 0 var(--pad) calc(var(--safe-bottom) + var(--s6));
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -848,19 +848,20 @@ textarea.field {
 
 .code-boxes {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, 56px);
+  justify-content: center;
   gap: var(--s3);
   position: relative;
 }
 .code-boxes .box {
-  height: 76px;
-  border-radius: 18px;
+  height: 64px;
+  border-radius: 16px;
   background: var(--surface-2);
   border: 1.5px solid var(--line-strong);
   display: grid;
   place-items: center;
   font-family: "Unbounded", sans-serif;
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 800;
   transition: border-color 0.2s, transform 0.2s var(--ease-spring);
 }
@@ -1636,16 +1637,8 @@ textarea.field {
   position: relative;
 }
 .wait-p:not(.ready) .avatar {
-  opacity: 0.45;
-  animation: breathe 1.6s ease-in-out infinite;
-}
-.wait-p:not(.ready) .wait-av::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 2px dashed color-mix(in srgb, var(--c) 60%, transparent);
-  animation: spin 6s linear infinite;
+  opacity: 0.35;
+  filter: saturate(0.6);
 }
 .wait-check {
   position: absolute;
@@ -1676,4 +1669,51 @@ textarea.field {
 }
 .wait-p:not(.ready) .wait-name {
   color: var(--muted);
+}
+
+.screen:has(> .dock) .scroll {
+  padding-bottom: calc(var(--safe-bottom) + 136px);
+}
+
+.to-top {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-top) + 84px);
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 40px;
+  padding: 0 var(--s4) 0 var(--s3);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  font-weight: 650;
+  font-size: var(--fs-s);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -16px) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.28s var(--ease-spring), opacity 0.2s;
+}
+.to-top.on {
+  transform: translate(-50%, 0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+.share-link {
+  text-align: center;
+  font-size: var(--fs-s);
+  color: var(--dim);
+  margin: var(--s3) 0 var(--s4);
+  word-break: break-all;
 }

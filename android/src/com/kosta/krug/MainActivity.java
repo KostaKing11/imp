@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
 
     String startUrl(Intent i) {
         Uri data = i == null ? null : i.getData();
-        return data != null && data.toString().startsWith(BASE) ? data.toString() : BASE + "/";
+        return data != null && data.getHost() != null && data.getHost().equalsIgnoreCase("krug.kosat.dpdns.org") ? BASE + (data.getPath() == null ? "/" : data.getPath()) : BASE + "/";
     }
 
     @Override

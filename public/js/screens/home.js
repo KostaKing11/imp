@@ -1,7 +1,7 @@
 import { html, useState } from "../lib.js";
 import { GAMES } from "/shared/runner.js";
 import { useStore, update } from "../store.js";
-import { useNet, connect, send, joinRoom } from "../net.js";
+import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
 import { go } from "../nav.js";
 import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf } from "../ui/kit.js";
 import { Icon, Ring } from "../ui/icons.js";
@@ -84,7 +84,7 @@ export function Home() {
         send({ t: "profile", ...p });
         setSheet(sheet.then ? { kind: sheet.then } : null);
         if (sheet.then === "create") {
-          send({ t: "create" });
+          createRoom();
           setSheet(null);
         }
       }}
@@ -97,7 +97,7 @@ function MultiStart({ profile, status, openSheet, pending }) {
   const named = !!profile.name;
   const create = () => {
     if (!named) return openSheet({ kind: "profile", then: "create" });
-    send({ t: "create" });
+    createRoom();
   };
   const join = () => openSheet(named ? { kind: "join" } : { kind: "profile", then: "join" });
   return html`<div class="stack fade-up">

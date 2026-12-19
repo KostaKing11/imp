@@ -4,6 +4,7 @@ import { useStore, update } from "./store.js";
 import { useNet, connect, send, joinRoom } from "./net.js";
 import { useNav, go } from "./nav.js";
 import { ToastHost, toast, Sheet, Button } from "./ui/kit.js";
+import { Icon } from "./ui/icons.js";
 import { Home, JoinSheet } from "./screens/home.js";
 import { GamePage } from "./screens/game.js";
 import { LocalPlay } from "./screens/play.js";
@@ -35,7 +36,7 @@ function App() {
   }, [s.theme]);
 
   useEffect(() => {
-    const code = new URLSearchParams(location.search).get("soba");
+    const code = new URLSearchParams(location.search).get("soba") ?? location.pathname.match(/^\/s\/(\d{4})\/?$/i)?.[1] ?? null;
     if (code && /^\d{4}$/.test(code)) {
       history.replaceState(null, "", "/");
       update((st) => (st.mode = "multi"));
@@ -74,9 +75,39 @@ function App() {
     </div>
     ${joinCode &&
     html`<${JoinGate} code=${joinCode} profile=${s.profile} onDone=${() => setJoinCode(null)} />`}
+    <${ScrollTop} screen=${`${depth}-${top.name}`} />
     <${UpdatePrompt} />
     <${ToastHost} />
   `;
+}
+
+function ScrollTop({ screen }) {
+  const [el, setEl] = useState(null);
+  const last = useRef(new WeakMap());
+  useEffect(() => setEl(null), [screen]);
+  useEffect(() => {
+    const onScroll = (e) => {
+      const t = e.target;
+      if (!t.classList?.contains("scroll")) return;
+      const y = t.scrollTop;
+      const prev = last.current.get(t) ?? y;
+      last.current.set(t, y);
+      if (y < 360) setEl(null);
+      else if (y - prev < -4) setEl(t);
+      else if (y - prev > 4) setEl(null);
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, []);
+  return html`<button
+    class=${`to-top ${el ? "on" : ""}`}
+    aria-label="Na vrh"
+    tabindex=${el ? 0 : -1}
+    onClick=${() => {
+      el?.scrollTo({ top: 0, behavior: "smooth" });
+      setEl(null);
+    }}
+  ><${Icon} name="up" size="18" /> Na vrh</button>`;
 }
 
 function UpdatePrompt() {
