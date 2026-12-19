@@ -36,6 +36,10 @@ function App() {
   }, [s.theme]);
 
   useEffect(() => {
+    requestAnimationFrame(() => window.__krugReady?.());
+  }, []);
+
+  useEffect(() => {
     const code = new URLSearchParams(location.search).get("soba") ?? location.pathname.match(/^\/s\/(\d{4})\/?$/i)?.[1] ?? null;
     if (code && /^\d{4}$/.test(code)) {
       history.replaceState(null, "", "/");

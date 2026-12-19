@@ -19,6 +19,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.view.Gravity;
+import android.view.View;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
+import android.view.animation.ScaleAnimation;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -27,6 +34,8 @@ public class MainActivity extends Activity {
     static final String BASE = "https://krug.kosat.dpdns.org";
     static final String APK_NAME = "KRUG.apk";
     WebView web;
+    ImageView splash;
+    View splashView;
     long downloadId = -1;
     Uri apkUri;
     BroadcastReceiver downloadDone;
@@ -39,7 +48,26 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(bg);
         web = new WebView(this);
         web.setBackgroundColor(bg);
-        setContentView(web);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(bg);
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        splash = new ImageView(this);
+        splash.setImageResource(R.mipmap.ic_launcher_fg);
+        splash.setBackgroundColor(bg);
+        splash.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int size = Math.round(193 * getResources().getDisplayMetrics().density);
+        FrameLayout splashBox = new FrameLayout(this);
+        splashBox.setBackgroundColor(bg);
+        splashBox.addView(splash, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        root.addView(splashBox, new FrameLayout.LayoutParams(-1, -1));
+        splashView = splashBox;
+        ScaleAnimation pulse = new ScaleAnimation(1f, 1.05f, 1f, 1.05f, Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f);
+        pulse.setDuration(700);
+        pulse.setStartOffset(500);
+        pulse.setRepeatMode(Animation.REVERSE);
+        pulse.setRepeatCount(Animation.INFINITE);
+        splash.startAnimation(pulse);
+        setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -47,6 +75,16 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " KrugAndroid/1");
         web.addJavascriptInterface(new Bridge(), "KrugAndroid");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageCommitVisible(WebView v, String url) {
+                hideSplash();
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                hideSplash();
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -57,6 +95,24 @@ public class MainActivity extends Activity {
         });
         if (state != null) web.restoreState(state);
         else web.loadUrl(startUrl(getIntent()));
+    }
+
+    void hideSplash() {
+        if (splashView == null) return;
+        final View box = splashView;
+        splashView = null;
+        splash.clearAnimation();
+        AlphaAnimation fade = new AlphaAnimation(1f, 0f);
+        fade.setDuration(160);
+        fade.setAnimationListener(new Animation.AnimationListener() {
+            public void onAnimationStart(Animation a) { }
+            public void onAnimationRepeat(Animation a) { }
+            public void onAnimationEnd(Animation a) {
+                box.setVisibility(View.GONE);
+                ((FrameLayout) box.getParent()).removeView(box);
+            }
+        });
+        box.startAnimation(fade);
     }
 
     String startUrl(Intent i) {
