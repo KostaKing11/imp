@@ -4,3 +4,4 @@ node_modules
 android/build/
 public/KRUG.apk
 public/apk.json
+*.bak-*
