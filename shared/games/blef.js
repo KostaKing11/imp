@@ -53,7 +53,6 @@ export default {
         title: "Tragovi",
         big: `${nameOf(s, s.starter)} počinje`,
         starter: s.starter,
-        lines: [`Naizmenično, svako kaže ${CLUES[n] ?? `${n} traga`} o onome što ima na karti.`, "Ko ima samo trag, blefira. Ko ima reč, pazi koliko odaje."],
         timer: s.opts.timer || 0,
         next: "Pogađanje",
       };
@@ -111,9 +110,8 @@ function otherOf(s, pid) {
 }
 
 function card(s, pid) {
-  const note = ["Onaj drugi može imati bilo šta od toga."];
-  if (s.has[pid] === "word") return { title: "Imaš reč", big: s.word, tone: "neutral", lines: note };
-  return { title: "Imaš trag", big: s.hint[pid], tone: "neutral", lines: note };
+  if (s.has[pid] === "word") return { title: "Imaš reč", big: s.word, tone: "neutral" };
+  return { title: "Imaš trag", big: s.hint[pid], tone: "neutral" };
 }
 
 function isRight(s, pid) {

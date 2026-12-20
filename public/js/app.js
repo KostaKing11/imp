@@ -157,8 +157,7 @@ function UpdatePrompt() {
   }, []);
   if (!update) return null;
   return html`<${Sheet} title=${`Nova verzija ${update.name}`} onClose=${() => setUpdate(null)}>
-    <p class="dim" style=${{ marginTop: 0 }}>Instalacija traje par sekundi. Igrači i podešavanja ostaju.</p>
-    <div class="stack">
+    <div class="btn-stack">
       <${Button} icon="share" onClick=${() => {
         window.KrugAndroid.update(update.url);
         setUpdate(null);

@@ -1,4 +1,4 @@
-import { gameById, createGame, viewFor, applyAction, dropPlayer, cleanOptions, playerProblem, GameError } from "../shared/runner.js";
+import { gameById, createGame, viewFor, applyAction, dropPlayer, cleanOptions, playerProblem, GameError, matchAward } from "../shared/runner.js";
 import { CONTENT, withCustom } from "../shared/content/index.js";
 import { PALETTE } from "../shared/palette.js";
 
@@ -322,7 +322,7 @@ export class Rooms {
   roomInfo(room) {
     if (room.state?.over && !room.scored) {
       room.scored = true;
-      for (const [pid, n] of Object.entries(room.state.points)) room.scores[pid] = (room.scores[pid] || 0) + n;
+      for (const [pid, n] of Object.entries(matchAward(room.state))) room.scores[pid] = (room.scores[pid] || 0) + n;
     }
     return {
       code: room.code,

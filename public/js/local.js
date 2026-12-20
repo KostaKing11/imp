@@ -1,4 +1,4 @@
-import { createGame, viewFor, applyAction } from "/shared/runner.js";
+import { createGame, viewFor, applyAction, matchAward } from "/shared/runner.js";
 import { CONTENT, withCustom } from "/shared/content/index.js";
 import { store, addScores } from "./store.js";
 
@@ -25,6 +25,6 @@ export function localAct(session, pid, action) {
   applyAction(session.state, pid, action, true);
   if (session.state.over && !session.scored) {
     session.scored = true;
-    addScores(session.state.points, session.players);
+    addScores(matchAward(session.state), session.players);
   }
 }

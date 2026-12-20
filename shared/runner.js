@@ -1,7 +1,8 @@
 import { GAMES, gameById } from "./games/index.js";
 import { makeRng, GameError } from "./kit.js";
+import { matchAward } from "./scoring.js";
 
-export { GAMES, gameById, GameError };
+export { GAMES, gameById, GameError, matchAward };
 
 export function defaultOptions(game) {
   const out = {};
@@ -41,7 +42,7 @@ export function createGame(gameId, { players, opts, content, memory = {}, mode, 
 
 export function viewFor(state, pid) {
   const v = gameById(state.game).view(state, pid);
-  return { ...v, step: state.step, phaseAt: state.phaseAt, game: state.game, over: state.over, points: state.over ? state.points : undefined };
+  return { ...v, step: state.step, phaseAt: state.phaseAt, game: state.game, over: state.over, points: state.over ? state.points : undefined, award: state.over ? matchAward(state) : undefined };
 }
 
 export function applyAction(state, pid, action, host) {

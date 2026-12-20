@@ -162,7 +162,7 @@ function readyView(s) {
     big: nameOf(s, who),
     starter: who,
     sub: prev ? `${nameOf(s, prev.pid)}: ${hitsText(prev.hits.length)}` : null,
-    lines: ["Stavi telefon na čelo, ekranom ka ostalima.", "Ostali odgovaraju samo sa da ili ne."],
+    lines: ["Stavi telefon na čelo, ekranom ka ostalima."],
     next: "Kreni",
   };
 }

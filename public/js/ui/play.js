@@ -196,18 +196,19 @@ export function Timer({ seconds, startAt }) {
   </button>`;
 }
 
-export function Rows({ rows, players }) {
+export function Rows({ rows, players, award }) {
   return html`<div class="list-rows">
     ${rows.map((r, i) => {
       const p = r.pid ? players?.find((x) => x.id === r.pid) : null;
       const color = r.color ?? p?.color;
-      return html`<div class=${`lrow ${r.highlight ? "hi" : ""}`} key=${i} style=${{ animationDelay: `${i * 55}ms` }}>
+      return html`<div class=${`lrow ${r.highlight ? "hi" : ""} ${r.out ? "out" : ""}`} key=${i} style=${{ animationDelay: `${i * 55}ms` }}>
         ${color ? html`<${Avatar} name=${r.label} color=${color} />` : null}
         <div class="grow">
           <div class="nm">${r.label}</div>
           ${r.text && html`<div class="tx">${r.text}</div>`}
         </div>
         ${r.tag && html`<span class="tg" style=${{ "--tgc": r.tagColor ?? "var(--accent)" }}>${r.tag}</span>`}
+        ${r.pid && award?.[r.pid] > 0 && html`<span class="aw" aria-label=${`${award[r.pid]} za tabelu`}><${Icon} name="trophy" size="14" />+${award[r.pid]}</span>`}
       </div>`;
     })}
   </div>`;

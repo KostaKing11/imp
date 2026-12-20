@@ -104,10 +104,6 @@ function introView(s, r) {
     title: `Runda ${s.index + 1} od ${s.rounds.length}`,
     big: r.prompt,
     starter: r.starter,
-    lines: [
-      "Kad krene, svako kaže nešto što odgovara i doda telefon levo. Kod koga eksplodira, gubi.",
-      `Počinje: ${nameOf(s, r.starter)}`,
-    ],
     next: "Pali fitilj",
   };
 }

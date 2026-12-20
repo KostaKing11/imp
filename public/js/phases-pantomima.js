@@ -83,7 +83,6 @@ export function MimePhase({ view, act, players }) {
         ${actor && html`<${Avatar} name=${actor.name} color=${actor.color} size="xl" />`}
         <h1 class="h-xl" style=${{ color: actor?.color }}>${view.name}</h1>
         ${teamTag}
-        <p class="dim" style=${{ margin: 0 }}>Samo ti gledaš ekran.</p>
         <div class="pm-score">
           ${view.score.map((t) => html`<div key=${t.name} style=${{ "--tc": t.color }}><span>${t.name}</span><b>${t.score}</b></div>`)}
         </div>

@@ -1,4 +1,4 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, shuffle, must } from "../kit.js";
+import { addPoints, baseState, startPhase, finish, isWaiting, nameOf, shuffle, must } from "../kit.js";
 
 const ROLES = {
   mafia: { name: "Mafija", color: "#E5383B", evil: true, desc: "Svake noći se probudi sa ostalim mafijašima i tiho izaberite žrtvu. Danju glumi nevinog i sve poriči. Pobeđuješ kad mafija nadbroji grad." },
@@ -32,12 +32,12 @@ export default {
     "Grad pobeđuje kad nestane mafije. Mafija pobeđuje kad nadbroji grad.",
   ],
   options: [
-    { key: "mafia", type: "stepper", label: "Mafijaša", min: 1, max: 4, def: 1, note: "Koliko stane, ostalo je grad" },
+    { key: "mafia", type: "stepper", label: "Mafijaša", min: 1, max: 4, def: 1 },
     { key: "lady", type: "toggle", label: "Dama", note: "Radi za mafiju i blokira moći", def: false },
     { key: "police", type: "toggle", label: "Policajac", note: "Noću proverava ko je zao", def: true },
     { key: "doctor", type: "toggle", label: "Doktor", note: "Noću štiti jednog igrača", def: true },
     { key: "jester", type: "toggle", label: "Džoker", note: "Pobeđuje ako ga izglasaju", def: false },
-    { key: "narrator", type: "toggle", label: "Narator", note: "Jedan igrač ne igra nego vodi, treba 5+", def: false },
+    { key: "narrator", type: "toggle", label: "Narator", note: "Vodi igru, od 5 igrača", def: false },
   ],
 
   setup(ctx) {
@@ -60,8 +60,11 @@ export default {
         title: "Igrajte naglas",
         sub: leaderText(s),
         lines: nightLines(s),
-        next: "Otkrij uloge",
+        next: "Kraj igre",
       };
+    }
+    if (s.phase === "winner") {
+      return { ...base, phase: "pick", group: true, prompt: "Ko je pobedio?", options: winnerOptions(s), button: "Otkrij uloge" };
     }
     if (s.phase === "result") return { ...base, ...s.result };
     return base;
@@ -78,12 +81,20 @@ export default {
       this.advance(s);
       return;
     }
+    if (s.phase === "winner" && a.type === "pick") {
+      must(host, "Samo domaćin bira.");
+      must(winnerOptions(s).some((o) => o.id === a.choice), "Izaberi ko je pobedio.");
+      s.side = a.choice;
+      this.advance(s);
+      return;
+    }
     must(false);
   },
 
   advance(s) {
     if (s.phase === "card") return startPhase(s, "play");
-    if (s.phase === "play") return conclude(s);
+    if (s.phase === "play") return startPhase(s, "winner");
+    if (s.phase === "winner") return conclude(s);
   },
 };
 
@@ -152,18 +163,39 @@ function leaderText(s) {
   return "Nema naratora: neko proziva uloge zatvorenih očiju, a prvi ko ispadne preuzima vođenje.";
 }
 
+const SIDES = {
+  town: { label: "Grad", color: "#3DDC97", title: "Grad je pobedio", points: 1 },
+  mafia: { label: "Mafija", color: "#E5383B", title: "Mafija je pobedila", points: 2 },
+  jester: { label: "Džoker", color: "#B57BFF", title: "Džoker je pobedio", points: 3 },
+};
+
+function winnerOptions(s) {
+  const sides = ["town", "mafia", ...(idsWith(s, "jester").length ? ["jester"] : [])];
+  return sides.map((id) => ({ id, label: SIDES[id].label }));
+}
+
+function sideOf(role) {
+  if (role === "narrator") return null;
+  if (role === "jester") return "jester";
+  return ROLES[role].evil ? "mafia" : "town";
+}
+
 function conclude(s) {
+  const side = SIDES[s.side] ? s.side : null;
+  const winners = side ? s.players.filter((p) => sideOf(s.roles[p.id]) === side).map((p) => p.id) : [];
+  winners.forEach((p) => addPoints(s, p, SIDES[side].points));
   s.result = {
-    title: "Uloge",
-    tone: "neutral",
+    title: side ? SIDES[side].title : "Uloge",
+    tone: side === "town" ? "win" : side ? "lose" : "neutral",
     list: s.players.map((p) => ({
       pid: p.id,
       label: p.name,
       color: p.color,
       tag: ROLES[s.roles[p.id]].name,
       tagColor: ROLES[s.roles[p.id]].color,
+      highlight: winners.includes(p.id),
     })),
-    winners: [],
+    winners,
   };
   s.over = true;
   startPhase(s, "result");

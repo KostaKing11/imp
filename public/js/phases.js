@@ -1,5 +1,5 @@
 import { buzz } from "./haptic.js";
-import { html, useEffect, useRef, useState } from "./lib.js";
+import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button, Confetti, Faces } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
 import { CardFace, FlipCard, Meter, Arc, Timer, Rows, toneColor } from "./ui/play.js";
@@ -25,7 +25,7 @@ export function CardPhase({ view, act }) {
     <div class="middle">
       <${FlipCard} card=${view.card} onSeen=${() => setSeen(true)} />
     </div>
-    <${Dock} hint=${seen ? "Zapamti i sakrij." : "Proveri da niko ne gleda."}>
+    <${Dock}>
       <${Button} disabled=${!seen} onClick=${() => act({ type: "ready" })}>Važi, sakrij kartu</${Button}>
     </${Dock}>
   `;
@@ -136,7 +136,7 @@ export function DialPhase({ view, act, error }) {
         setTouched(true);
       }} />
     </div>
-    <${Dock} err=${error} hint=${touched ? null : "Povuci strelicu."}>
+    <${Dock} err=${error}>
       <${Button} disabled=${!touched} onClick=${() => act({ type: "dial", value })}>${view.button ?? "Potvrdi"}</${Button}>
     </${Dock}>
   `;
@@ -165,15 +165,14 @@ export function InfoPhase({ view, act, host, players, error }) {
 
 export function ResultView({ view, players, children }) {
   const tc = toneColor(view.tone === "win" ? "good" : view.tone === "lose" ? "bad" : view.tone);
-  const icon = view.tone === "win" ? "trophy" : view.tone === "lose" ? "sad" : view.tone === "odd" ? "mask" : "sparkle";
-  const pts = view.points ?? {};
-  const table = Object.keys(pts).length > 0 && !view.list?.some((r) => r.pid && r.text?.includes("poen"));
+  useLayoutEffect(toTop, []);
+  const award = view.award ?? {};
+  const awardRows = Object.keys(award).length > 0 && !view.list?.some((r) => r.pid);
   return html`
     ${view.tone === "win" && html`<${Confetti} colors=${PALETTE} />`}
     <div class="middle" style=${{ justifyContent: "flex-start" }}>
       <div class="result-head" style=${{ "--tc": tc }}>
-        <div class="burst"><${Icon} name=${icon} /></div>
-        <h1 class="h-xl">${view.title}</h1>
+        <h1 class=${`h-xl ${view.title?.length > 16 ? "long" : ""}`}>${view.title}</h1>
         ${view.sub && html`<p class="dim" style=${{ margin: 0 }}>${view.sub}</p>`}
       </div>
       ${view.big &&
@@ -183,8 +182,8 @@ export function ResultView({ view, players, children }) {
       </div>`}
       ${view.meter && html`<${Meter} ...${view.meter} />`}
       ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "var(--s1)" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
-      ${view.list?.length > 0 && html`<${Rows} rows=${view.list} players=${players} />`}
-      ${table && !view.list?.length && html`<${Rows} rows=${Object.entries(pts).map(([pid, n]) => ({ pid, label: players.find((p) => p.id === pid)?.name ?? "?", tag: `+${n}` }))} players=${players} />`}
+      ${view.list?.length > 0 && html`<${Rows} rows=${view.list} players=${players} award=${award} />`}
+      ${awardRows && html`<${Rows} rows=${Object.keys(award).map((pid) => ({ pid, label: players.find((p) => p.id === pid)?.name ?? "?" }))} players=${players} award=${award} />`}
     </div>
     <${Dock}>${children}</${Dock}>
   `;
@@ -222,7 +221,6 @@ export function BombPhase({ view, act, host }) {
       <div class="label">Runda ${view.round} od ${view.rounds}</div>
       <h1 class="h-xl">${view.prompt}</h1>
       <${BombArt} />
-      <p class="dim" style=${{ margin: 0 }}>${boom ? "BUM!" : "Reci nešto i dodaj telefon levo."}</p>
     </div>
     <${Dock}>
       ${host && !boom && html`<${Button} kind="ghost" onClick=${() => act({ type: "boom" })}>Prekini rundu</${Button}>`}
@@ -284,13 +282,15 @@ export function PassScreen({ player, onGo, verb = "Ja sam" }) {
         <span class="h-xl" style=${{ color: player.color }}>${player.name}</span>
         <span class="pass-go">${verb} ${player.name}</span>
       </button>
-      <p class="dim" style=${{ margin: 0 }}>Ostali neka ne gledaju.</p>
     </div>
   `;
 }
 
+const toTop = () => document.querySelectorAll(".play").forEach((el) => (el.scrollTop = 0));
+
 export function PhaseView(props) {
   const { view } = props;
+  useLayoutEffect(toTop, []);
   switch (view.phase) {
     case "card":
       return html`<${CardPhase} ...${props} />`;

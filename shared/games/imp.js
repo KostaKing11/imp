@@ -70,14 +70,13 @@ export default {
         title: "Krug asocijacija",
         big: `${nameOf(s, s.starter)} počinje`,
         starter: s.starter,
-        lines: ["Redom ukrug, svako kaže jednu reč povezanu sa tajnom reči.", "Onda raspravite ko je zvučao kao da blefira."],
         timer: s.opts.timer || 0,
         next: "Glasanje",
       };
     }
     if (s.phase === "vote") {
       if (s.mode === "one") {
-        return { ...base, phase: "pick", group: true, prompt: "Koga ste izglasali?", sub: "Na tri, svi upiru prstom. Izaberite onoga sa najviše prstiju.", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
+        return { ...base, phase: "pick", group: true, prompt: "Koga ste izglasali?", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
       }
       return { ...base, phase: "pick", private: true, prompt: "Ko je imposter?", options: playerOptions(s, [pid]), button: "Glasaj" };
     }
@@ -87,7 +86,7 @@ export default {
         phase: "write",
         private: true,
         card: { title: "Uhvatili su te", big: "Poslednja šansa", tone: "bad", sub: s.hints[pid] ? `Tvoj trag je bio: ${s.hints[pid]}` : null },
-        prompt: "Pogodi tajnu reč. Ako pogodiš, ipak pobeđuješ.",
+        prompt: "Pogodi tajnu reč",
         fields: [{ placeholder: "Tajna reč…", max: 40 }],
         button: "Pogodi",
         waitText: `${nameOf(s, s.ejected)} pokušava da pogodi reč…`,
@@ -153,8 +152,8 @@ function card(s, pid) {
       title: "Ti si",
       big: "IMPOSTER",
       tone: "bad",
-      sub: s.hints[pid] ? `Tvoj jedini trag: ${s.hints[pid]}` : "Nemaš trag. Srećno.",
-      lines: [ROLES.imposter.desc, ...(others.length ? [`Sa tobom: ${others.join(", ")}`] : [])],
+      sub: s.hints[pid] ? `Trag: ${s.hints[pid]}` : null,
+      lines: others.length ? [`Sa tobom: ${others.join(", ")}`] : [],
     };
   }
   const lines = [];
@@ -183,9 +182,9 @@ function conclude(s) {
   } else {
     title = ejRole === "imposter" ? "Imposter je pogodio reč" : ej ? `${nameOf(s, ej)} nije imposter` : "Niko nije izglasan";
     tone = "lose";
-    winners = s.players.filter((p) => ["imposter", "helper"].includes(s.roles[p.id])).map((p) => p.id);
+    winners = s.players.filter((p) => s.roles[p.id] === "imposter" || (s.roles[p.id] === "helper" && p.id !== ej)).map((p) => p.id);
     imps.forEach((p) => addPoints(s, p, 2));
-    s.players.filter((p) => s.roles[p.id] === "helper").forEach((p) => addPoints(s, p.id, 1));
+    s.players.filter((p) => s.roles[p.id] === "helper" && p.id !== ej).forEach((p) => addPoints(s, p.id, 1));
   }
   const counts = tally(s.votes).counts;
   s.result = {
@@ -200,7 +199,8 @@ function conclude(s) {
       color: p.color,
       tag: s.roles[p.id] === "civil" ? null : ROLES[s.roles[p.id]].name,
       tagColor: ROLES[s.roles[p.id]].color,
-      text: s.mode === "multi" ? votesText(counts[p.id]) : p.id === ej ? "izbor grupe" : "",
+      text: s.mode === "multi" ? votesText(counts[p.id]) : "",
+      out: p.id === ej,
       highlight: winners.includes(p.id),
     })),
     winners,

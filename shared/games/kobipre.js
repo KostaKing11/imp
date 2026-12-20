@@ -86,7 +86,7 @@ function voteView(s) {
     phase: "pick",
     private: true,
     prompt: s.prompts[s.index],
-    sub: `${roundLabel(s)} · Glas je tajan. Možeš da izabereš i sebe.`,
+    sub: roundLabel(s),
     options: playerOptions(s),
     button: "Glasaj",
     waitText: "Čekamo ostale glasove…",

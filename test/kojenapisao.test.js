@@ -24,7 +24,7 @@ test("kojenapisao: svako svoj, tačan pogodak +1, autor +1 za svakog prevarenog"
   const e = r.entries[0];
   assert.equal(r.entries.length, 4);
   assert.ok(!s.waiting.includes(e.pid));
-  assert.equal(viewFor(s, e.pid).waitText, "Ovo je tvoj odgovor. Poker lice.");
+  assert.equal(viewFor(s, e.pid).waitText, "Tvoj odgovor");
   const [a, b, c] = s.waiting;
   assert.ok(!viewFor(s, a).options.some((o) => o.id === a));
   assert.throws(() => applyAction(s, a, { type: "pick", choice: a }, false));

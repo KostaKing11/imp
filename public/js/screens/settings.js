@@ -214,7 +214,7 @@ function CategorySheet({ source, meta, edit, onClose }) {
 }
 
 function Board({ rows }) {
-  if (rows.length === 0) return html`<div class="board-empty"><div class="board-cup"><${Icon} name="trophy" size="34" /></div><div class="dim">Odigrajte rundu i ovde se pojave poeni.</div></div>`;
+  if (rows.length === 0) return html`<div class="board-empty"><div class="board-cup"><${Icon} name="trophy" size="34" /></div><div class="dim">Još nema poena</div></div>`;
   const max = Math.max(1, ...rows.map((r) => r.points));
   const top = rows.slice(0, 3);
   const podium = [top[1], top[0], top[2]];

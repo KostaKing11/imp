@@ -1,6 +1,7 @@
 import { html, useState } from "../lib.js";
 import { gameById, defaultOptions, playerProblem } from "/shared/runner.js";
 import { CONTENT } from "/shared/content/index.js";
+import { awardRule } from "/shared/scoring.js";
 import { useStore, update, countPlay, toggleFav } from "../store.js";
 import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
@@ -86,7 +87,10 @@ export function emptyCategories(game, opts, custom) {
 export function Rules({ game }) {
   return html`<div class="section">
     <span class="label">Kako se igra</span>
-    <div class="panel"><ol class="rules">${game.rules.map((r) => html`<li>${r}</li>`)}</ol></div>
+    <div class="panel">
+      <ol class="rules">${game.rules.map((r) => html`<li>${r}</li>`)}</ol>
+      <div class="rule-pts"><${Icon} name="trophy" size="18" /><span>${awardRule(game.id)}</span></div>
+    </div>
   </div>`;
 }
 

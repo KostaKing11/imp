@@ -59,7 +59,7 @@ export default {
     }
     if (s.phase === "vote") {
       if (s.mode === "one") {
-        return { ...base, phase: "pick", group: true, prompt: "Koga ste izglasali?", sub: "Na tri, svi upiru prstom.", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
+        return { ...base, phase: "pick", group: true, prompt: "Koga ste izglasali?", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
       }
       return { ...base, phase: "pick", private: true, prompt: "Ko je uljez?", options: playerOptions(s, [pid]), button: "Glasaj" };
     }
@@ -116,7 +116,7 @@ export default {
 
 function secretCard(s, pid) {
   if (pid === s.odd && s.knows) {
-    return { title: "Ti si uljez", big: `${s.range[0]} do ${s.range[1]} s`, tone: "bad", sub: "Pravo vreme je negde u ovom opsegu. Uklopi se." };
+    return { title: "Ti si uljez", big: `${s.range[0]} do ${s.range[1]} s`, tone: "bad" };
   }
   const t = pid === s.odd ? s.oddTarget : s.target;
   return { title: "Tvoje tajno vreme", big: secondsText(t), tone: "neutral" };
@@ -205,6 +205,7 @@ function conclude(s) {
         tag: p.id === s.odd ? "Uljez" : best.includes(p.id) ? "Bonus" : null,
         tagColor: p.id === s.odd ? "#FF4D5E" : COLOR,
         highlight: winners.includes(p.id),
+        out: p.id === s.ejected,
       };
     }),
     winners,

@@ -1,16 +1,19 @@
 import { html, useState, useRef, useEffect, useLayoutEffect } from "../lib.js";
-import { GAMES } from "/shared/runner.js";
-import { useStore, update } from "../store.js";
+import { GAMES, playerProblem, defaultOptions } from "/shared/runner.js";
+import { useStore, update, countPlay } from "../store.js";
 import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
-import { go, openLayer, closeLayer } from "../nav.js";
-import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf, plural } from "../ui/kit.js";
+import { go, reset, openLayer, closeLayer } from "../nav.js";
+import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf, plural, toast } from "../ui/kit.js";
 import { Icon, Ring } from "../ui/icons.js";
 import { Art } from "../ui/art.js";
 import { PlayersSheet, ProfileSheet } from "./players.js";
+import { DrawSheet } from "./draw.js";
+import { emptyCategories } from "./game.js";
+import { drawPool, rangeOf } from "../draw.js";
 
 export function GameCard({ game, count, picked, fav, onClick, index = 0 }) {
   const fits = count == null || (count >= game.players.min && count <= game.players.max);
-  const range = game.players.max >= 20 ? `${game.players.min}+` : game.players.min === game.players.max ? `${game.players.min}` : `${game.players.min}–${game.players.max}`;
+  const range = rangeOf(game);
   return html`<button
     class=${`game-card ${fits ? "" : "off"} ${picked ? "picked" : ""}`}
     style=${{ "--gc": game.color, animationDelay: `${60 + index * 45}ms` }}
@@ -263,6 +266,7 @@ export function Home() {
   const filtered = cat !== "all" || fitOnly || favOnly;
   const term = search.q.trim();
   const found = term ? searchGames(available, term, fits) : null;
+  const drawable = drawPool(available, pool, fits);
   const hasScores = Object.keys(s.scores).length > 0 || (multi && Object.keys(room?.scores ?? {}).length > 0);
 
   const setMode = (m) => {
@@ -308,6 +312,12 @@ export function Home() {
             </div>
             <${Icon} name="edit" size="20" />
           </button>`}
+      ${drawable.length > 1 &&
+      html`<button class="draw-btn fade-up" onClick=${(e) => setSheet({ kind: "draw", origin: originOf(e) })}>
+        <span class="draw-ico"><${Icon} name="dice" size="22" /></span>
+        <span class="grow">Šta da igramo?</span>
+        <span class="draw-go"><${Icon} name="back" size="20" /></span>
+      </button>`}
       <div class="gap-l"></div>
       <div class=${`list-head ${search.live ? "searching" : ""}`}>
         <div class="sort-label">
@@ -350,6 +360,18 @@ export function Home() {
         }
       }}
     />`}
+    ${sheet?.kind === "draw" &&
+    html`<${DrawSheet}
+      pool=${drawable}
+      origin=${sheet.origin}
+      action=${closing(drawAction(s, multi, room, n.you), () => setSheet(null))}
+      describe=${(g) => `${rangeOf(g)} igrača · ${catName(g.id)}`}
+      onOpen=${(g) => {
+        setSheet(null);
+        go("game", { id: g.id });
+      }}
+      onClose=${() => setSheet(null)}
+    />`}
     ${sheet?.kind === "join" && html`<${JoinSheet} onClose=${() => setSheet(null)} />`}
     ${sheet?.kind === "sort" &&
     html`<${Sheet} title="Poređaj po" onClose=${() => setSheet(null)}>
@@ -388,6 +410,44 @@ export function Home() {
       <${Button} onClick=${() => setSheet(null)}>Prikaži ${games.length} ${plural(games.length, "igru", "igre", "igara")}</${Button}>
     </${Sheet}>`}
   </div>`;
+}
+
+const closing = (action, close) => ({ ...action, run: (g) => (close(), action.run(g)) });
+
+function drawAction(s, multi, room, you) {
+  const optsOf = (g) => ({ ...defaultOptions(g), ...(s.opts[g.id] ?? {}) });
+  const open = { label: "Otvori igru", icon: null, run: (g) => go("game", { id: g.id }) };
+  if (!multi) {
+    return {
+      label: "Igraj",
+      icon: "play",
+      run: (g) => {
+        if (playerProblem(g, s.players.length) || emptyCategories(g, optsOf(g), s.custom)) return go("game", { id: g.id });
+        countPlay(g.id);
+        go("play", { id: g.id });
+      },
+    };
+  }
+  if (!room || room.playing) return open;
+  if (room.hostId === you) {
+    return {
+      label: "Izaberi za sobu",
+      icon: null,
+      run: (g) => {
+        send({ t: "setGame", gameId: g.id, opts: optsOf(g), custom: s.custom });
+        reset([["lobby"]]);
+      },
+    };
+  }
+  return {
+    label: "Predloži",
+    icon: "sparkle",
+    run: (g) => {
+      send({ t: "suggest", gameId: g.id, opts: optsOf(g) });
+      toast("Predlog je poslat domaćinu");
+      reset([["lobby"]]);
+    },
+  };
 }
 
 function MultiStart({ profile, status, openSheet, pending }) {

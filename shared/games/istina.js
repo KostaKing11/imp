@@ -115,7 +115,7 @@ function writeView(s, pid) {
     phase: "write",
     private: true,
     card: { title: "Dve istine i laž", big: "Tri tvrdnje o tebi", sub: idea ? `Ideja: ${idea}` : null, tone: "neutral" },
-    prompt: "Dve neka budu istinite, a jedna laž. Što uverljivije, to bolje.",
+    prompt: "Dve istine, jedna laž",
     fields: CHOICES.map((c) => ({ label: `Tvrdnja ${c}`, placeholder: "Nešto o tebi…", max: 70 })),
     mark: { label: "Dodirni onu koja je laž" },
     button: "Pošalji",
@@ -138,7 +138,7 @@ function showView(s) {
     phase: "info",
     title: turnLabel(s),
     big: nameOf(s, pid),
-    sub: `${nameOf(s, pid)} čita naglas sve tri. Ostali smeju da postavljaju pitanja.`,
+    sub: `${nameOf(s, pid)} čita naglas`,
     list: statementRows(s.entries[pid], false),
     next: "Glasanje",
   };

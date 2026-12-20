@@ -137,8 +137,7 @@ function LobbyView({ net }) {
     </${Sheet}>`}
     ${sheet?.kind === "leave" &&
     html`<${Sheet} title="Izađi iz sobe?" onClose=${() => setSheet(null)}>
-      <p class="dim" style=${{ marginTop: 0 }}>${host && online.length > 1 ? "Domaćin postaje sledeći igrač." : "Možeš ponovo da uđeš sa kodom."}</p>
-      <div class="stack">
+      <div class="btn-stack">
         <${Button} kind="danger" icon="door" onClick=${() => {
           setSheet(null);
           leaveRoom();
@@ -148,9 +147,8 @@ function LobbyView({ net }) {
       </div>
     </${Sheet}>`}
     ${sheet?.kind === "kick" &&
-    html`<${Sheet} title=${sheet.p.name} onClose=${() => setSheet(null)}>
-      <p class="dim" style=${{ marginTop: 0 }}>Izbaci iz sobe? Može ponovo da uđe sa kodom.</p>
-      <div class="stack">
+    html`<${Sheet} title=${`Izbaci ${sheet.p.name}?`} onClose=${() => setSheet(null)}>
+      <div class="btn-stack">
         <${HoldButton} onDone=${() => {
           send({ t: "kick", pid: sheet.p.id });
           setSheet(null);
@@ -216,7 +214,7 @@ function NetPlay({ net }) {
   let body;
   if (!view) body = html`<div class="middle center"><div class="dim">Učitavam…</div></div>`;
   else if (view.phase === "spectate") {
-    body = html`<div class="middle waitbox"><h1 class="h-l">Igra je već počela</h1><p class="dim">Ulaziš kad počne sledeća runda.</p></div>`;
+    body = html`<div class="middle waitbox"><h1 class="h-l">Igra je već počela</h1></div>`;
   } else if (view.phase === "result") {
     body = html`<${ResultView} key=${view.step} view=${view} players=${players}>
       ${host
@@ -240,7 +238,7 @@ function NetPlay({ net }) {
     ${net.status !== "open" && html`<div class="toast" style=${{ animation: "none" }}>Veza je pala, vraćam te…</div>`}
     ${ask === "leave" &&
     html`<${LeaveSheet}
-      text=${host ? "Ti si domaćin. Igra za sve ide nazad u sobu." : "Izaći ćeš iz igre. Ostali nastavljaju."}
+      title=${host ? "Vrati sve u sobu?" : "Izađi iz igre?"}
       onStay=${() => setAsk(null)}
       onLeave=${() => {
         setAsk(null);

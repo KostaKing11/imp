@@ -100,7 +100,7 @@ function writeView(s, r) {
     phase: "write",
     private: true,
     card: { title: roundLabel(s), big: r.prompt, tone: "neutral" },
-    prompt: "Napiši kratak odgovor. Glasa se bez imena, pa slobodno.",
+    prompt: "Tvoj odgovor",
     fields: [{ placeholder: "Tvoj odgovor…", max: 60 }],
     button: "Pošalji",
     waitText: "Čekamo ostale odgovore…",

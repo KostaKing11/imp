@@ -43,7 +43,6 @@ export default {
         phase: "info",
         title: "Niste se poklopili",
         list: wordRows(s),
-        lines: ["Sledeće runde svako piše reč koja stoji između ovih reči.", "Reči koje su već bile ne važe."],
         sub: `Runda ${s.round} od ${s.maxRounds}`,
         next: "Sledeća runda",
       };
@@ -130,7 +129,7 @@ function conclude(s, word) {
   if (word) ids.forEach((p) => addPoints(s, p, 1));
   s.result = word
     ? { title: "Uskladili ste se", tone: "win", bigLabel: "Zajednička reč", big: word, sub: s.round === 1 ? "Iz prve!" : `Uspelo je u ${s.round}. rundi.`, list: s.lastRows, winners: ids }
-    : { title: "Niste se uskladili", tone: "lose", bigLabel: "Polazna reč", big: s.seed, sub: "Potrošili ste sve runde. Poslednje reči:", list: s.lastRows, winners: [] };
+    : { title: "Niste se uskladili", tone: "lose", bigLabel: "Polazna reč", big: s.seed, list: s.lastRows, winners: [] };
   s.over = true;
   startPhase(s, "result");
 }

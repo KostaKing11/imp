@@ -120,11 +120,10 @@ function clueView(s, r) {
     private: true,
     card: {
       title: "Ti si kazivač",
-      sub: "Samo ti vidiš gde je tačka.",
       tone: "neutral",
       meter: { left: r.left, right: r.right, target: r.target, arc: true },
     },
-    prompt: "Napiši JEDNU stvar koja stoji baš na toj tački skale.",
+    prompt: "Šta je na toj tački?",
     fields: [{ placeholder: "Jedna reč ili kratak pojam…", max: 40 }],
     button: "Pošalji trag",
     waitText: `${nameOf(s, r.giver)} smišlja trag…`,

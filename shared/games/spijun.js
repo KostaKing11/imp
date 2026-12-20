@@ -76,7 +76,7 @@ export default {
     }
     if (s.phase === "vote") {
       if (s.mode === "one") {
-        return { ...base, phase: "pick", group: true, prompt: "Ko je špijun?", sub: "Na tri, svi upiru prstom. Izaberite onoga sa najviše prstiju.", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
+        return { ...base, phase: "pick", group: true, prompt: "Ko je špijun?", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
       }
       return { ...base, phase: "pick", private: true, prompt: "Ko je špijun?", options: playerOptions(s, [pid]), button: "Glasaj", waitText: "Čekamo ostale glasove…" };
     }
@@ -216,13 +216,13 @@ function roundRows(s, r, withPoints) {
     const spy = r.spies.includes(p.id);
     const parts = [spy ? null : r.roles[p.id]];
     if (s.mode === "multi") parts.push(votesText(counts[p.id] || 0));
-    else if (p.id === r.caught) parts.push("izbor grupe");
     if (withPoints) parts.push(pointsText(s.points[p.id] || 0));
     return {
       pid: p.id,
       label: p.name,
       color: p.color,
       text: parts.filter(Boolean).join(" · "),
+      out: p.id === r.caught,
       tag: spy ? "Špijun" : null,
       tagColor: SPY,
       highlight: r.outcome.winners.includes(p.id),

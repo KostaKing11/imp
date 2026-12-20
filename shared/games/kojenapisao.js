@@ -152,7 +152,7 @@ function writeView(s, r) {
     phase: "write",
     private: true,
     card: { title: roundLabel(s), big: r.prompt, tone: "neutral" },
-    prompt: "Napiši tako da te ne provale.",
+    prompt: "Tvoj odgovor",
     fields: [{ placeholder: "Tvoj odgovor…", max: MAX }],
     button: "Pošalji",
     waitText: "Čekamo ostale odgovore…",
@@ -171,7 +171,7 @@ function guessView(s, r, pid) {
     prompt: "Ko je ovo napisao?",
     options,
     button: "Pogađam",
-    waitText: pid === e.pid ? "Ovo je tvoj odgovor. Poker lice." : "Čekamo ostale…",
+    waitText: pid === e.pid ? "Tvoj odgovor" : "Čekamo ostale…",
   };
 }
 

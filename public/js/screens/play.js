@@ -6,10 +6,9 @@ import { back, reset, setBackGuard } from "../nav.js";
 import { Button, IconButton, Sheet } from "../ui/kit.js";
 import { PhaseView, PassScreen, ResultView } from "../phases.js";
 
-export function LeaveSheet({ onStay, onLeave, text = "Trenutna runda se gubi." }) {
-  return html`<${Sheet} title="Prekinuti igru?" onClose=${onStay}>
-    <p class="dim" style=${{ marginTop: 0 }}>${text}</p>
-    <div class="stack">
+export function LeaveSheet({ onStay, onLeave, title = "Prekinuti igru?" }) {
+  return html`<${Sheet} title=${title} onClose=${onStay}>
+    <div class="btn-stack">
       <${Button} kind="danger" onClick=${onLeave}>Prekini</${Button}>
       <${Button} kind="secondary" onClick=${onStay}>Nastavi igru</${Button}>
     </div>

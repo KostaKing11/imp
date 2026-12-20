@@ -48,7 +48,6 @@ export default {
         title: "Trag po trag",
         big: `${nameOf(s, s.starter)} počinje`,
         starter: s.starter,
-        lines: ["Redom ukrug, svako kaže JEDAN trag o svojoj reči.", "Slušajte čiji trag malo štrči, pa raspravite."],
         timer: s.opts.timer || 0,
         next: "Glasanje",
       };
@@ -92,13 +91,12 @@ function wordCard(s, pid) {
     title: "Tvoja reč",
     big: pid === s.odd ? s.oddWord : s.word,
     tone: "neutral",
-    lines: ["Jedan igrač ima malo drugačiju reč. Možda baš ti."],
   };
 }
 
 function voteView(s, pid, base) {
   if (s.mode === "one") {
-    return { ...base, phase: "pick", group: true, prompt: "Koga ste izglasali?", sub: "Na tri, svi upiru prstom. Izaberite onoga sa najviše prstiju.", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
+    return { ...base, phase: "pick", group: true, prompt: "Koga ste izglasali?", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
   }
   return { ...base, phase: "pick", private: true, prompt: "Ko je uljez?", options: playerOptions(s, [pid]), button: "Glasaj", waitText: "Čekamo ostale glasove…" };
 }
@@ -136,7 +134,8 @@ function conclude(s) {
       color: p.color,
       tag: p.id === s.odd ? "Uljez" : null,
       tagColor: COLOR,
-      text: s.mode === "multi" ? votesText(counts[p.id]) : p.id === s.ejected ? "izbor grupe" : "",
+      text: s.mode === "multi" ? votesText(counts[p.id]) : "",
+      out: p.id === s.ejected,
       highlight: winners.includes(p.id),
     })),
     winners,

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GAMES, createGame, viewFor, applyAction, dropPlayer, defaultOptions } from "../shared/runner.js";
+import { GAMES, createGame, viewFor, applyAction, dropPlayer, defaultOptions, matchAward } from "../shared/runner.js";
 import { CONTENT } from "../shared/content/index.js";
 import { makeRng, pick } from "../shared/kit.js";
 import { botAction } from "./bot.js";
@@ -42,6 +42,11 @@ function play(game, n, mode, seed, { force = false, drop = false } = {}) {
   assert.equal(end.phase, "result");
   assert.ok(end.title, "result has title");
   for (const p of Object.keys(s.points)) assert.ok(s.players.some((x) => x.id === p));
+  for (const [p, n] of Object.entries(matchAward(s))) {
+    assert.ok(s.players.some((x) => x.id === p), `${game.id}: award for unknown player`);
+    assert.ok([1, 2, 3].includes(n), `${game.id}: award ${n}`);
+  }
+  assert.deepEqual(end.award, matchAward(s));
   JSON.parse(JSON.stringify(s));
   return s;
 }

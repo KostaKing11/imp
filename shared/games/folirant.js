@@ -44,10 +44,9 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: "Ovo pitanje su svi dobili, osim jednog od vas",
+        title: "Pitanje grupe",
         big: s.question,
         list: answerRows(s),
-        lines: ["Pročitajte odgovore naglas. Čiji ne odgovara baš na ovo pitanje?"],
         timer: s.opts.timer || 0,
         next: "Glasanje",
       };
@@ -92,7 +91,7 @@ function writeView(s, pid) {
     phase: "write",
     private: true,
     card: { title: "Tvoje pitanje", big: pid === s.faker ? s.oddQuestion : s.question, tone: "neutral" },
-    prompt: "Odgovori kratko. Svi odgovori će se pročitati sa imenima.",
+    prompt: "Tvoj odgovor",
     fields: [{ placeholder: "Tvoj odgovor…", max: 60 }],
     button: "Pošalji",
     waitText: "Čekamo ostale odgovore…",
@@ -105,7 +104,7 @@ function answerRows(s) {
 
 function voteView(s, pid, base) {
   if (s.mode === "one") {
-    return { ...base, phase: "pick", group: true, prompt: "Koga ste izglasali?", sub: "Na tri, svi upiru prstom. Izaberite onoga sa najviše prstiju.", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
+    return { ...base, phase: "pick", group: true, prompt: "Koga ste izglasali?", options: playerOptions(s), skip: "Niko, nerešeno", button: "Potvrdi" };
   }
   return { ...base, phase: "pick", private: true, prompt: "Ko je folirant?", sub: s.question, options: playerOptions(s, [pid]), button: "Glasaj", waitText: "Čekamo ostale glasove…" };
 }
@@ -143,7 +142,8 @@ function conclude(s) {
       color: p.color,
       tag: p.id === s.faker ? "Folirant" : null,
       tagColor: COLOR,
-      text: [s.answers[p.id] || "(bez odgovora)", s.mode === "multi" ? votesText(counts[p.id]) : p.id === s.ejected ? "izbor grupe" : ""].filter(Boolean).join(" · "),
+      text: [s.answers[p.id] || "(bez odgovora)", s.mode === "multi" ? votesText(counts[p.id]) : ""].filter(Boolean).join(" · "),
+      out: p.id === s.ejected,
       highlight: winners.includes(p.id),
     })),
     winners,

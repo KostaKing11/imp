@@ -105,7 +105,6 @@ export function RotateGate({ name, onSkip }) {
         </svg>
       </div>
       <h1 class="h-xl">Okreni telefon</h1>
-      <p class="dim" style=${{ margin: 0 }}>${name ? `${name} se igra položeno.` : "Igra se položeno."}</p>
     </div>
     <div class="dock"><div class="wrap">
       ${late && html`<${Button} kind="ghost" onClick=${onSkip}>Igraj uspravno</${Button}>`}
