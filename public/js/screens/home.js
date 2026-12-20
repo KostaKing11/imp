@@ -3,7 +3,7 @@ import { GAMES } from "/shared/runner.js";
 import { useStore, update } from "../store.js";
 import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
 import { go } from "../nav.js";
-import { Segmented, IconButton, Faces, Avatar, Button, Sheet, Toggle, playersWord, originOf } from "../ui/kit.js";
+import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf } from "../ui/kit.js";
 import { Icon, Ring } from "../ui/icons.js";
 import { Art } from "../ui/art.js";
 import { PlayersSheet, ProfileSheet } from "./players.js";
@@ -53,9 +53,9 @@ const CAT_OF = {
 };
 export const catOf = (id) => CAT_OF[id] ?? "pitanja";
 const SORTS = [
-  ["rec", "Preporučeno", "Po grupama, za vaš broj igrača"],
-  ["plays", "Najigranije", "Što više igrate, to je više"],
-  ["new", "Najnovije", "Poslednje dodate igre prve"],
+  ["rec", "Preporučeno", "Po grupama"],
+  ["plays", "Najigranije", "Vaše omiljene prve"],
+  ["new", "Najnovije", "Nove igre prve"],
   ["az", "Po imenu", "Od A do Ž"],
 ];
 function sortGames(list, sort, plays) {
@@ -120,8 +120,8 @@ export function Home() {
           <small>${multi && room ? (room.hostId === n.you ? "Izaberi igru · poređaj po" : "Predloži igru · poređaj po") : "Poređaj po"}</small>
           <b>${SORTS.find(([k]) => k === sort)[1]}</b>
         </div>
-        <button class="sq-btn" aria-label="Poređaj igre" onClick=${() => setSheet({ kind: "sort" })}><${Icon} name="sort" size="22" /></button>
-        <button class=${`sq-btn ${cat !== "all" || fitOnly ? "on" : ""}`} aria-label="Filter" onClick=${() => setSheet({ kind: "filter" })}><${Icon} name="filter" size="22" /></button>
+        <button class="sq-btn" aria-label="Poređaj igre" onClick=${() => setSheet({ kind: "sort" })}><${Icon} name="sort" size="20" /></button>
+        <button class=${`sq-btn ${cat !== "all" || fitOnly ? "on" : ""}`} aria-label="Filter" onClick=${() => setSheet({ kind: "filter" })}><${Icon} name="filter" size="20" /></button>
       </div>
       ${(cat !== "all" || fitOnly) &&
       html`<div class="active-filters">
@@ -168,13 +168,12 @@ export function Home() {
     ${sheet?.kind === "join" && html`<${JoinSheet} onClose=${() => setSheet(null)} />`}
     ${sheet?.kind === "sort" &&
     html`<${Sheet} title="Poređaj po" onClose=${() => setSheet(null)}>
-      <div class="pick-list">
+      <div class="pick-grid">
         ${SORTS.map(([k, label, note]) => html`<button class=${`pick ${sort === k ? "on" : ""}`} key=${k} onClick=${() => {
           update((st) => (st.homeSort = k));
           setSheet(null);
         }}>
           <div class="grow"><div class="pick-t">${label}</div><div class="pick-n">${note}</div></div>
-          <span class="pick-dot">${sort === k && html`<${Icon} name="check" size="16" />`}</span>
         </button>`)}
       </div>
     </${Sheet}>`}
@@ -190,11 +189,14 @@ export function Home() {
         })}
       </div>
       ${count != null &&
-      html`<div class="panel" style=${{ marginTop: "var(--s4)" }}>
-        <div class="item">
-          <div class="grow"><div style=${{ fontWeight: 650 }}>Samo igre za ${count} igrača</div><div class="note">Sakrij igre za drugi broj igrača</div></div>
-          <${Toggle} on=${!!s.fitOnly} label="Samo igre za vaš broj igrača" onChange=${(v) => update((st) => (st.fitOnly = v))} />
-        </div>
+      html`<div class="label" style=${{ display: "block", margin: "var(--s5) var(--s1) var(--s2)" }}>Broj igrača</div>
+      <div class="pick-grid">
+        ${[
+          [false, "Svi brojevi", available.filter((g) => cat === "all" || catOf(g.id) === cat).length],
+          [true, `Za ${count} igrača`, available.filter((g) => (cat === "all" || catOf(g.id) === cat) && fits(g)).length],
+        ].map(([v, label, n]) => html`<button key=${String(v)} class=${`pick ${!!s.fitOnly === v ? "on" : ""}`} onClick=${() => update((st) => (st.fitOnly = v))}>
+          <div class="grow"><div class="pick-t">${label}</div><div class="pick-n">${n} ${n === 1 ? "igra" : n < 5 && n > 0 ? "igre" : "igara"}</div></div>
+        </button>`)}
       </div>`}
       <div class="gap-m"></div>
       <${Button} onClick=${() => setSheet(null)}>Prikaži ${games.length} ${games.length === 1 ? "igru" : games.length < 5 ? "igre" : "igara"}</${Button}>
