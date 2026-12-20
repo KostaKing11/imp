@@ -18,6 +18,8 @@ let wanted = false;
 let pingTimer = null;
 let queue = [];
 let pendingGame = null;
+let lastSeen = 0;
+let retryTimer = 0;
 
 export function createRoom(game = null) {
   pendingGame = game;
@@ -38,9 +40,11 @@ export function connect() {
   if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
   net.status = "connecting";
   emit();
+  clearTimeout(retryTimer);
   ws = new WebSocket(url());
   ws.onopen = () => {
     retry = 0;
+    lastSeen = Date.now();
     net.status = "open";
     net.error = null;
     const { profile } = store.state;
@@ -48,10 +52,14 @@ export function connect() {
     for (const m of queue) raw(m);
     queue = [];
     clearInterval(pingTimer);
-    pingTimer = setInterval(() => raw({ t: "ping" }), 20000);
+    pingTimer = setInterval(() => {
+      if (Date.now() - lastSeen > 50000) return redial();
+      raw({ t: "ping" });
+    }, 20000);
     emit();
   };
   ws.onmessage = (e) => {
+    lastSeen = Date.now();
     let msg;
     try {
       msg = JSON.parse(e.data);
@@ -67,11 +75,44 @@ export function connect() {
     emit();
     if (wanted) {
       const delay = Math.min(8000, 500 * 2 ** retry++);
-      setTimeout(() => wanted && connect(), delay);
+      retryTimer = setTimeout(() => wanted && connect(), delay);
     }
   };
   ws.onerror = () => {};
 }
+
+function redial() {
+  const old = ws;
+  if (old) {
+    old.onclose = old.onmessage = old.onopen = null;
+    try {
+      old.close();
+    } catch {}
+  }
+  clearInterval(pingTimer);
+  ws = null;
+  retry = 0;
+  connect();
+}
+
+function wake() {
+  if (!wanted) return;
+  if (!ws || ws.readyState > 1) {
+    retry = 0;
+    return connect();
+  }
+  if (ws.readyState !== 1) return;
+  const sent = Date.now();
+  raw({ t: "ping" });
+  setTimeout(() => {
+    if (wanted && lastSeen < sent) redial();
+  }, 4000);
+}
+
+addEventListener("online", wake);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") wake();
+});
 
 function receive(msg) {
   switch (msg.t) {

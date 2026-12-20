@@ -128,3 +128,88 @@ test("igrač predlaže igru, domaćin prihvata", () => {
   assert.equal(a.room.gameId, "folirant");
   assert.equal(b.room.suggestions.length, 0);
 });
+
+test("igrač koji uđe usred igre odmah gleda, pa ulazi u sledeću rundu", () => {
+  const { rooms, connect } = world();
+  const conns = ["A", "B", "C"].map((n) => connect(n));
+  rooms.handle(conns[0], { t: "create" });
+  for (const c of conns.slice(1)) rooms.handle(c, { t: "join", code: conns[0].room.code });
+  rooms.handle(conns[0], { t: "setGame", gameId: "imp", opts: {} });
+  rooms.handle(conns[0], { t: "start" });
+  const d = connect("D");
+  rooms.handle(d, { t: "join", code: conns[0].room.code });
+  assert.equal(d.view?.phase, "spectate");
+  playOut(rooms, conns, makeRng(3));
+  rooms.handle(conns[0], { t: "again" });
+  assert.ok(d.room.inGame.includes(d.you));
+  assert.notEqual(d.view.phase, "spectate");
+});
+
+test("prihvaćen predlog usred igre se ne gubi", () => {
+  const { rooms, connect } = world();
+  const conns = ["A", "B", "C"].map((n) => connect(n));
+  rooms.handle(conns[0], { t: "create" });
+  for (const c of conns.slice(1)) rooms.handle(c, { t: "join", code: conns[0].room.code });
+  rooms.handle(conns[0], { t: "setGame", gameId: "imp", opts: {} });
+  rooms.handle(conns[0], { t: "start" });
+  rooms.handle(conns[1], { t: "suggest", gameId: "folirant", opts: {} });
+  const id = conns[0].room.suggestions[0].id;
+  rooms.handle(conns[0], { t: "answerSuggest", id, accept: true });
+  assert.equal(conns[0].errors.length, 1);
+  rooms.handle(conns[0], { t: "lobby" });
+  assert.equal(conns[0].room.suggestions.length, 1);
+  rooms.handle(conns[0], { t: "answerSuggest", id, accept: true });
+  assert.equal(conns[0].room.gameId, "folirant");
+});
+
+test("dupli klik na Nova runda ne deli karte dva puta", () => {
+  const { rooms, connect } = world();
+  const conns = ["A", "B", "C"].map((n) => connect(n));
+  rooms.handle(conns[0], { t: "create" });
+  for (const c of conns.slice(1)) rooms.handle(c, { t: "join", code: conns[0].room.code });
+  rooms.handle(conns[0], { t: "setGame", gameId: "imp", opts: {} });
+  rooms.handle(conns[0], { t: "start" });
+  rooms.handle(conns[0], { t: "start" });
+  assert.equal(conns[0].errors.length, 1);
+  playOut(rooms, conns, makeRng(5));
+  rooms.handle(conns[0], { t: "again" });
+  const state = rooms.rooms.get(conns[0].room.code).state;
+  rooms.handle(conns[0], { t: "again" });
+  assert.equal(rooms.rooms.get(conns[0].room.code).state, state);
+});
+
+test("predlozi onih koji su otišli ili postali domaćin nestaju", () => {
+  const { rooms, connect } = world();
+  const conns = ["A", "B", "C"].map((n) => connect(n));
+  rooms.handle(conns[0], { t: "create" });
+  for (const c of conns.slice(1)) rooms.handle(c, { t: "join", code: conns[0].room.code });
+  rooms.handle(conns[1], { t: "suggest", gameId: "folirant", opts: {} });
+  rooms.handle(conns[2], { t: "suggest", gameId: "uljez", opts: {} });
+  const room = rooms.rooms.get(conns[0].room.code);
+  rooms.handle(conns[2], { t: "leave" });
+  assert.equal(room.suggestions.length, 1);
+  rooms.handle(conns[0], { t: "leave" });
+  assert.equal(conns[1].room.hostId, conns[1].you);
+  assert.equal(conns[1].room.suggestions.length, 0);
+  assert.equal(room.suggestions.length, 0);
+});
+
+test("ko izađe i vrati se u sobu zadržava poene", () => {
+  const { rooms, connect } = world();
+  const conns = ["A", "B", "C"].map((n) => connect(n));
+  rooms.handle(conns[0], { t: "create" });
+  const code = conns[0].room.code;
+  for (const c of conns.slice(1)) rooms.handle(c, { t: "join", code });
+  rooms.handle(conns[0], { t: "setGame", gameId: "kobipre", opts: {} });
+  rooms.handle(conns[0], { t: "start" });
+  playOut(rooms, conns, makeRng(11));
+  rooms.handle(conns[0], { t: "lobby" });
+  const scores = conns[0].room.scores;
+  const b = [conns[1], conns[2]].sort((x, y) => (scores[y.you] ?? 0) - (scores[x.you] ?? 0))[0];
+  const before = scores[b.you];
+  assert.ok(before > 0);
+  rooms.handle(b, { t: "leave" });
+  assert.equal(conns[0].room.scores[b.you], undefined);
+  rooms.handle(b, { t: "join", code });
+  assert.equal(b.room.scores[b.you], before);
+});

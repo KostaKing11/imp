@@ -8,10 +8,11 @@ const MAX = 20;
 export function PlayersSheet({ players, onClose }) {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(null);
+  const n = name.replace(/\s+/g, " ").trim().slice(0, 16);
+  const dup = sameName(players, n);
   const add = (e) => {
     e.preventDefault();
-    const n = name.replace(/\s+/g, " ").trim().slice(0, 16);
-    if (!n || players.length >= MAX) return;
+    if (!n || dup || players.length >= MAX) return;
     update((s) => {
       s.players.push({ id: newPlayerId(), name: n, color: nextFreeColor(s.players) });
     });
@@ -37,6 +38,7 @@ export function PlayersSheet({ players, onClose }) {
       <input class="field" placeholder=${players.length >= MAX ? "Najviše 20 igrača" : "Ime igrača"} maxlength="16" value=${name} onInput=${(e) => setName(e.currentTarget.value)} disabled=${players.length >= MAX} enterkeyhint="done" />
       <button class="icon-btn" style=${{ width: "58px", height: "58px", background: "var(--accent)", color: "var(--brand-ink)" }} aria-label="Dodaj" type="submit"><${Icon} name="plus" /></button>
     </form>
+    ${dup && html`<div class="muted" style=${{ fontSize: "13px", color: "#ff9aa4", marginTop: "var(--s2)" }}>${n} je već u igri.</div>`}
     <div class="gap-m"></div>
     <${Button} kind="secondary" onClick=${onClose}>Gotovo</${Button}>
   </${Sheet}>`;
@@ -45,8 +47,10 @@ export function PlayersSheet({ players, onClose }) {
 function EditPlayer({ player, players, onClose }) {
   const [name, setName] = useState(player.name);
   const [color, setColor] = useState(player.color);
+  const n = name.replace(/\s+/g, " ").trim().slice(0, 16);
+  const dup = sameName(players.filter((p) => p.id !== player.id), n);
   const save = () => {
-    const n = name.replace(/\s+/g, " ").trim().slice(0, 16);
+    if (dup) return;
     update((s) => {
       const p = s.players.find((x) => x.id === player.id);
       if (!p) return;
@@ -71,9 +75,15 @@ function EditPlayer({ player, players, onClose }) {
         <${Button} kind="secondary" small onClick=${() => move(-1)}>Pomeri gore</${Button}>
         <${Button} kind="secondary" small onClick=${() => move(1)}>Pomeri dole</${Button}>
       </div>
-      <${Button} onClick=${save}>Sačuvaj</${Button}>
+      ${dup && html`<div class="muted" style=${{ fontSize: "13px", color: "#ff9aa4" }}>${n} je već u igri.</div>`}
+      <${Button} disabled=${dup} onClick=${save}>Sačuvaj</${Button}>
     </div>
   </${Sheet}>`;
+}
+
+function sameName(players, n) {
+  const key = n.toLowerCase();
+  return !!key && players.some((p) => p.name.toLowerCase() === key);
 }
 
 export function ProfileSheet({ profile, taken = [], onSave, onClose, title = "Ti" }) {

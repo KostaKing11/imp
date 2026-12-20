@@ -1,4 +1,4 @@
-import { baseState, startPhase, nameOf, addPoints, playerOptions, freshItem, pick, randInt, must } from "../kit.js";
+import { baseState, startPhase, nameOf, addPoints, playerOptions, freshItems, pick, randInt, must } from "../kit.js";
 
 const COLOR = "#FF6A2B";
 const FUSE_MIN = 15000;
@@ -25,8 +25,8 @@ export default {
     const prompts = ctx.content.bomba ?? [];
     must(prompts.length, "Nema tema za bombu.");
     const used = (ctx.memory.used ??= []);
-    s.rounds = Array.from({ length: ctx.opts.rounds ?? 5 }, () => ({
-      prompt: freshItem(rng, prompts, used, (x) => x),
+    s.rounds = freshItems(rng, prompts, used, ctx.opts.rounds ?? 5, (x) => x).map((prompt) => ({
+      prompt,
       fuseMs: FUSE_MIN + randInt(rng, FUSE_MAX - FUSE_MIN + 1),
       starter: pick(rng, s.players).id,
       loser: null,

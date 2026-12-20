@@ -2,10 +2,10 @@ import { html, render, useEffect, useRef, useState } from "./lib.js";
 import { gameById } from "/shared/runner.js";
 import { useStore, update } from "./store.js";
 import { useNet, connect, send, joinRoom } from "./net.js";
-import { useNav, go } from "./nav.js";
+import { useNav, go, reset } from "./nav.js";
 import { ToastHost, toast, Sheet, Button } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
-import { Home, JoinSheet } from "./screens/home.js";
+import { Home } from "./screens/home.js";
 import { GamePage } from "./screens/game.js";
 import { LocalPlay } from "./screens/play.js";
 import { Lobby } from "./screens/soba.js";
@@ -30,6 +30,7 @@ function App() {
   const lastErr = useRef(0);
   const lastNote = useRef(0);
   const hadRoom = useRef(null);
+  const sawLobby = useRef(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = s.theme;
@@ -68,6 +69,12 @@ function App() {
     if (code && code !== hadRoom.current && top.name !== "lobby") go("lobby");
     hadRoom.current = code;
   }, [n.room?.code]);
+
+  useEffect(() => {
+    const playing = !!n.room?.playing;
+    if (playing && sawLobby.current === n.room.code && top.name !== "lobby") reset([["lobby"]], "fwd");
+    sawLobby.current = n.room && !playing ? n.room.code : playing ? sawLobby.current : null;
+  }, [n.room?.code, n.room?.playing]);
 
   const Screen = SCREENS[top.name] ?? Home;
   const game = top.params?.id ? gameById(top.params.id) : top.name === "lobby" && n.room?.gameId ? gameById(n.room.gameId) : null;
@@ -144,10 +151,14 @@ function UpdatePrompt() {
 }
 
 function JoinGate({ code, profile, onDone }) {
-  if (!profile.name) {
-    return html`<${NameFirst} code=${code} onDone=${onDone} />`;
-  }
-  return html`<${JoinSheet} initial=${code} onClose=${onDone} />`;
+  const named = !!profile.name;
+  useEffect(() => {
+    if (!named) return;
+    connect();
+    joinRoom(code);
+    onDone();
+  }, []);
+  return named ? null : html`<${NameFirst} code=${code} onDone=${onDone} />`;
 }
 
 function NameFirst({ code, onDone }) {

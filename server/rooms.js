@@ -95,10 +95,10 @@ export class Rooms {
       case "answerSuggest": {
         needHost();
         const sug = (room.suggestions ?? []).find((x) => x.id === msg.id);
-        if (!sug) return;
+        if (!sug) return this.broadcastRoom(room);
+        if (msg.accept && room.state && !room.state.over) throw new GameError("Igra je u toku.");
         room.suggestions = room.suggestions.filter((x) => x !== sug);
         if (msg.accept) {
-          if (room.state && !room.state.over) throw new GameError("Igra je u toku.");
           if (sug.gameId !== room.gameId) room.custom = {};
           room.gameId = sug.gameId;
           room.opts = sug.opts;
@@ -108,6 +108,7 @@ export class Rooms {
       case "start":
       case "again": {
         needHost();
+        if (room.state && !room.state.over) throw new GameError("Igra je u toku.");
         return this.start(room);
       }
       case "lobby": {
@@ -198,9 +199,10 @@ export class Rooms {
     }
     if (room.players.length >= MAX_PLAYERS) return this.send(conn, { t: "err", msg: "Soba je puna." });
     this.detach(conn);
-    this.addPlayer(room, conn);
+    const me = this.addPlayer(room, conn);
     if (!room.hostId) room.hostId = room.players[0].id;
     this.broadcastRoom(room);
+    if (room.state) this.send(conn, { t: "view", view: this.viewOf(room, me) });
   }
 
   addPlayer(room, conn) {
@@ -216,6 +218,10 @@ export class Rooms {
       conns: new Set([conn]),
     };
     room.players.push(p);
+    if (room.pastScores?.[conn.token]) {
+      room.scores[id] = room.pastScores[conn.token];
+      delete room.pastScores[conn.token];
+    }
     this.byToken.set(conn.token, { code: room.code });
     return p;
   }
@@ -232,6 +238,11 @@ export class Rooms {
     this.byToken.delete(p.token);
     for (const c of p.conns) this.send(c, { t: "left" });
     p.conns.clear();
+    if (room.suggestions) room.suggestions = room.suggestions.filter((x) => x.from !== p.id);
+    if (room.scores[p.id]) {
+      (room.pastScores ??= {})[p.token] = room.scores[p.id];
+      delete room.scores[p.id];
+    }
     if (room.state && room.inGame.includes(p.id)) {
       dropPlayer(room.state, p.id);
       room.inGame = room.inGame.filter((id) => id !== p.id);
@@ -248,6 +259,7 @@ export class Rooms {
   passHost(room) {
     const next = [...room.players].sort((a, b) => a.joinedAt - b.joinedAt).find((p) => p.online) ?? room.players[0];
     room.hostId = next?.id ?? null;
+    if (next && room.suggestions) room.suggestions = room.suggestions.filter((x) => x.from !== next.id);
     if (next) for (const p of room.players) for (const c of p.conns) this.send(c, { t: "note", msg: p.id === next.id ? "Ti si sada domaćin." : `${next.name} je sada domaćin.` });
   }
 

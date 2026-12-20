@@ -1,4 +1,4 @@
-const CACHE = "krug-v7";
+const CACHE = "krug-v8";
 const CORE = ["/", "/css/app.css", "/js/app.js", "/vendor/preact.mjs", "/manifest.webmanifest", "/icons/icon-192.png", "/fonts/unbounded.woff2", "/fonts/onest.woff2"];
 
 self.addEventListener("install", (e) => {
@@ -13,7 +13,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname === "/ws") return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname === "/ws" || url.pathname.endsWith(".apk")) return;
   const fresh = url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/vendor/") ? e.request : new Request(e.request, { cache: "no-cache" });
   e.respondWith(
     fetch(fresh)

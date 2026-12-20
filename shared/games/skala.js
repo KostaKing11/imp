@@ -1,4 +1,4 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, addPoints, enabledItems, freshItem, randInt, shuffle, must } from "../kit.js";
+import { baseState, startPhase, finish, isWaiting, nameOf, addPoints, enabledItems, freshItems, randInt, shuffle, must } from "../kit.js";
 
 const STEPS = [[4, 4], [10, 3], [18, 2], [28, 1]];
 
@@ -27,8 +27,9 @@ export default {
     const used = (ctx.memory.used ??= []);
     const ids = shuffle(rng, s.players.map((p) => p.id));
     const order = Array.from({ length: ctx.opts.rounds === 2 ? 2 : 1 }, () => ids).flat();
-    s.rounds = order.map((giver) => {
-      const [left, right] = freshItem(rng, items, used, (x) => x.join("|"));
+    const scales = freshItems(rng, items, used, order.length, (x) => x.join("|"));
+    s.rounds = order.map((giver, i) => {
+      const [left, right] = scales[i];
       return { giver, left, right, target: 5 + randInt(rng, 91), clue: "", guesses: {}, gained: {} };
     });
     s.index = 0;

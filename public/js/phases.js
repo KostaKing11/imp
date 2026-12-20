@@ -4,6 +4,11 @@ import { Icon } from "./ui/icons.js";
 import { CardFace, FlipCard, Meter, Dial, Timer, Rows, toneColor } from "./ui/play.js";
 import { BombArt } from "./ui/art.js";
 import { PALETTE } from "/shared/palette.js";
+import { DilemaPhase } from "./phases-g1.js";
+import { StopwatchPhase } from "./phases-tiktak.js";
+import { KosamjaPhase, ForeheadPhase } from "./phases-kosamja.js";
+import { HeadPhase, TeamsPhase } from "./phases-nacelu.js";
+import { MimePhase } from "./phases-pantomima.js";
 
 function Dock({ children, hint, err }) {
   return html`<div class="dock"><div class="wrap">
@@ -29,9 +34,15 @@ export function WritePhase({ view, act, error }) {
   const [values, setValues] = useState(() => fields.map(() => ""));
   const [mark, setMark] = useState(null);
   const first = useRef(null);
+  const form = useRef(null);
   const setAt = (i, v) => setValues((old) => old.map((x, j) => (j === i ? v : x)));
   const needMark = !!view.mark;
-  const filled = values.some((v) => v.trim());
+  const filled = needMark ? values.every((v) => v.trim()) : values.some((v) => v.trim());
+  const onKey = (i) => (e) => {
+    if (e.key !== "Enter" || i >= fields.length - 1) return;
+    e.preventDefault();
+    form.current?.querySelectorAll("input.field")[i + 1]?.focus();
+  };
   const ready = filled && (!needMark || mark != null);
   const submit = (e) => {
     e?.preventDefault();
@@ -39,7 +50,7 @@ export function WritePhase({ view, act, error }) {
     act({ type: "write", values: values.map((v) => v.trim()), mark: needMark ? mark : undefined });
   };
   return html`
-    <form class="middle" onSubmit=${submit} style=${{ justifyContent: "flex-start", paddingTop: "var(--s1)" }}>
+    <form class="middle" ref=${form} onSubmit=${submit} style=${{ justifyContent: "flex-start", paddingTop: "var(--s1)" }}>
       ${view.card && html`<${CardFace} card=${view.card} />`}
       ${view.prompt && html`<p class="h-l" style=${{ margin: "var(--s2) 0 var(--s1)" }}>${view.prompt}</p>`}
       ${view.used?.length > 0 && html`<div class="dim" style=${{ fontSize: "13px" }}>Već bilo: ${view.used.join(", ")}</div>`}
@@ -56,8 +67,10 @@ export function WritePhase({ view, act, error }) {
             placeholder=${f.placeholder ?? f.label ?? ""}
             maxlength=${f.max ?? 80}
             value=${values[i]}
+            inputmode=${f.inputmode ?? null}
             enterkeyhint=${i === fields.length - 1 ? "done" : "next"}
             autocomplete="off"
+            onKeyDown=${onKey(i)}
             onInput=${(e) => setAt(i, e.currentTarget.value)}
           />
         </div>`,
@@ -262,13 +275,13 @@ export function PassScreen({ player, onGo, verb = "Ja sam" }) {
   return html`
     <div class="middle pass" key=${player.id}>
       <div class="label">Dodaj telefon</div>
-      <${Avatar} name=${player.name} color=${player.color} size="xl" />
-      <h1 class="h-xl" style=${{ color: player.color }}>${player.name}</h1>
+      <button class="pass-card" style=${{ "--c": player.color }} onClick=${onGo}>
+        <${Avatar} name=${player.name} color=${player.color} size="xl" />
+        <span class="h-xl" style=${{ color: player.color }}>${player.name}</span>
+        <span class="pass-go">${verb} ${player.name}</span>
+      </button>
       <p class="dim" style=${{ margin: 0 }}>Ostali neka ne gledaju.</p>
     </div>
-    <${Dock}>
-      <${Button} onClick=${onGo}>${verb} ${player.name}</${Button}>
-    </${Dock}>
   `;
 }
 
@@ -285,6 +298,20 @@ export function PhaseView(props) {
       return html`<${DialPhase} ...${props} />`;
     case "bomb":
       return html`<${BombPhase} ...${props} />`;
+    case "dilema":
+      return html`<${DilemaPhase} ...${props} />`;
+    case "stopwatch":
+      return html`<${StopwatchPhase} ...${props} />`;
+    case "forehead":
+      return html`<${ForeheadPhase} ...${props} />`;
+    case "kosamja":
+      return html`<${KosamjaPhase} ...${props} />`;
+    case "head":
+      return html`<${HeadPhase} ...${props} />`;
+    case "mime":
+      return html`<${MimePhase} ...${props} />`;
+    case "timovi":
+      return html`<${TeamsPhase} ...${props} />`;
     default:
       return html`<${InfoPhase} ...${props} />`;
   }

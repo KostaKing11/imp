@@ -101,8 +101,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        if (state != null) web.restoreState(state);
-        else web.loadUrl(startUrl(getIntent()));
+        if (state == null || web.restoreState(state) == null) web.loadUrl(startUrl(getIntent()));
     }
 
     String geomOf(View icon) {

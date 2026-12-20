@@ -6,8 +6,14 @@ import kobipre from "./kobipre.js";
 import odgovori from "./odgovori.js";
 import bomba from "./bomba.js";
 import istina from "./istina.js";
+import procena from "./procena.js";
+import ovoilionu from "./ovoilionu.js";
+import nikadnisam from "./nikadnisam.js";
+import kosamja from "./kosamja.js";
+import nacelu from "./nacelu.js";
+import pantomima from "./pantomima.js";
 
-export const CONTENT = { words, pairs, questions, spectrums, kobipre, odgovori, bomba, istina };
+export const CONTENT = { words, pairs, questions, spectrums, kobipre, odgovori, bomba, istina, procena, ovoilionu, nikadnisam, kosamja, nacelu, pantomima };
 
 export const SOURCES = {
   words: { label: "Reči", itemLabel: "reč", fields: ["word", "hints"] },
@@ -16,6 +22,12 @@ export const SOURCES = {
   spectrums: { label: "Skale", itemLabel: "skala", fields: ["a", "b"] },
   kobipre: { label: "Pitanja", itemLabel: "pitanje", fields: ["text"] },
   odgovori: { label: "Teme", itemLabel: "tema", fields: ["text"] },
+  procena: { label: "Pitanja sa brojem", itemLabel: "pitanje", fields: ["text", "answer", "unit"] },
+  ovoilionu: { label: "Dileme", itemLabel: "dilema", fields: ["a", "b"] },
+  nikadnisam: { label: "Izjave", itemLabel: "izjava", fields: ["text"] },
+  kosamja: { label: "Likovi", itemLabel: "lik", fields: ["text"] },
+  nacelu: { label: "Reči za čelo", itemLabel: "reč", fields: ["text"] },
+  pantomima: { label: "Pantomima", itemLabel: "pojam", fields: ["text"] },
 };
 
 export function withCustom(base, custom = {}) {

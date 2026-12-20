@@ -33,6 +33,25 @@ export function freshItem(rng, items, used, keyOf = (x) => JSON.stringify(x)) {
   return item;
 }
 
+export function freshItems(rng, items, used, count, keyOf = (x) => JSON.stringify(x)) {
+  const out = [];
+  let taken = new Set();
+  for (let i = 0; i < count; i++) {
+    let pool = items.filter((x) => !taken.has(keyOf(x)));
+    if (!pool.length) {
+      taken = new Set();
+      pool = items;
+    }
+    const unused = pool.filter((x) => !used.includes(keyOf(x)));
+    const item = pick(rng, unused.length ? unused : pool);
+    taken.add(keyOf(item));
+    used.push(keyOf(item));
+    if (used.length > items.length * 0.8) used.splice(0, used.length - Math.floor(items.length / 2));
+    out.push(item);
+  }
+  return out;
+}
+
 export function startPhase(state, phase, waiting = []) {
   state.phase = phase;
   state.waiting = [...waiting];

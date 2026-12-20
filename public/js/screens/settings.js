@@ -4,6 +4,9 @@ import { back, go } from "../nav.js";
 import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented } from "../ui/kit.js";
 import { useNet } from "../net.js";
 import { Icon } from "../ui/icons.js";
+import { GAMES } from "/shared/runner.js";
+import { CONTENT } from "/shared/content/index.js";
+import { parseNumber, formatNumber } from "/shared/games/procena.js";
 
 const THEMES = [
   ["noc", "Noć", "#0c0b16", "#2a1f5c"],
@@ -13,12 +16,18 @@ const THEMES = [
 ];
 
 export const SOURCES = [
-  ["words", "Reči", "IMP i Blef", "Jedna reč po redu, pa dvotačka i tragovi odvojeni zarezom.", "Kišobran: kiša, vetar, sklapa se"],
+  ["words", "Reči", "IMP, Blef i Uskladi se", "Jedna reč po redu, pa dvotačka i tragovi odvojeni zarezom.", "Kišobran: kiša, vetar, sklapa se"],
   ["pairs", "Parovi", "Uljez", "Dve slične reči po redu, odvojene crtom |", "Kafa | Čaj"],
   ["questions", "Pitanja", "Folirant", "Pitanje za sve | pitanje za foliranta", "Najbolja igrica? | Najgora igrica?"],
   ["kobipre", "Ko bi pre", "Ko bi pre?", "Jedno pitanje po redu.", "Ko bi pre zaboravio sopstveni rođendan?"],
   ["odgovori", "Teme", "Najbolji odgovor", "Jedna tema po redu. ___ je prazno mesto.", "Moj tajni talenat je ___."],
   ["spectrums", "Skale", "Skala", "Dva suprotna kraja odvojena crtom |", "Dosadno | Zanimljivo"],
+  ["procena", "Pitanja sa brojem", "Proceni", "Pitanje | tačan broj | jedinica (može bez nje)", "Koliko je visok Burdž Kalifa? | 828 | m"],
+  ["ovoilionu", "Dileme", "Ovo ili ono", "Dve opcije odvojene crtom |", "Pica | Burek"],
+  ["nikadnisam", "Izjave", "Nikad nisam", "Jedna izjava po redu.", "Nikad nisam zaspao/la u bioskopu."],
+  ["kosamja", "Likovi", "Ko sam ja?", "Jedan lik ili poznata osoba po redu.", "Nikola Tesla"],
+  ["nacelu", "Reči za čelo", "Na čelu", "Jedna reč po redu.", "Spajdermen"],
+  ["pantomima", "Pojmovi za pantomimu", "Pantomima", "Jedan pojam po redu.", "Pecanje"],
 ];
 
 export function parseItems(source, text) {
@@ -29,7 +38,11 @@ export function parseItems(source, text) {
       const [word, rest = ""] = line.split(":");
       const hints = rest.split(",").map((h) => h.trim()).filter(Boolean);
       if (word.trim() && hints.length) out.push({ word: word.trim().slice(0, 40), hints: hints.slice(0, 10).map((h) => h.slice(0, 40)) });
-    } else if (["pairs", "questions", "spectrums"].includes(source)) {
+    } else if (source === "procena") {
+      const [text, num, unit = ""] = line.split("|").map((x) => x.trim());
+      const answer = parseNumber(num);
+      if (text && answer != null) out.push({ text: text.slice(0, 140), answer, ...(unit ? { unit: unit.slice(0, 12) } : {}) });
+    } else if (["pairs", "questions", "spectrums", "ovoilionu"].includes(source)) {
       const [a, b] = line.split("|").map((x) => x?.trim());
       if (a && b) out.push([a.slice(0, 120), b.slice(0, 120)]);
     } else out.push(line.slice(0, 140));
@@ -39,7 +52,8 @@ export function parseItems(source, text) {
 
 export function itemsToText(source, items) {
   if (source === "words") return items.map((i) => `${i.word}: ${i.hints.join(", ")}`).join("\n");
-  if (["pairs", "questions", "spectrums"].includes(source)) return items.map(([a, b]) => `${a} | ${b}`).join("\n");
+  if (source === "procena") return items.map((i) => [i.text, formatNumber(i.answer), i.unit].filter(Boolean).join(" | ")).join("\n");
+  if (["pairs", "questions", "spectrums", "ovoilionu"].includes(source)) return items.map(([a, b]) => `${a} | ${b}`).join("\n");
   return items.join("\n");
 }
 
@@ -108,16 +122,36 @@ export function CustomEditor({ source }) {
   </div>`;
 }
 
+function renameInOpts(st, source, from, to) {
+  for (const g of GAMES) {
+    for (const o of g.options ?? []) {
+      if (o.type !== "categories" || o.source !== source) continue;
+      const list = st.opts[g.id]?.[o.key];
+      if (!Array.isArray(list)) continue;
+      const next = from == null ? [...list, to] : list.flatMap((x) => (x === from ? (to == null ? [] : [to]) : [x]));
+      st.opts[g.id][o.key] = next.length ? [...new Set(next)] : null;
+    }
+  }
+}
+
 function CategorySheet({ source, meta, edit, onClose }) {
+  const s = useStore();
   const [name, setName] = useState(edit.name);
   const [text, setText] = useState(edit.text);
   const items = parseItems(source, text);
+  const clean = name.trim().slice(0, 40);
+  const taken = [...(CONTENT[source] ?? []), ...(s.custom[source] ?? []).filter((_, i) => i !== edit.index)].some((c) => c.name.toLowerCase() === clean.toLowerCase());
   const save = () => {
     update((st) => {
       const list = (st.custom[source] ??= []);
-      const cat = { name: name.trim().slice(0, 40), items };
-      if (edit.index >= 0) list[edit.index] = cat;
-      else list.push(cat);
+      const cat = { name: clean, items };
+      if (edit.index >= 0) {
+        if (list[edit.index].name !== clean) renameInOpts(st, source, list[edit.index].name, clean);
+        list[edit.index] = cat;
+      } else {
+        list.push(cat);
+        renameInOpts(st, source, null, clean);
+      }
     });
     onClose();
   };
@@ -126,11 +160,14 @@ function CategorySheet({ source, meta, edit, onClose }) {
       <input class="field" placeholder="Naziv kategorije" value=${name} maxlength="40" onInput=${(e) => setName(e.currentTarget.value)} />
       <div class="dim" style=${{ fontSize: "13px" }}>${meta[3]} Primer: <b>${meta[4]}</b></div>
       <textarea class="field" placeholder=${meta[4]} value=${text} onInput=${(e) => setText(e.currentTarget.value)}></textarea>
-      <div class="muted" style=${{ fontSize: "13px" }}>${items.length} ispravnih stavki</div>
-      <${Button} disabled=${!name.trim() || items.length === 0} onClick=${save}>Sačuvaj</${Button}>
+      <div class="muted" style=${{ fontSize: "13px", color: taken ? "#ff9aa4" : undefined }}>${taken ? "Već postoji kategorija sa tim imenom." : `${items.length} ispravnih stavki`}</div>
+      <${Button} disabled=${!clean || taken || items.length === 0} onClick=${save}>Sačuvaj</${Button}>
       ${edit.index >= 0 &&
       html`<${HoldButton} onDone=${() => {
-        update((st) => st.custom[source].splice(edit.index, 1));
+        update((st) => {
+          const [gone] = st.custom[source].splice(edit.index, 1);
+          if (gone) renameInOpts(st, source, gone.name, null);
+        });
         onClose();
       }}>Drži da obrišeš</${HoldButton}>`}
     </div>

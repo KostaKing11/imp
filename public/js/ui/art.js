@@ -1,4 +1,8 @@
 import { html } from "../lib.js";
+import { ART_G1 } from "./art-g1.js";
+import { ART_TIKTAK } from "./art-tiktak.js";
+import { ART_KOSAMJA } from "./art-kosamja.js";
+import { ART_G3 } from "./art-g3.js";
 
 const INK = "#0c0b16";
 const W = "#f4f2ff";
@@ -82,6 +86,10 @@ const ART = {
     <path d="M76 32q8-14 20-10" stroke=${W} stroke-opacity="0.7" stroke-width="4" fill="none" stroke-linecap="round" />
     <path d="M98 12l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z" fill=${c} />
   `,
+  ...ART_G1,
+  ...ART_TIKTAK,
+  ...ART_KOSAMJA,
+  ...ART_G3,
 };
 
 export function Art({ id, color }) {

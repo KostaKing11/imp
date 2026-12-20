@@ -48,6 +48,8 @@ Svaki pogled ima `phase` i `waiting: state.waiting`. Privatni pogledi imaju `pri
   Opcije mogu biti igrači (`playerOptions(state, [isključeni])`) ili tekst (`{id:"word", label:"REČ"}`).
 - `dial` (privatno, akcija `{type:"dial", value: 0..100}`):
   `{ phase:"dial", private:true, card?, prompt, left, right, clue?, button }`
+- `dilema` (privatno, akcija `{type:"dilema", choice: id, guess?: id}`): dve velike opcije, a uz `guess` igrač bira i jednu od istih opcija kao pogađanje:
+  `{ phase:"dilema", private:true, title?, prompt, sub?, options:[{id,label,color?}], or?: "ili", guess?: {prompt}, button }`
 - `info` (zajedničko, domaćin šalje `{type:"next"}`):
   `{ phase:"info", title, big?, sub?, lines?: [string], list?: [row], timer?: sekunde, starter?: pid, meter?, next: "tekst dugmeta" }`
 - `result` (zajedničko, kraj):

@@ -41,7 +41,7 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: `Runda ${s.round}: niste se poklopili`,
+        title: "Niste se poklopili",
         list: wordRows(s),
         lines: ["Sledeće runde svako piše reč koja stoji između ovih reči.", "Reči koje su već bile ne važe."],
         sub: `Runda ${s.round} od ${s.maxRounds}`,

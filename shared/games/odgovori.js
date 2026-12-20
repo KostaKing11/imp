@@ -1,4 +1,4 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, enabledItems, freshItem, shuffle, must } from "../kit.js";
+import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, enabledItems, freshItems, shuffle, must } from "../kit.js";
 
 const COLOR = "#FFE45C";
 const BONUS = 2;
@@ -27,8 +27,8 @@ export default {
     must(items.length, "Uključi bar jednu kategoriju.");
     const count = Math.min(ctx.opts.rounds ?? 5, new Set(items).size);
     const used = (ctx.memory.used ??= []);
-    s.rounds = Array.from({ length: count }, () => ({
-      prompt: freshItem(rng, items, used, (x) => x),
+    s.rounds = freshItems(rng, items, used, count, (x) => x).map((prompt) => ({
+      prompt,
       order: shuffle(rng, allIds(s)),
       answers: {},
       entries: [],

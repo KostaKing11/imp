@@ -21,7 +21,7 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
         const v = opts[o.key] ?? (o.type === "categories" ? null : o.def);
         if (o.type === "categories") {
           const names = categoryNames(o.source, custom);
-          const on = v ?? names;
+          const on = v ? v.filter((x) => names.includes(x)) : names;
           const flip = (name) => {
             const next = on.includes(name) ? on.filter((x) => x !== name) : [...on, name];
             set(o.key, next.length === names.length ? null : next);
@@ -65,12 +65,20 @@ export function optionChanges(game, opts, base, custom) {
     if (JSON.stringify(v) === JSON.stringify(b)) continue;
     if (o.type === "categories") {
       const names = categoryNames(o.source, custom);
-      out.push(`${o.label}: ${(v ?? names).length} od ${names.length}`);
+      out.push(`${o.label}: ${(v ? v.filter((x) => names.includes(x)) : names).length} od ${names.length}`);
     } else if (o.type === "toggle") out.push(`${o.label}: ${v ? "da" : "ne"}`);
     else if (o.type === "choice") out.push(`${o.label}: ${o.choices.find(([cv]) => cv === v)?.[1] ?? v}`);
     else out.push(`${o.label}: ${v}`);
   }
   return out;
+}
+
+export function emptyCategories(game, opts, custom) {
+  return (game.options ?? []).some((o) => {
+    if (o.type !== "categories" || !opts?.[o.key]) return false;
+    const names = categoryNames(o.source, custom);
+    return !opts[o.key].some((x) => names.includes(x));
+  });
 }
 
 export function Rules({ game }) {
@@ -94,7 +102,7 @@ export function GamePage({ id }) {
   const opts = { ...defaultOptions(game), ...(s.opts[id] ?? {}) };
   const setOpts = (o) => update((st) => (st.opts[id] = o));
   const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length;
-  const problem = count == null ? null : playerProblem(game, count);
+  const problem = (count == null ? null : playerProblem(game, count)) ?? (emptyCategories(game, multi && room && !isHost ? draft : opts, multi && room && !isHost ? room.custom : s.custom) ? "Uključi bar jednu kategoriju." : null);
 
   let dock;
   if (!multi) {

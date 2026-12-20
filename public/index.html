@@ -61,6 +61,11 @@
         var native = !!(bridge && bridge.splashShown);
         var done = false;
         var ready = false;
+        setTimeout(function () {
+          done = true;
+          ready = true;
+          hide();
+        }, 8000);
         var hide = function () {
           if (!done || !ready || s.classList.contains("out")) return;
           s.classList.add("out");
@@ -117,6 +122,6 @@
     </script>
     <div id="app"></div>
     <noscript>Uključi JavaScript da bi KRUG radio.</noscript>
-    <script type="module" src="/js/app.js?v=7"></script>
+    <script type="module" src="/js/app.js?v=8"></script>
   </body>
 </html>
