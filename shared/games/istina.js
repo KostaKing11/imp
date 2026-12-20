@@ -117,7 +117,7 @@ function writeView(s, pid) {
     card: { title: "Dve istine i laž", big: "Tri tvrdnje o tebi", sub: idea ? `Ideja: ${idea}` : null, tone: "neutral" },
     prompt: "Dve istine, jedna laž",
     fields: CHOICES.map((c) => ({ label: `Tvrdnja ${c}`, placeholder: "Nešto o tebi…", max: 70 })),
-    mark: { label: "Dodirni onu koja je laž" },
+    mark: { label: "Označi laž" },
     button: "Pošalji",
     waitText: "Čekamo ostale da smisle tvrdnje…",
   };
@@ -195,8 +195,6 @@ function conclude(s) {
   s.result = {
     title: winners.length === 1 ? `Pobeda: ${nameOf(s, winners[0])}` : "Nerešeno na vrhu",
     tone: "win",
-    bigLabel: "Najviše poena",
-    big: String(top),
     sub: liar ? `Najuverljivija laž: ${nameOf(s, liar.pid)} (${foolText(liar.wrong.length)})` : null,
     list: rows.map((p) => ({
       pid: p.id,

@@ -57,7 +57,6 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: "Igrajte naglas",
         sub: leaderText(s),
         lines: nightLines(s),
         next: "Kraj igre",

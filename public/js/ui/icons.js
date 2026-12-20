@@ -13,6 +13,7 @@ const P = {
   qr: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 14h2v2h-2z M14 18h2v2h-2z M18 18h2v2h-2z",
   share: "M12 3v12 M7 8l5-5 5 5 M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6",
   trophy: "M7 4h10v5a5 5 0 0 1-10 0V4Z M7 6H4v1a4 4 0 0 0 4 4 M17 6h3v1a4 4 0 0 1-4 4 M12 14v4 M8 21h8 M9 18h6",
+  pause: "M8.5 5.5v13 M15.5 5.5v13",
   play: "M8 5.5v13l11-6.5-11-6.5Z",
   crown: "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z",
   edit: "M4 20h4L19 9l-4-4L4 16v4Z M13.5 6.5l4 4",

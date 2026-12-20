@@ -122,8 +122,6 @@ function conclude(s) {
   s.result = {
     title: winners.length === 1 ? `Pobeda: ${nameOf(s, winners[0])}` : "Nerešeno na vrhu",
     tone: "win",
-    bigLabel: "Najmanje eksplozija",
-    big: String(fewest),
     sub: most > fewest ? `Najviše eksplozija: ${joinNames(s, unlucky)} (${blastsText(most)})` : null,
     list: rows.map((p) => ({ pid: p.id, label: p.name, color: p.color, text: blastsText(s.losses[p.id]), highlight: winners.includes(p.id) })),
     winners,

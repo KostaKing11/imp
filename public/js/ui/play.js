@@ -191,7 +191,7 @@ export function Timer({ seconds, startAt }) {
   return html`<button class=${`timer ${left === 0 ? "done" : ""}`} style=${{ "--p": left / seconds }} onClick=${toggle} aria-label="Tajmer">
     <div class="t">
       ${left === 0 ? "Kraj!" : `${mm}:${ss}`}
-      <small>${left === 0 ? "dodirni za ponovo" : running ? "dodirni za stop" : "dodirni za start"}</small>
+      <small><${Icon} name=${running ? "pause" : "play"} size="20" fill=${running ? "none" : "currentColor"} /></small>
     </div>
   </button>`;
 }
@@ -204,11 +204,13 @@ export function Rows({ rows, players, award }) {
       return html`<div class=${`lrow ${r.highlight ? "hi" : ""} ${r.out ? "out" : ""}`} key=${i} style=${{ animationDelay: `${i * 55}ms` }}>
         ${color ? html`<${Avatar} name=${r.label} color=${color} />` : null}
         <div class="grow">
-          <div class="nm">${r.label}</div>
+          <div class="nm-row">
+            <span class="nm">${r.label}</span>
+            ${r.tag && html`<span class="tg" style=${{ "--tgc": r.tagColor ?? "var(--accent)" }}>${r.tag}</span>`}
+          </div>
           ${r.text && html`<div class="tx">${r.text}</div>`}
         </div>
-        ${r.tag && html`<span class="tg" style=${{ "--tgc": r.tagColor ?? "var(--accent)" }}>${r.tag}</span>`}
-        ${r.pid && award?.[r.pid] > 0 && html`<span class="aw" aria-label=${`${award[r.pid]} za tabelu`}><${Icon} name="trophy" size="14" />+${award[r.pid]}</span>`}
+        ${award && Object.keys(award).length > 0 && html`<span class=${`aw ${award[r.pid] > 0 ? "" : "none"}`} aria-label=${award[r.pid] > 0 ? `${award[r.pid]} za tabelu` : null}>${award[r.pid] > 0 && html`<${Icon} name="trophy" size="14" />+${award[r.pid]}`}</span>`}
       </div>`;
     })}
   </div>`;

@@ -50,7 +50,6 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: "Tragovi",
         big: `${nameOf(s, s.starter)} počinje`,
         starter: s.starter,
         timer: s.opts.timer || 0,
@@ -124,7 +123,6 @@ function conclude(s) {
   s.result = {
     title: resultTitle(s, winners),
     tone: winners.length ? "win" : "lose",
-    bigLabel: "Reč je bila",
     big: s.word,
     list: s.players.map((p) => ({
       pid: p.id,

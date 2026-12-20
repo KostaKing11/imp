@@ -158,7 +158,6 @@ function conclude(s) {
     s.result = {
       title: best.length === 1 ? `Pobeda: ${best[0].name}` : "Nerešeno",
       tone: best.length === 1 ? "win" : "neutral",
-      bigLabel: "Rezultat",
       big: `${s.teams[0].name} ${s.teams[0].score} : ${s.teams[1].score} ${s.teams[1].name}`,
       list: rows.map((p) => {
         const team = s.teams.find((t) => t.members.includes(p.id));
@@ -172,8 +171,6 @@ function conclude(s) {
     s.result = {
       title: winners.length === 1 ? `Pobeda: ${nameOf(s, winners[0])}` : "Nerešeno na vrhu",
       tone: "win",
-      bigLabel: "Najviše pogođenih",
-      big: String(top),
       list: rows.map((p) => ({ pid: p.id, label: p.name, color: p.color, text: hitsText(s.points[p.id] || 0), highlight: winners.includes(p.id) })),
       winners,
     };

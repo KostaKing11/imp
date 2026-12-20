@@ -4,7 +4,7 @@ const TEAM_WIN = 2;
 const DRAW = 1;
 
 const WIN_RULES = {
-  imp: "Imposter 2, pomoćnik 1 ako ga ne izglasaju, nevini po 1 kad uhvate impostera, džoker 3.",
+  imp: "Imposter 2, pomoćnik 1 ako ga ne izglasaju, nevini po 1 kad uhvate impostera, džoker 3 samo ako njega izglasaju.",
   uljez: "Uljez 2 ako pobegne, ostali po 1 kad ga uhvate.",
   folirant: "Folirant 2 ako pobegne, ostali po 1 kad ga uhvate.",
   mafija: "Mafija i dama po 2, grad po 1, džoker 3. Narator 0.",

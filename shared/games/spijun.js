@@ -67,7 +67,7 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: s.rounds.length > 1 ? roundLabel(s) : "Pitanja",
+        title: s.rounds.length > 1 ? roundLabel(s) : null,
         big: `${nameOf(s, r.starter)} počinje`,
         starter: r.starter,
         timer: s.opts.timer || 0,
@@ -198,10 +198,9 @@ function closeRound(s, r) {
 }
 
 function outcomeTitle(s, r, caughtSpy, guessedRight) {
-  const many = r.spies.length > 1;
-  if (caughtSpy) return guessedRight ? "Špijun je pogodio lokaciju" : "Uhvatili ste špijuna";
+  if (caughtSpy) return guessedRight ? `Špijun ${nameOf(s, r.caught)} je pogodio lokaciju` : `${nameOf(s, r.caught)} je špijun`;
   if (r.caught) return `${nameOf(s, r.caught)} nije špijun`;
-  return many ? "Špijuni su pobegli" : "Špijun je pobegao";
+  return "Niko nije izglasan";
 }
 
 function spiesLine(s, r) {
@@ -248,7 +247,6 @@ function conclude(s) {
     s.result = {
       title: r.outcome.title,
       tone: r.outcome.spyWins ? "lose" : "win",
-      bigLabel: "Lokacija",
       big: r.place,
       sub: spiesLine(s, r),
       list: roundRows(s, r, false),
@@ -263,8 +261,6 @@ function conclude(s) {
     s.result = {
       title: winners.length === 1 ? `Pobeda: ${nameOf(s, winners[0])}` : "Nerešeno na vrhu",
       tone: "win",
-      bigLabel: "Najviše poena",
-      big: String(best),
       list: rows.map((p) => ({
         pid: p.id,
         label: p.name,

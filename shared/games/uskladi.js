@@ -128,8 +128,8 @@ function conclude(s, word) {
   const ids = allIds(s);
   if (word) ids.forEach((p) => addPoints(s, p, 1));
   s.result = word
-    ? { title: "Uskladili ste se", tone: "win", bigLabel: "Zajednička reč", big: word, sub: s.round === 1 ? "Iz prve!" : `Uspelo je u ${s.round}. rundi.`, list: s.lastRows, winners: ids }
-    : { title: "Niste se uskladili", tone: "lose", bigLabel: "Polazna reč", big: s.seed, list: s.lastRows, winners: [] };
+    ? { title: "Uskladili ste se", tone: "win", big: word, sub: s.round === 1 ? "Iz prve!" : `Uspelo je u ${s.round}. rundi.`, list: s.lastRows, winners: ids }
+    : { title: "Niste se uskladili", tone: "lose", big: s.seed, list: s.lastRows, winners: [] };
   s.over = true;
   startPhase(s, "result");
 }

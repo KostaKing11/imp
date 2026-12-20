@@ -89,7 +89,7 @@ test("spijun: uhvaćen špijun koji pogodi lokaciju dobija 2", () => {
   applyAction(s, spy, { type: "pick", choice: String(r.choices.indexOf(r.place)) }, false);
   assert.equal(s.over, true);
   assert.equal(s.points[spy], 2);
-  assert.equal(s.result.title, "Špijun je pogodio lokaciju");
+  assert.match(s.result.title, /^Špijun .+ je pogodio lokaciju$/);
 });
 
 test("spijun: uhvaćen špijun koji promaši daje svima ostalima po 1", () => {

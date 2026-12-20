@@ -152,7 +152,6 @@ function conclude(s) {
   s.result = {
     title: best.length === 1 ? `Pobeda: ${best[0].name}` : "Nerešeno",
     tone: best.length === 1 ? "win" : "neutral",
-    bigLabel: "Rezultat",
     big: `${s.teams[0].name} ${s.teams[0].score} : ${s.teams[1].score} ${s.teams[1].name}`,
     list: [...s.players]
       .sort((a, b) => (s.points[b.id] || 0) - (s.points[a.id] || 0))

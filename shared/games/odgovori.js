@@ -192,8 +192,6 @@ function conclude(s) {
   s.result = {
     title: winners.length === 1 ? `Pobeda: ${nameOf(s, winners[0])}` : "Nerešeno na vrhu",
     tone: "win",
-    bigLabel: "Najviše poena",
-    big: String(top),
     sub: best ? `Najjači odgovor: „${best.text}“ (${nameOf(s, best.pid)}, ${votesText(best.n)})` : null,
     list: rows.map((p) => ({ pid: p.id, label: p.name, color: p.color, text: pointsText(s.points[p.id] || 0), highlight: winners.includes(p.id) })),
     winners,

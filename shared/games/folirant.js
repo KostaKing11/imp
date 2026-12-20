@@ -44,7 +44,6 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: "Pitanje grupe",
         big: s.question,
         list: answerRows(s),
         timer: s.opts.timer || 0,
@@ -131,10 +130,8 @@ function conclude(s) {
   winners.forEach((p) => addPoints(s, p, caught ? 1 : 2));
   const counts = tally(s.votes).counts;
   s.result = {
-    title: caught ? "Uhvatili ste foliranta" : "Folirant je pobegao",
+    title: !s.ejected ? "Niko nije izglasan" : `${nameOf(s, s.ejected)} ${caught ? "je" : "nije"} folirant`,
     tone: caught ? "win" : "lose",
-    bigLabel: "Folirant",
-    big: nameOf(s, s.faker),
     sub: `Svi: „${s.question}“ · Folirant: „${s.oddQuestion}“`,
     list: s.players.map((p) => ({
       pid: p.id,

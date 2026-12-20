@@ -67,7 +67,6 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: "Krug asocijacija",
         big: `${nameOf(s, s.starter)} počinje`,
         starter: s.starter,
         timer: s.opts.timer || 0,
@@ -170,17 +169,17 @@ function conclude(s) {
   let tone;
   let winners;
   if (ejRole === "jester") {
-    title = "Džoker je izglasan i pobeđuje";
+    title = `${nameOf(s, ej)} je džoker`;
     tone = "odd";
     winners = [ej];
     addPoints(s, ej, 3);
   } else if (ejRole === "imposter" && !guessedRight) {
-    title = "Uhvatili ste impostera";
+    title = `${nameOf(s, ej)} je imposter`;
     tone = "win";
-    winners = s.players.filter((p) => ["civil", "jester"].includes(s.roles[p.id])).map((p) => p.id);
+    winners = s.players.filter((p) => s.roles[p.id] === "civil").map((p) => p.id);
     winners.forEach((p) => addPoints(s, p, 1));
   } else {
-    title = ejRole === "imposter" ? "Imposter je pogodio reč" : ej ? `${nameOf(s, ej)} nije imposter` : "Niko nije izglasan";
+    title = ejRole === "imposter" ? `Imposter ${nameOf(s, ej)} je pogodio reč` : ej ? `${nameOf(s, ej)} nije imposter` : "Niko nije izglasan";
     tone = "lose";
     winners = s.players.filter((p) => s.roles[p.id] === "imposter" || (s.roles[p.id] === "helper" && p.id !== ej)).map((p) => p.id);
     imps.forEach((p) => addPoints(s, p, 2));
@@ -191,7 +190,6 @@ function conclude(s) {
     title,
     tone,
     big: s.word,
-    bigLabel: "Reč je bila",
     sub: ejRole === "imposter" && s.guess ? `Pokušaj: „${s.guess}“` : null,
     list: s.players.map((p) => ({
       pid: p.id,

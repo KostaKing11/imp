@@ -276,7 +276,6 @@ export function WaitScreen({ view, players, me }) {
 export function PassScreen({ player, onGo, verb = "Ja sam" }) {
   return html`
     <div class="middle pass" key=${player.id}>
-      <div class="label">Dodaj telefon</div>
       <button class="pass-card" style=${{ "--c": player.color }} onClick=${onGo}>
         <${Avatar} name=${player.name} color=${player.color} size="xl" />
         <span class="h-xl" style=${{ color: player.color }}>${player.name}</span>

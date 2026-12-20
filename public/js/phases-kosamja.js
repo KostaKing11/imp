@@ -123,7 +123,6 @@ export function ForeheadPhase({ view, act, players }) {
       onStart=${begin}
       head=${html`<div class="tg-head">
         <div class="grow">
-          <div class="label">Ko sam ja?</div>
           <div class="tg-name" style=${{ color: me?.color }}>${view.name}</div>
         </div>
       </div>`}
@@ -141,7 +140,7 @@ export function ForeheadPhase({ view, act, players }) {
     </div>
     <div class="kj-stage">
       ${!live
-        ? html`<div class="kj-count" key=${count}>${count}</div><div class="label">Telefon na čelo</div>`
+        ? html`<div class="kj-count" key=${count}>${count}</div>`
         : ended
           ? html`<div class="kj-name">Vreme!</div>`
           : html`<div class="label kj-label">${view.cat}</div><div class="kj-name" key=${view.card}>${view.char}</div>`}

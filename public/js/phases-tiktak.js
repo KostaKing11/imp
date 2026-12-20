@@ -44,7 +44,7 @@ export function StopwatchPhase({ view, act, error }) {
     <div class="middle tt">
       ${mode === "idle"
         ? html`<${CardFace} card=${view.card} />`
-        : html`<div class="tt-say"><div class="label">${mode === "run" ? "Broji u glavi" : "Zapisano"}</div></div>`}
+        : html`<div class="tt-say"><div class="label">${mode === "run" ? "" : "Zapisano"}</div></div>`}
       <div class="tt-stage">
         <button class=${`tt-btn ${mode}`} onClick=${press} disabled=${mode === "done"} aria-label=${mode === "run" ? "Stop" : "Start"}>
           <span class="tt-orb" aria-hidden="true"><i></i><i></i><i></i></span>

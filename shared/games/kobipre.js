@@ -133,8 +133,6 @@ function conclude(s) {
   s.result = {
     title: winners.length === 1 ? `Pobeda: ${nameOf(s, winners[0])}` : "Nerešeno na vrhu",
     tone: "win",
-    bigLabel: "Najviše poena",
-    big: String(best),
     sub: favoriteText(s, favorites),
     list: rows.map((p) => ({
       pid: p.id,

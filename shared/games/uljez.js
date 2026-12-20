@@ -45,7 +45,6 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: "Trag po trag",
         big: `${nameOf(s, s.starter)} počinje`,
         starter: s.starter,
         timer: s.opts.timer || 0,
@@ -123,11 +122,10 @@ function conclude(s) {
   winners.forEach((p) => addPoints(s, p, caught ? 1 : 2));
   const counts = tally(s.votes).counts;
   s.result = {
-    title: caught ? "Uhvatili ste uljeza" : "Uljez je pobegao",
+    title: votedTitle(s.ejected, caught, "uljez", s),
     tone: caught ? "win" : "lose",
-    bigLabel: "Reč grupe",
     big: s.word,
-    sub: [`Uljez: ${nameOf(s, s.odd)}, sa rečju „${s.oddWord}“.`, missNote(s)].filter(Boolean).join(" "),
+    sub: caught ? `Reč uljeza: „${s.oddWord}“` : `Uljez: ${nameOf(s, s.odd)}, sa rečju „${s.oddWord}“`,
     list: s.players.map((p) => ({
       pid: p.id,
       label: p.name,
@@ -144,10 +142,9 @@ function conclude(s) {
   startPhase(s, "result");
 }
 
-function missNote(s) {
-  if (s.ejected === s.odd) return "";
-  if (!s.ejected) return "Niko nije izglasan.";
-  return `Izglasali ste: ${nameOf(s, s.ejected)}.`;
+function votedTitle(ej, caught, who, s) {
+  if (!ej) return "Niko nije izglasan";
+  return `${nameOf(s, ej)} ${caught ? "je" : "nije"} ${who}`;
 }
 
 function votesText(n = 0) {

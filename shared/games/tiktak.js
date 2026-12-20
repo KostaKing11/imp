@@ -49,7 +49,6 @@ export default {
       return {
         ...base,
         phase: "info",
-        title: "Izmerena vremena",
         big: "Ko je brojao nešto drugo?",
         meter: timeMeter(s, null),
         list: timeRows(s),
@@ -166,12 +165,12 @@ function conclude(s) {
   let tone;
   let winners;
   if (caught) {
-    title = "Uhvatili ste uljeza";
+    title = `${nameOf(s, s.ejected)} je uljez`;
     tone = "win";
     winners = s.players.filter((p) => p.id !== s.odd).map((p) => p.id);
     winners.forEach((p) => addPoints(s, p, 1));
   } else {
-    title = s.ejected ? `${nameOf(s, s.ejected)} nije uljez` : "Uljez je pobegao";
+    title = s.ejected ? `${nameOf(s, s.ejected)} nije uljez` : "Niko nije izglasan";
     tone = "lose";
     winners = [s.odd];
     addPoints(s, s.odd, 2);

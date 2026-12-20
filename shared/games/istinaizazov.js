@@ -168,8 +168,6 @@ function conclude(s) {
   s.result = {
     title: !winners.length ? "Svi su se izvukli" : winners.length === 1 ? `Pobeda: ${nameOf(s, winners[0])}` : "Nerešeno na vrhu",
     tone: winners.length ? "win" : "neutral",
-    bigLabel: "Najviše poena",
-    big: `${best} od ${s.rounds}`,
     lines: [
       ...(brave.length ? [`Najviše izazova: ${brave.join(", ")}`] : []),
       ...(skipped ? [`Preskočeno ukupno: ${skipped}`] : []),

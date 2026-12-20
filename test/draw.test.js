@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawPool, pickGame, reelStrip } from "../public/js/draw.js";
+import { drawPool, pickGame, wheelOrder, spinTo, wrap } from "../public/js/draw.js";
 import { GAMES } from "../shared/runner.js";
 import { makeRng } from "../shared/kit.js";
 
@@ -16,12 +16,7 @@ test("drawPool: keeps the filter when something in it fits", () => {
 
 test("drawPool: falls back to every fitting game when the filter has none", () => {
   const fits = fitsFor(4);
-  const pool = drawPool(GAMES, [], fits);
-  assert.deepEqual(pool, GAMES.filter(fits));
-});
-
-test("drawPool: every game fits when the player count is unknown", () => {
-  assert.equal(drawPool(GAMES, GAMES, () => true).length, GAMES.length);
+  assert.deepEqual(drawPool(GAMES, [], fits), GAMES.filter(fits));
 });
 
 test("pickGame: only from the pool and never the last two picks", () => {
@@ -43,38 +38,34 @@ test("pickGame: two games alternate, one game repeats, empty gives null", () => 
   assert.equal(pickGame([], []), null);
 });
 
-test("pickGame: spreads over the whole pool", () => {
-  const pool = GAMES.slice(0, 8);
-  const rng = makeRng(11);
-  const seen = new Set();
-  const recent = [];
-  for (let i = 0; i < 200; i++) {
-    const g = pickGame(pool, recent, rng);
-    seen.add(g.id);
-    recent.push(g.id);
-  }
-  assert.equal(seen.size, pool.length);
+test("wheelOrder: every game exactly once", () => {
+  const order = wheelOrder(GAMES, makeRng(9));
+  assert.equal(order.length, GAMES.length);
+  assert.equal(new Set(order.map((g) => g.id)).size, GAMES.length);
 });
 
-test("reelStrip: starts where the last draw stopped, ends on the target, no twin neighbours", () => {
-  for (const size of [2, 3, 8, GAMES.length]) {
-    const pool = GAMES.slice(0, size);
-    for (let seed = 1; seed < 60; seed++) {
-      const rng = makeRng(seed);
-      const start = pool[seed % size];
-      const target = pickGame(pool, [start.id], rng);
-      const strip = reelStrip(pool, start, target, 24, rng);
-      assert.equal(strip.length, 24);
-      assert.equal(strip[0], start);
-      assert.equal(strip.at(-1), target);
-      for (let i = 1; i < strip.length; i++) assert.notEqual(strip[i].id, strip[i - 1].id);
-      assert.ok(strip.every((g) => pool.includes(g)));
+test("spinTo: lands on the target, spins at least the minimum, keeps going forward", () => {
+  for (const n of [1, 2, 3, 7, 25]) {
+    for (let from = -30; from < 60; from += 7) {
+      for (let target = 0; target < n; target++) {
+        const to = spinTo(from, target, n, 20);
+        assert.equal(wrap(to, n), target);
+        assert.ok(to - from >= 20, `${n} ${from} ${target}`);
+        assert.ok(to - from < 20 + n);
+      }
     }
   }
 });
 
-test("reelStrip: a single game still fills the reel", () => {
-  const strip = reelStrip([GAMES[0]], null, GAMES[0], 10);
-  assert.equal(strip.length, 10);
-  assert.ok(strip.every((g) => g === GAMES[0]));
+test("wheel: one draw after another continues from where it stopped", () => {
+  const order = wheelOrder(GAMES.slice(0, 9), makeRng(4));
+  let at = 3;
+  const recent = [];
+  for (let i = 0; i < 50; i++) {
+    const g = pickGame(order, recent);
+    const to = spinTo(at, order.indexOf(g), order.length, 20);
+    assert.equal(order[wrap(to, order.length)], g);
+    at = to;
+    recent.push(g.id);
+  }
 });

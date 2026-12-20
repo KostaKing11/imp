@@ -3,11 +3,12 @@ import { Sheet, Button } from "../ui/kit.js";
 import { Icon } from "../ui/icons.js";
 import { Art } from "../ui/art.js";
 import { buzz } from "../haptic.js";
-import { pickGame, reelStrip } from "../draw.js";
+import { pickGame, wheelOrder, spinTo, wrap } from "../draw.js";
 
 const TILE = 104;
 const STEP = 112;
-const REEL_LEN = 26;
+const MIN_STEPS = 20;
+const SIDE = 3;
 const SPIN_MS = 2100;
 const WINDUP_PX = 16;
 const OVERSHOOT_PX = 22;
@@ -37,23 +38,27 @@ function tone(freq, dur, gain, type = "triangle", delay = 0) {
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function newRound(pool, from, n) {
-  const target = pickGame(pool, recent);
-  return { n, target, strip: reelStrip(pool, from, target, REEL_LEN) };
+function newRound(order, from, n) {
+  const game = pickGame(order, recent);
+  const to = spinTo(from, order.indexOf(game), order.length, MIN_STEPS);
+  return { n, from, to, game };
 }
 
 export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
-  const [round, setRound] = useState(() => newRound(pool, null, 0));
+  const [order] = useState(() => wheelOrder(pool));
+  const [round, setRound] = useState(() => newRound(order, Math.floor(Math.random() * order.length), 0));
   const [done, setDone] = useState(false);
   const reel = useRef(null);
   const strip = useRef(null);
-  const last = round.strip.length - 1;
-  const game = round.target;
+  const base = round.from - SIDE;
+  const tiles = Array.from({ length: round.to - round.from + 1 + SIDE * 2 }, (_, k) => base + k);
+  const last = round.to - base;
+  const game = round.game;
 
   const again = () => {
     if (!done) return;
     setDone(false);
-    setRound((r) => newRound(pool, r.target, r.n + 1));
+    setRound((r) => newRound(order, r.to, r.n + 1));
   };
 
   useLayoutEffect(() => {
@@ -67,7 +72,7 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
       setDone(true);
       return;
     }
-    const x0 = at(0);
+    const x0 = at(SIDE);
     const x1 = at(last);
     el.style.transform = `translateX(${x0}px)`;
     const spin = el.animate(
@@ -122,7 +127,10 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
   return html`<${Sheet} title="Šta da igramo?" origin=${origin} onClose=${onClose}>
     <div class="reel" ref=${reel}>
       <div class="reel-strip" ref=${strip}>
-        ${round.strip.map((g, i) => html`<div class=${`reel-tile ${done && i === last ? "lit" : ""}`} key=${`${round.n}-${i}`} style=${{ "--gc": g.color }}><${Art} id=${g.id} color=${g.color} /></div>`)}
+        ${tiles.map((idx, i) => {
+          const g = order[wrap(idx, order.length)];
+          return html`<div class=${`reel-tile ${done && i === last ? "lit" : ""}`} key=${`${round.n}-${i}`} style=${{ "--gc": g.color }}><${Art} id=${g.id} color=${g.color} /></div>`;
+        })}
       </div>
     </div>
     <button class=${`draw-res ${done ? "show" : ""}`} key=${round.n} disabled=${!done} style=${{ "--gc": game.color }} onClick=${() => onOpen(game)}>

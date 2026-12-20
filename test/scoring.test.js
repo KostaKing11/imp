@@ -83,7 +83,7 @@ test("IMP: every innocent 1 when the imposter is caught", () => {
   const s = playImp(null, "imposter", "zzzz");
   const award = matchAward(s);
   for (const [pid, role] of Object.entries(s.roles)) {
-    const want = role === "civil" || role === "jester" ? 1 : undefined;
+    const want = role === "civil" ? 1 : undefined;
     assert.equal(award[pid], want, JSON.stringify(byRole(s, award)));
   }
 });
