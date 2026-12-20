@@ -1,4 +1,4 @@
-import { html, render, useEffect, useRef, useState } from "./lib.js";
+import { html, render, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { gameById } from "/shared/runner.js";
 import { useStore, update } from "./store.js";
 import { useNet, connect, send, joinRoom } from "./net.js";
@@ -76,12 +76,30 @@ function App() {
     sawLobby.current = n.room && !playing ? n.room.code : playing ? sawLobby.current : null;
   }, [n.room?.code, n.room?.playing]);
 
+  const topRef = useRef(top);
+  topRef.current = top;
+  const screenKey = `${depth}-${top.name}-${top.params?.id ?? ""}`;
+  useEffect(() => {
+    const onScroll = (e) => {
+      const t = e.target;
+      if (t.classList?.contains("scroll") && t.closest(".screen")) topRef.current.scrollY = t.scrollTop;
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, []);
+  useLayoutEffect(() => {
+    const y = top.scrollY;
+    if (!y || dir !== "back") return;
+    const box = document.querySelector(".screen .scroll");
+    if (box) box.scrollTop = y;
+  }, [screenKey]);
+
   const Screen = SCREENS[top.name] ?? Home;
   const game = top.params?.id ? gameById(top.params.id) : top.name === "lobby" && n.room?.gameId ? gameById(n.room.gameId) : null;
 
   return html`
     <div class="backdrop" style=${game ? { "--accent": game.color } : {}}></div>
-    <div key=${`${depth}-${top.name}-${top.params?.id ?? ""}`} class=${dir === "back" ? "screen-host back" : "screen-host"} style=${{ display: "contents" }}>
+    <div key=${screenKey} class=${dir === "back" ? "screen-host back" : "screen-host"} style=${{ display: "contents" }}>
       <${Screen} ...${top.params} />
     </div>
     ${joinCode &&

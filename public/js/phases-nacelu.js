@@ -1,6 +1,7 @@
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
+import { wantLandscape, leaveLandscape, useLandscape, useTilt, isLandscape, RotateGate, askMotion } from "./orient.js";
 
 export function tone(ref, freq, dur, type = "sine") {
   try {
@@ -27,20 +28,6 @@ export function useWakeLock() {
       .then((l) => (lock.current = l))
       .catch(() => {});
   };
-}
-
-function goLandscape() {
-  const el = document.documentElement;
-  const lock = () => screen.orientation?.lock?.("landscape").catch(() => {});
-  if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: "hide" }).then(lock, () => {});
-  else lock();
-}
-
-function leaveLandscape() {
-  try {
-    screen.orientation?.unlock?.();
-  } catch {}
-  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
 
 function fitText(el, max) {
@@ -115,21 +102,15 @@ export function HeadPhase({ view, act, players }) {
     }, 750);
   };
 
+  useTilt(stage === "play", () => mark(true), () => mark(false));
+  useEffect(() => () => leaveLandscape(), []);
+  const land = useLandscape();
   useEffect(() => {
-    const onTilt = (e) => {
-      if (e.beta == null || e.gamma == null) return;
-      const s = st.current;
-      const up = Math.cos((e.beta * Math.PI) / 180) * Math.cos((e.gamma * Math.PI) / 180);
-      if (Math.abs(up) < 0.35) s.armed = true;
-      else if (s.armed && up < -0.6) mark(true);
-      else if (s.armed && up > 0.6) mark(false);
-    };
-    window.addEventListener("deviceorientation", onTilt);
-    return () => {
-      window.removeEventListener("deviceorientation", onTilt);
-      leaveLandscape();
-    };
-  }, []);
+    if (stage === "rotate" && land) {
+      st.current.stage = "count";
+      setStage("count");
+    }
+  }, [stage, land]);
 
   useEffect(() => {
     if (stage !== "count") return;
@@ -165,17 +146,21 @@ export function HeadPhase({ view, act, players }) {
   }, [stage]);
 
   const start = () => {
-    goLandscape();
+    wantLandscape();
     wake();
+    askMotion();
     tone(audio, 440, 0.01);
-    const go = () => {
-      st.current.stage = "count";
-      setStage("count");
-    };
-    const ask = window.DeviceOrientationEvent?.requestPermission;
-    if (typeof ask === "function") ask.call(DeviceOrientationEvent).then(go, go);
-    else go();
+    const next = isLandscape() ? "count" : "rotate";
+    st.current.stage = next;
+    setStage(next);
   };
+
+  const skipRotate = () => {
+    st.current.stage = "count";
+    setStage("count");
+  };
+
+  if (stage === "rotate") return html`<${RotateGate} name="Na čelu" onSkip=${skipRotate} />`;
 
   if (stage === "ready") {
     return html`

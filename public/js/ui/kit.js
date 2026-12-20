@@ -1,4 +1,4 @@
-import { html, useEffect, useRef, useState } from "../lib.js";
+import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib.js";
 import { Icon } from "./icons.js";
 import { PALETTE } from "/shared/palette.js";
 import { useLayer } from "../nav.js";
@@ -61,17 +61,124 @@ export function Segmented({ value, options, onChange }) {
   </div>`;
 }
 
+function ghostClose(wrap, from) {
+  if (!wrap || !wrap.isConnected) return;
+  const r = wrap.getBoundingClientRect();
+  const g = wrap.cloneNode(true);
+  g.classList.add("sheet-ghost");
+  Object.assign(g.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, right: "auto", bottom: "auto" });
+  g.setAttribute("aria-hidden", "true");
+  const sh = g.querySelector(".sheet");
+  const src = wrap.querySelector(".sheet");
+  if (sh && src) {
+    sh.scrollTop = src.scrollTop;
+    sh.style.setProperty("--from", `${from}px`);
+  }
+  document.body.appendChild(g);
+  setTimeout(() => g.remove(), 320);
+}
+
 export function Sheet({ title, onClose, children, origin }) {
+  const wrap = useRef(null);
+  const box = useRef(null);
+  const drag = useRef({ y: 0, dy: 0, t: 0, on: false, last: 0, v: 0 });
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useLayer(onClose);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, [onClose]);
+  useLayoutEffect(() => {
+    const w = wrap.current;
+    return () => ghostClose(w, drag.current.dy);
+  }, []);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const d = drag.current;
+    el.addEventListener("animationend", () => (el.style.animation = "none"), { once: true });
+    const set = (y) => {
+      el.style.transform = y ? `translateY(${y}px)` : "";
+      const sc = wrap.current?.querySelector(".scrim");
+      if (sc) sc.style.opacity = y ? String(Math.max(0.15, 1 - y / (el.offsetHeight || 400))) : "";
+    };
+    const start = (y, fromGrab) => {
+      d.y = y;
+      d.dy = 0;
+      d.t = Date.now();
+      d.last = y;
+      d.v = 0;
+      d.on = false;
+      d.ready = fromGrab || el.scrollTop <= 0;
+    };
+    const move = (y, e) => {
+      if (!d.ready) return;
+      const dy = y - d.y;
+      if (!d.on) {
+        if (dy > 6 && el.scrollTop <= 0) {
+          d.on = true;
+          el.classList.add("dragging");
+        } else if (dy < -4) {
+          d.ready = false;
+          return;
+        } else return;
+      }
+      if (e.cancelable) e.preventDefault();
+      const now = Date.now();
+      d.v = (y - d.last) / Math.max(1, now - d.t);
+      d.t = now;
+      d.last = y;
+      d.dy = Math.max(0, dy);
+      set(d.dy);
+    };
+    const end = () => {
+      if (!d.on) {
+        d.ready = false;
+        return;
+      }
+      d.on = false;
+      d.ready = false;
+      el.classList.remove("dragging");
+      if (d.dy > Math.min(140, el.offsetHeight * 0.3) || (d.v > 0.6 && d.dy > 20)) {
+        onCloseRef.current();
+      } else {
+        d.dy = 0;
+        set(0);
+      }
+    };
+    const ts = (e) => start(e.touches[0].clientY, !!e.target.closest?.(".grab, .h-l"));
+    const tm = (e) => move(e.touches[0].clientY, e);
+    const pd = (e) => {
+      if (e.pointerType !== "mouse" || !e.target.closest?.(".grab, .h-l")) return;
+      start(e.clientY, true);
+      const pm = (ev) => move(ev.clientY, ev);
+      const pu = () => {
+        removeEventListener("pointermove", pm);
+        removeEventListener("pointerup", pu);
+        end();
+      };
+      addEventListener("pointermove", pm);
+      addEventListener("pointerup", pu);
+    };
+    el.addEventListener("touchstart", ts, { passive: true });
+    el.addEventListener("touchmove", tm, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    el.addEventListener("pointerdown", pd);
+    return () => {
+      el.removeEventListener("touchstart", ts);
+      el.removeEventListener("touchmove", tm);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+      el.removeEventListener("pointerdown", pd);
+    };
+  }, []);
   const style = origin ? { "--ox": `${origin.x}px`, "--oy": `${origin.y}px` } : {};
-  return html`<div class="sheet-wrap">
+  return html`<div class="sheet-wrap" ref=${wrap}>
     <div class="scrim" onClick=${onClose}></div>
-    <div class="sheet" style=${style} role="dialog" aria-label=${title}>
+    <div class="sheet" ref=${box} style=${style} role="dialog" aria-label=${title}>
       <div class="grab"></div>
       ${title && html`<h2 class="h-l">${title}</h2>`}
       ${children}

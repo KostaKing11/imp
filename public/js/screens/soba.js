@@ -1,6 +1,6 @@
 import { html, useEffect, useState } from "../lib.js";
 import { gameById, playerProblem } from "/shared/runner.js";
-import { useStore, update } from "../store.js";
+import { useStore, update, countPlay } from "../store.js";
 import { useNet, send, act, leaveRoom } from "../net.js";
 import { back, go, home, setBackGuard } from "../nav.js";
 import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, playersWord, toast } from "../ui/kit.js";
@@ -119,7 +119,10 @@ function LobbyView({ net }) {
       ${host
         ? html`
             ${(problem || !game) && html`<div class="hint">${problem ?? "Izaberi igru."}</div>`}
-            <${Button} icon="play" disabled=${!game || !!problem} onClick=${() => send({ t: "start" })}>Počni</${Button}>`
+            <${Button} icon="play" disabled=${!game || !!problem} onClick=${() => {
+              countPlay(room.gameId);
+              send({ t: "start" });
+            }}>Počni</${Button}>`
         : html`<div class="hint">Čeka se da domaćin počne.</div>`}
     </div></div>
 

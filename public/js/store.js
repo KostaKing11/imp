@@ -19,7 +19,18 @@ const DEFAULT = () => ({
   scores: {},
   lastRoom: null,
   sound: true,
+  plays: {},
+  homeCat: "all",
+  homeSort: "rec",
+  fitOnly: false,
 });
+
+export function countPlay(id) {
+  update((st) => {
+    st.plays = st.plays ?? {};
+    st.plays[id] = (st.plays[id] ?? 0) + 1;
+  });
+}
 
 function load() {
   try {

@@ -7,6 +7,20 @@ import { Icon } from "../ui/icons.js";
 import { GAMES } from "/shared/runner.js";
 import { CONTENT } from "/shared/content/index.js";
 import { parseNumber, formatNumber } from "/shared/games/procena.js";
+import { Art } from "../ui/art.js";
+import { VERSION } from "../version.js";
+
+const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"] };
+
+function appVersion() {
+  const a = window.KrugAndroid;
+  if (!a) return null;
+  try {
+    return a.versionName?.() || `build ${a.versionCode?.() ?? "?"}`;
+  } catch {
+    return null;
+  }
+}
 
 const THEMES = [
   ["noc", "Noć", "#0c0b16", "#2a1f5c"],
@@ -73,23 +87,31 @@ export function Settings() {
         </div>
       </div>
       <div class="section">
-        <span class="label">Moje kategorije</span>
-        <div class="panel">
-          ${SOURCES.map(
-            ([key, label, game]) => html`<button class="item" key=${key} onClick=${() => go("custom", { source: key })}>
-              <div class="grow"><div style=${{ fontWeight: 650 }}>${label}</div><div class="note">${game}</div></div>
-              <span class="pill-tag">${s.custom[key]?.length ?? 0}</span>
-            </button>`,
-          )}
+        <span class="label">Svoje reči i pitanja</span>
+        <div class="src-grid">
+          ${SOURCES.map(([key, label]) => {
+            const ids = SOURCE_GAMES[key] ?? [];
+            const g = GAMES.find((x) => x.id === ids[0]);
+            const n = s.custom[key]?.length ?? 0;
+            const names = ids.map((id) => GAMES.find((x) => x.id === id)?.name).filter(Boolean);
+            return html`<button class="src-tile" key=${key} onClick=${() => go("custom", { source: key })}>
+              <span class="src-art">${g && html`<${Art} id=${g.id} color=${g.color} />`}</span>
+              <span class="src-name">${label}</span>
+              <span class="src-game">${names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0]}</span>
+              ${n > 0 && html`<span class="src-n">${n}</span>`}
+            </button>`;
+          })}
         </div>
       </div>
       <div class="section">
         <span class="label">O aplikaciji</span>
         <div class="panel">
-          <div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>KRUG 1.0</div></div></div>
+          <div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>Verzija</div></div><span class="dim">KRUG ${VERSION}</span></div>
+          ${appVersion() &&
+          html`<div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>Android aplikacija</div></div><span class="dim">${appVersion()}</span></div>`}
           ${!window.KrugAndroid &&
           html`<a class="item" href="/KRUG.apk" download style=${{ color: "inherit", textDecoration: "none" }}>
-            <div class="grow"><div style=${{ fontWeight: 650 }}>Android aplikacija</div></div>
+            <div class="grow"><div style=${{ fontWeight: 650 }}>Preuzmi Android aplikaciju</div></div>
             <${Icon} name="share" size="18" />
           </a>`}
         </div>

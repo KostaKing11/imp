@@ -25,6 +25,48 @@ export function GameCard({ game, count, picked, onClick, index = 0 }) {
   </button>`;
 }
 
+export const CATS = [
+  ["uljez", "Ko je uljez", "Neko blefira, nađite ga"],
+  ["pitanja", "Pitanja", "Odgovori, priznaj, izaberi"],
+  ["pogadjanje", "Pogađanje", "Čitajte misli i procenjujte"],
+  ["akcija", "Akcija", "Brzo, glasno, jedan telefon"],
+];
+const CAT_OF = {
+  imp: "uljez",
+  uljez: "uljez",
+  folirant: "uljez",
+  mafija: "uljez",
+  blef: "uljez",
+  tiktak: "uljez",
+  kobipre: "pitanja",
+  odgovori: "pitanja",
+  istina: "pitanja",
+  nikadnisam: "pitanja",
+  ovoilionu: "pitanja",
+  skala: "pogadjanje",
+  uskladi: "pogadjanje",
+  procena: "pogadjanje",
+  kosamja: "pogadjanje",
+  bomba: "akcija",
+  nacelu: "akcija",
+  pantomima: "akcija",
+};
+export const catOf = (id) => CAT_OF[id] ?? "pitanja";
+const SORTS = [
+  ["rec", "Preporučeno", "Po grupama, za vaš broj igrača"],
+  ["plays", "Najigranije", "Što više igrate, to je više"],
+  ["new", "Najnovije", "Poslednje dodate igre prve"],
+  ["az", "Po imenu", "Od A do Ž"],
+];
+function sortGames(list, sort, plays) {
+  const order = new Map(GAMES.map((g, i) => [g.id, i]));
+  const a = [...list];
+  if (sort === "plays") a.sort((x, y) => (plays[y.id] ?? 0) - (plays[x.id] ?? 0) || order.get(x.id) - order.get(y.id));
+  else if (sort === "new") a.sort((x, y) => order.get(y.id) - order.get(x.id));
+  else if (sort === "az") a.sort((x, y) => x.name.localeCompare(y.name, "sr"));
+  return a;
+}
+
 export function Home() {
   const s = useStore();
   const n = useNet();
@@ -34,8 +76,14 @@ export function Home() {
   const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length || null;
   const available = multi ? GAMES.filter((g) => !g.onePhoneOnly) : GAMES;
   const fits = (g) => count == null || (count >= g.players.min && count <= g.players.max);
-  const games = [...available.filter(fits), ...available.filter((g) => !fits(g))];
-  const firstOff = count == null ? -1 : games.findIndex((g) => !fits(g));
+  const cat = CATS.some(([k]) => k === s.homeCat) ? s.homeCat : "all";
+  const sort = SORTS.some(([k]) => k === s.homeSort) ? s.homeSort : "rec";
+  const fitOnly = !!s.fitOnly && count != null;
+  const pool = available.filter((g) => (cat === "all" || catOf(g.id) === cat) && (!fitOnly || fits(g)));
+  const sorted = sortGames(pool, sort, s.plays ?? {});
+  const grouped = cat === "all" && sort === "rec";
+  const games = grouped ? sorted : [...sorted.filter(fits), ...sorted.filter((g) => !fits(g))];
+  const firstOff = grouped || count == null ? -1 : games.findIndex((g) => !fits(g));
   const hasScores = Object.keys(s.scores).length > 0 || (multi && Object.keys(room?.scores ?? {}).length > 0);
 
   const setMode = (m) => {
@@ -67,9 +115,26 @@ export function Home() {
             <${Icon} name="edit" size="20" />
           </button>`}
       <div class="gap-l"></div>
-      <div class="label" style=${{ display: "block", margin: "0 var(--s1) var(--s3)" }}>${multi && room ? (room.hostId === n.you ? "Izaberi igru za sobu" : "Predloži igru domaćinu") : "Igre"}</div>
+      <div class="list-head">
+        <div class="label">${multi && room ? (room.hostId === n.you ? "Izaberi igru za sobu" : "Predloži igru domaćinu") : `Igre · ${games.length}`}</div>
+        <button class="sort-btn" onClick=${(e) => setSheet({ kind: "sort", origin: originOf(e) })}><${Icon} name="sort" size="16" />${SORTS.find(([k]) => k === sort)[1]}</button>
+      </div>
+      <div class="chip-row">
+        ${count != null &&
+        html`<button class=${`fchip ${fitOnly ? "on" : ""}`} onClick=${() => update((st) => (st.fitOnly = !st.fitOnly))}><${Icon} name="users" size="15" />Za ${count}</button>`}
+        ${[["all", "Sve"], ...CATS].map(([k, label]) => html`<button key=${k} class=${`fchip ${cat === k ? "on" : ""}`} onClick=${() => update((st) => (st.homeCat = k))}>${label}</button>`)}
+      </div>
       <div class="game-list">
-        ${games.map((g, i) => html`
+        ${games.length === 0 && html`<div class="empty">Nijedna igra ovde ne odgovara za ${count} ${count === 1 ? "igrača" : "igrača"}.</div>`}
+        ${grouped
+          ? CATS.map(([k, label, note]) => {
+              const all = games.filter((g) => catOf(g.id) === k);
+              const list = [...all.filter(fits), ...all.filter((g) => !fits(g))];
+              if (!list.length) return null;
+              return html`<div class="cat-head" key=${`h-${k}`}><span>${label}</span><small>${note}</small></div>
+                ${list.map((g, i) => html`<${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${multi && room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}`;
+            })
+          : games.map((g, i) => html`
           ${i === firstOff && firstOff > 0 && html`<div class="label list-split">Treba drugi broj igrača</div>`}
           <${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${multi && room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}
       </div>
@@ -90,6 +155,18 @@ export function Home() {
       }}
     />`}
     ${sheet?.kind === "join" && html`<${JoinSheet} onClose=${() => setSheet(null)} />`}
+    ${sheet?.kind === "sort" &&
+    html`<${Sheet} title="Poređaj igre" onClose=${() => setSheet(null)} origin=${sheet.origin}>
+      <div class="panel">
+        ${SORTS.map(([k, label, note]) => html`<button class="item" key=${k} onClick=${() => {
+          update((st) => (st.homeSort = k));
+          setSheet(null);
+        }}>
+          <div class="grow"><div style=${{ fontWeight: 650 }}>${label}</div><div class="note">${note}</div></div>
+          ${sort === k && html`<${Icon} name="check" size="20" />`}
+        </button>`)}
+      </div>
+    </${Sheet}>`}
   </div>`;
 }
 

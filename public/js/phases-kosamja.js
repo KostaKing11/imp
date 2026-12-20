@@ -1,5 +1,6 @@
 import { html, useEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button } from "./ui/kit.js";
+import { wantLandscape, leaveLandscape, useLandscape, useTilt, isLandscape, RotateGate } from "./orient.js";
 
 function useConfirm() {
   const [armed, setArmed] = useState(null);
@@ -47,6 +48,13 @@ export function KosamjaPhase({ view, act, host, players, error }) {
 }
 
 export function ForeheadPhase({ view, act }) {
+  const land = useLandscape();
+  const [skipRot, setSkipRot] = useState(isLandscape);
+  const ready = land || skipRot;
+  useEffect(() => {
+    wantLandscape();
+    return () => leaveLandscape();
+  }, []);
   const [count, setCount] = useState(3);
   const [left, setLeft] = useState(view.seconds);
   const [flash, setFlash] = useState(null);
@@ -54,11 +62,11 @@ export function ForeheadPhase({ view, act }) {
   const last = useRef(0);
 
   useEffect(() => {
-    if (count <= 0) return;
+    if (!ready || count <= 0) return;
     navigator.vibrate?.(20);
     const id = setTimeout(() => setCount((c) => c - 1), 900);
     return () => clearTimeout(id);
-  }, [count]);
+  }, [count, ready]);
 
   const live = count <= 0;
   useEffect(() => {
@@ -91,6 +99,8 @@ export function ForeheadPhase({ view, act }) {
   };
 
   const ended = live && left === 0;
+  useTilt(live && !ended, () => tap("hit"), () => tap("skip"));
+  if (!ready) return html`<${RotateGate} name="Ko sam ja?" onSkip=${() => setSkipRot(true)} />`;
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
   return html`<div class=${`middle kj-head ${flash ?? ""} ${ended ? "ended" : ""}`}>

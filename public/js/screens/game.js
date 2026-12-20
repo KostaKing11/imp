@@ -1,7 +1,7 @@
 import { html, useState } from "../lib.js";
 import { gameById, defaultOptions, playerProblem } from "/shared/runner.js";
 import { CONTENT } from "/shared/content/index.js";
-import { useStore, update } from "../store.js";
+import { useStore, update, countPlay } from "../store.js";
 import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
 import { Topbar, Button, Toggle, Stepper, toast } from "../ui/kit.js";
@@ -106,7 +106,10 @@ export function GamePage({ id }) {
 
   let dock;
   if (!multi) {
-    dock = html`<${Button} icon="play" disabled=${!!problem} onClick=${() => go("play", { id })}>Igraj</${Button}>`;
+    dock = html`<${Button} icon="play" disabled=${!!problem} onClick=${() => {
+      countPlay(id);
+      go("play", { id });
+    }}>Igraj</${Button}>`;
   } else if (!room) {
     dock = html`<${Button} onClick=${() => {
       if (!s.profile.name) return setErr("Prvo upiši ime na početnom ekranu.");
