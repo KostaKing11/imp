@@ -10,6 +10,7 @@ import { StopwatchPhase } from "./phases-tiktak.js";
 import { KosamjaPhase, ForeheadPhase } from "./phases-kosamja.js";
 import { HeadPhase, TeamsPhase } from "./phases-nacelu.js";
 import { MimePhase } from "./phases-pantomima.js";
+import { TabuPhase } from "./phases-tabu.js";
 
 function Dock({ children, hint, err }) {
   return html`<div class="dock"><div class="wrap">
@@ -311,6 +312,8 @@ export function PhaseView(props) {
       return html`<${HeadPhase} ...${props} />`;
     case "mime":
       return html`<${MimePhase} ...${props} />`;
+    case "tabu":
+      return html`<${TabuPhase} ...${props} />`;
     case "timovi":
       return html`<${TeamsPhase} ...${props} />`;
     default:

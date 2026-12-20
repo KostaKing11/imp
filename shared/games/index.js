@@ -16,7 +16,14 @@ import tiktak from "./tiktak.js";
 import kosamja from "./kosamja.js";
 import nacelu from "./nacelu.js";
 import pantomima from "./pantomima.js";
+import tabu from "./tabu.js";
+import istinaizazov from "./istinaizazov.js";
+import spijun from "./spijun.js";
+import paranoja from "./paranoja.js";
+import kojenapisao from "./kojenapisao.js";
+import jednarec from "./jednarec.js";
+import geografija from "./geografija.js";
 
-export const GAMES = [imp, uljez, folirant, kobipre, odgovori, istina, skala, uskladi, mafija, blef, bomba, procena, ovoilionu, nikadnisam, tiktak, kosamja, nacelu, pantomima].filter((g) => !g.draft);
+export const GAMES = [imp, uljez, folirant, kobipre, odgovori, istina, skala, uskladi, mafija, blef, bomba, procena, ovoilionu, nikadnisam, tiktak, kosamja, nacelu, pantomima, tabu, istinaizazov, spijun, paranoja, kojenapisao, jednarec, geografija].filter((g) => !g.draft);
 
 export const gameById = (id) => GAMES.find((g) => g.id === id);

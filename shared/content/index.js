@@ -12,8 +12,15 @@ import nikadnisam from "./nikadnisam.js";
 import kosamja from "./kosamja.js";
 import nacelu from "./nacelu.js";
 import pantomima from "./pantomima.js";
+import tabu from "./tabu.js";
+import istinaizazov from "./istinaizazov.js";
+import spijun from "./spijun.js";
+import paranoja from "./paranoja.js";
+import kojenapisao from "./kojenapisao.js";
+import jednarec from "./jednarec.js";
+import geografija from "./geografija.js";
 
-export const CONTENT = { words, pairs, questions, spectrums, kobipre, odgovori, bomba, istina, procena, ovoilionu, nikadnisam, kosamja, nacelu, pantomima };
+export const CONTENT = { words, pairs, questions, spectrums, kobipre, odgovori, bomba, istina, procena, ovoilionu, nikadnisam, kosamja, nacelu, pantomima, tabu, istinaizazov, spijun, paranoja, kojenapisao, jednarec, geografija };
 
 export const SOURCES = {
   words: { label: "Reči", itemLabel: "reč", fields: ["word", "hints"] },
