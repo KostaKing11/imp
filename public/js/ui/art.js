@@ -8,6 +8,7 @@ const P = "#9B5DE5";
 const C = "#4CC9F0";
 const G = "#3DDC97";
 const O = "#FF9F1C";
+const R2 = "#FF4D5E";
 const GAP = 9;
 
 const s = (t, a, o = {}) => ({ t, a, ...o });
@@ -43,6 +44,19 @@ function figure(cx, base, k, col) {
   return [circ(cx, base - 34 * k, 11 * k, col), path(`M${cx - 19 * k} ${base}a${19 * k} ${19 * k} 0 0 1 ${38 * k} 0Z`, col)];
 }
 
+function polar(cx, cy, a, d) {
+  const rad = (a * Math.PI) / 180;
+  return `${(cx + d * Math.cos(rad)).toFixed(2)} ${(cy + d * Math.sin(rad)).toFixed(2)}`;
+}
+
+function horns(cx, cy, r, len, col) {
+  const one = (m) => {
+    const a = (v) => -90 + m * v;
+    return `M${polar(cx, cy, a(58), r * 0.78)}Q${polar(cx, cy, a(78), r + len * 0.5)} ${polar(cx, cy, a(50), r + len)}Q${polar(cx, cy, a(46), r + len * 0.45)} ${polar(cx, cy, a(30), r * 0.78)}Z`;
+  };
+  return s("path", { d: one(-1) + one(1), fill: col, stroke: col, "stroke-width": 1.5, "stroke-linejoin": "round" }, { sw: 1.5 });
+}
+
 function arrow(tx, ty, deg, len, col, half) {
   const a = (deg * Math.PI) / 180;
   const ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
@@ -56,11 +70,14 @@ const Q = (x, y, k = 1) => `M${x - 5 * k} ${y - 6 * k}a${5.5 * k} ${5.5 * k} 0 1
 
 const ART = {
   imp: () => [
-    [...figure(31, 80, 0.95, P), ...figure(89, 80, 0.95, C)],
     [
-      ...figure(60, 96, 1.45, R),
-      rect(37, 38, 46, 17, 8.5, K, null, nc),
-      circ(49.5, 46.5, 3.6, W, nc), circ(70.5, 46.5, 3.6, W, nc),
+      ...figure(71, 103, 1.75, R2),
+      horns(71, 43.5, 19.25, 13, R2),
+      line("M63 41l7 3M83 41l-7 3", W, 4, nc),
+    ],
+    [
+      ...figure(41, 103, 1.3, C),
+      circ(36.5, 58.8, 2.6, K, nc), circ(45.5, 58.8, 2.6, K, nc),
     ],
   ],
 
