@@ -17,7 +17,7 @@ export function GameCard({ game, count, picked, onClick, index = 0 }) {
     onClick=${onClick}
   >
     <div class="txt">
-      <div class="meta"><${Icon} name="users" size="14" /> ${range} igrača ${game.onePhoneOnly ? html`<span class="pill-tag">1 telefon</span>` : null}</div>
+      <div class="meta"><${Icon} name="users" size="14" /> ${range} igrača</div>
       <div class="name">${game.name}</div>
       <div class="tag">${fits || count == null ? game.tagline : count < game.players.min ? `Treba bar ${game.players.min} igrača.` : `Najviše ${game.players.max} igrača.`}</div>
     </div>

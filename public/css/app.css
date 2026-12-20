@@ -523,6 +523,7 @@ button {
   z-index: 1;
 }
 .game-card .meta {
+  white-space: nowrap;
   font-size: var(--fs-s);
   font-weight: 650;
   color: color-mix(in srgb, var(--gc) 70%, white);
