@@ -1316,8 +1316,7 @@ textarea.field {
   animation: fade-up 0.45s var(--ease-out) both;
 }
 .lrow.hi {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
 }
 .lrow .grow {
   flex: 1;
@@ -2070,8 +2069,7 @@ textarea.field {
 }
 .dg-chip.on {
   color: var(--text);
-  border-color: var(--dc);
-  background: color-mix(in srgb, var(--dc) 18%, var(--surface));
+  background: color-mix(in srgb, var(--dc) 28%, var(--surface));
 }
 
 .tt {
