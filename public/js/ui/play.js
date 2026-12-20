@@ -127,7 +127,7 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
       </defs>
       <path d=${arcD(0, 100)} fill="none" stroke="url(#arcg)" stroke-width="20" stroke-linecap="round" />
       ${target != null &&
-      ZONES.map(([w, , o]) => html`<path d=${arcD(target - w, target + w)} fill="none" stroke="#fff" stroke-opacity=${o} stroke-width="22" />`)}
+      ZONES.map(([w, , o]) => html`<path d=${arcD(target - w, target + w)} fill="none" stroke="#fff" stroke-opacity=${o} stroke-width="20" />`)}
       ${target != null &&
       ZONES.flatMap(([w, label]) => {
         const at = w === 4 ? [target] : [target - (w === 10 ? 7 : 14), target + (w === 10 ? 7 : 14)];

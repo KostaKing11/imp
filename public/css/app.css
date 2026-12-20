@@ -1508,15 +1508,18 @@ textarea.field {
 }
 .arc .ends {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s4);
-  margin-top: var(--s2);
+  grid-template-columns: 31.9% 1fr 31.9%;
+  margin: var(--s2) -4% 0;
   font-weight: 700;
   font-size: 14px;
   line-height: 1.25;
+  text-align: center;
+}
+.arc .ends span {
+  overflow-wrap: anywhere;
 }
 .arc .ends span:last-child {
-  text-align: right;
+  grid-column: 3;
 }
 .waitbox {
   text-align: center;

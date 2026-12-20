@@ -47,7 +47,7 @@ export default {
         ...base,
         phase: "dial",
         private: true,
-        prompt: `Trag daje ${nameOf(s, r.giver)}. Pomeri strelicu tamo gde misliš da trag stoji.`,
+        prompt: `Trag: ${nameOf(s, r.giver)}`,
         left: r.left,
         right: r.right,
         clue: clueText(r),
@@ -119,12 +119,11 @@ function clueView(s, r) {
     phase: "write",
     private: true,
     card: {
-      title: "Ti si kazivač",
       tone: "neutral",
       meter: { left: r.left, right: r.right, target: r.target, arc: true },
     },
     prompt: "Šta je na toj tački?",
-    fields: [{ placeholder: "Jedna reč ili kratak pojam…", max: 40 }],
+    fields: [{ placeholder: "Trag", max: 40 }],
     button: "Pošalji trag",
     waitText: `${nameOf(s, r.giver)} smišlja trag…`,
   };
