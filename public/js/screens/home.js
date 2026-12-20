@@ -197,7 +197,7 @@ function MultiStart({ profile, status, openSheet, pending }) {
 function RoomBar({ room, you }) {
   const online = room.players.filter((p) => p.online);
   const host = room.hostId === you;
-  return html`<button class="players-bar fade-up" onClick=${() => go("lobby")} style=${{ borderColor: "color-mix(in srgb, var(--accent) 40%, transparent)" }}>
+  return html`<button class="players-bar fade-up" onClick=${() => go("lobby")} style=${{ background: "color-mix(in srgb, var(--accent) 14%, var(--surface))" }}>
     <${Faces} players=${online} />
     <div class="grow">
       <div class="count">Soba ${room.code}</div>
