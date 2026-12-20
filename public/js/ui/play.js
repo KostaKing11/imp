@@ -1,3 +1,4 @@
+import { buzz } from "../haptic.js";
 import { html, useEffect, useRef, useState } from "../lib.js";
 import { Icon } from "./icons.js";
 import { Avatar } from "./kit.js";
@@ -33,7 +34,7 @@ export function FlipCard({ card, onSeen }) {
   const show = (e) => {
     e.preventDefault();
     setOpen(true);
-    navigator.vibrate?.(12);
+    buzz(12);
     if (!seen.current) {
       seen.current = true;
       setTimeout(() => onSeen?.(), 350);
@@ -61,7 +62,8 @@ export function FlipCard({ card, onSeen }) {
   </div>`;
 }
 
-export function Meter({ left, right, target, marks = [], band = true }) {
+export function Meter({ left, right, target, marks = [], band = true, arc = false }) {
+  if (arc) return html`<${Arc} left=${left} right=${right} target=${target} marks=${marks} />`;
   return html`<div class="meter">
     <div class="bar">
       ${target != null && band && html`<div class="band" style=${{ left: `${Math.max(0, target - 10)}%`, right: `${Math.max(0, 90 - target)}%` }}></div>`}
@@ -76,39 +78,81 @@ export function Meter({ left, right, target, marks = [], band = true }) {
   </div>`;
 }
 
-export function Dial({ left, right, value, onChange }) {
+const AR = 84;
+const clamp = (v) => Math.max(0, Math.min(100, v));
+function polar(v, r) {
+  const a = Math.PI * (1 - v / 100);
+  return [100 + Math.cos(a) * r, 100 - Math.sin(a) * r];
+}
+function arcD(v0, v1, r = AR) {
+  const [x0, y0] = polar(clamp(v0), r);
+  const [x1, y1] = polar(clamp(v1), r);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+const ZONES = [
+  [18, "2", 0.32],
+  [10, "3", 0.5],
+  [4, "4", 1],
+];
+
+export function Arc({ left, right, target, marks = [], value, onChange }) {
   const ref = useRef(null);
+  const live = typeof onChange === "function";
   const set = (e) => {
     const r = ref.current.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.width / 2;
+    const sc = r.width / 228;
+    const cx = r.left + (100 + 14) * sc;
+    const cy = r.top + (100 + 14) * sc;
     const ang = Math.atan2(cy - e.clientY, e.clientX - cx);
-    const deg = Math.min(180, Math.max(0, (ang * 180) / Math.PI < -90 ? 180 : (ang * 180) / Math.PI));
+    let deg = (ang * 180) / Math.PI;
+    if (deg < -90) deg = 180;
+    else if (deg < 0) deg = 0;
     onChange(Math.round(100 - (deg / 180) * 100));
   };
   const down = (e) => {
+    if (!live) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     set(e);
   };
   const move = (e) => {
-    if (e.buttons || e.pointerType === "touch") set(e);
+    if (live && (e.buttons || e.pointerType === "touch")) set(e);
   };
-  const a = Math.PI * (1 - value / 100);
-  const nx = 100 + Math.cos(a) * 78;
-  const ny = 100 - Math.sin(a) * 78;
-  return html`<div class="dial" ref=${ref} onPointerDown=${down} onPointerMove=${move}>
-    <svg viewBox="0 0 200 108">
+  const [nx, ny] = value != null ? polar(value, 64) : [0, 0];
+  return html`<div class=${`arc ${live ? "live" : ""}`} ref=${ref} onPointerDown=${down} onPointerMove=${move}>
+    <svg viewBox="-14 -14 228 128">
       <defs>
-        <linearGradient id="dialg" x1="0" x2="1">
+        <linearGradient id="arcg" x1="0" x2="1">
           <stop offset="0" stop-color="#4cc9f0" /><stop offset="0.5" stop-color="#9b5de5" /><stop offset="1" stop-color="#ff5a5f" />
         </linearGradient>
       </defs>
-      <path d="M12 100a88 88 0 0 1 176 0" fill="none" stroke="url(#dialg)" stroke-width="18" stroke-linecap="round" />
-      <line x1="100" y1="100" x2=${nx} y2=${ny} stroke="#fff" stroke-width="6" stroke-linecap="round" />
-      <circle cx=${nx} cy=${ny} r="11" fill="#fff" />
-      <circle cx="100" cy="100" r="10" fill="var(--accent)" />
+      <path d=${arcD(0, 100)} fill="none" stroke="url(#arcg)" stroke-width="20" stroke-linecap="round" />
+      ${target != null &&
+      ZONES.map(([w, , o]) => html`<path d=${arcD(target - w, target + w)} fill="none" stroke="#fff" stroke-opacity=${o} stroke-width="22" />`)}
+      ${target != null &&
+      ZONES.flatMap(([w, label]) => {
+        const at = w === 4 ? [target] : [target - (w === 10 ? 7 : 14), target + (w === 10 ? 7 : 14)];
+        return at
+          .filter((v) => v >= 1 && v <= 99)
+          .map((v) => {
+            const [x, y] = polar(v, AR);
+            return html`<text x=${x} y=${y} class=${`arc-n ${w === 4 ? "top" : ""}`} text-anchor="middle" dominant-baseline="central">${label}</text>`;
+          });
+      })}
+      ${value != null &&
+      html`<g class="arc-needle">
+        <line x1="100" y1="100" x2=${nx} y2=${ny} stroke="#fff" stroke-width="6" stroke-linecap="round" />
+        <circle cx=${nx} cy=${ny} r="10" fill="#fff" />
+        <circle cx="100" cy="100" r="9" fill="var(--accent)" />
+      </g>`}
+      ${marks.map((m, i) => {
+        const [x, y] = polar(m.value, AR);
+        return html`<g key=${i}>
+          <circle cx=${x} cy=${y} r="10.5" fill=${m.color ?? "#fff"} stroke="var(--bg)" stroke-width="3" />
+          <text x=${x} y=${y} class="arc-mark" text-anchor="middle" dominant-baseline="central">${(m.label ?? "")[0] ?? ""}</text>
+        </g>`;
+      })}
     </svg>
-    <div class="ends"><span>← ${left}</span><span>${right} →</span></div>
+    <div class="ends"><span>${left}</span><span>${right}</span></div>
   </div>`;
 }
 
@@ -125,7 +169,7 @@ export function Timer({ seconds, startAt }) {
   useEffect(() => {
     if (running && left === 0) {
       setRunning(false);
-      navigator.vibrate?.([200, 100, 200]);
+      buzz([200, 100, 200]);
     }
   }, [left, running]);
   const toggle = () => {

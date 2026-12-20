@@ -1,7 +1,8 @@
+import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button, Confetti, Faces } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
-import { CardFace, FlipCard, Meter, Dial, Timer, Rows, toneColor } from "./ui/play.js";
+import { CardFace, FlipCard, Meter, Arc, Timer, Rows, toneColor } from "./ui/play.js";
 import { BombArt } from "./ui/art.js";
 import { PALETTE } from "/shared/palette.js";
 import { DilemaPhase } from "./phases-g1.js";
@@ -127,7 +128,7 @@ export function DialPhase({ view, act, error }) {
         ${view.prompt && html`<div class="label">${view.prompt}</div>`}
         ${view.clue && html`<div class="h-xl" style=${{ marginTop: "var(--s2)" }}>„${view.clue}“</div>`}
       </div>
-      <${Dial} left=${view.left} right=${view.right} value=${value} onChange=${(v) => {
+      <${Arc} left=${view.left} right=${view.right} value=${value} onChange=${(v) => {
         setValue(v);
         setTouched(true);
       }} />
@@ -205,7 +206,7 @@ export function BombPhase({ view, act, host }) {
         clearInterval(id);
         setBoom(true);
         beep(audio, 80, 0.6, "sawtooth");
-        navigator.vibrate?.([400, 80, 400]);
+        buzz([400, 80, 400]);
         setTimeout(() => act({ type: "boom" }), 1200);
       }
     }, 60);

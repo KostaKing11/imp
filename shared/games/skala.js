@@ -120,10 +120,9 @@ function clueView(s, r) {
     private: true,
     card: {
       title: "Ti si kazivač",
-      big: `${r.left} ↔ ${r.right}`,
       sub: "Samo ti vidiš gde je tačka.",
       tone: "neutral",
-      meter: { left: r.left, right: r.right, target: r.target },
+      meter: { left: r.left, right: r.right, target: r.target, arc: true },
     },
     prompt: "Napiši JEDNU stvar koja stoji baš na toj tački skale.",
     fields: [{ placeholder: "Jedna reč ili kratak pojam…", max: 40 }],
@@ -153,7 +152,7 @@ function meter(s, r) {
     const p = s.players.find((x) => x.id === pid);
     return { value, color: p?.color, label: p?.name ?? "?" };
   });
-  return { left: r.left, right: r.right, target: r.target, marks };
+  return { left: r.left, right: r.right, target: r.target, marks, arc: true };
 }
 
 function pointsText(n = 0) {

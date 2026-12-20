@@ -4,16 +4,16 @@ const extra = [
   {
     name: "Internet i igrice",
     items: [
-      "Minecraft", "Fortnite", "Roblox", "Brawl Stars", "Clash Royale", "GTA", "Pokemon", "Super Mario",
-      "Tetris", "TikTok", "Instagram", "Jutjuber", "Strim", "Lajk", "Mim", "Selfi", "Emodži", "Lozinka",
+      "Minecraft", "Fortnite", "Roblox", "Brawl Stars", "Clash Royale", "GTA", "Pokémon", "Super Mario",
+      "Tetris", "TikTok", "Instagram", "YouTuber", "Strim", "Lajk", "Mim", "Selfi", "Emodži", "Lozinka",
       "Wi-Fi", "Punjač", "Slušalice", "Lag", "Grupni čet", "Glasovna poruka", "Influenser", "Skrinšot", "Džojstik",
     ],
   },
   {
     name: "Junaci i likovi",
     items: [
-      "Spajdermen", "Betmen", "Supermen", "Hulk", "Gvozdeni čovek", "Tor", "Hari Poter", "Šrek", "Pikaču",
-      "Sunđer Bob", "Miki Maus", "Paja Patak", "Garfild", "Pinokio", "Pepeljuga", "Deda Mraz", "Drakula",
+      "Spider-Man", "Batman", "Superman", "Hulk", "Iron Man", "Thor", "Harry Potter", "Shrek", "Pikachu",
+      "Sunđer Bob", "Miki Maus", "Paja Patak", "Garfield", "Pinokio", "Pepeljuga", "Deda Mraz", "Drakula",
       "Zombi", "Vanzemaljac", "Pirat", "Nindža", "Robot", "Vitez", "Čarobnjak", "Sirena", "Mumija", "Vampir",
     ],
   },

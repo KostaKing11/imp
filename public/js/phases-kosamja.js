@@ -1,6 +1,10 @@
+import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button } from "./ui/kit.js";
-import { wantLandscape, leaveLandscape, useLandscape, useTilt, isLandscape, RotateGate } from "./orient.js";
+import { wantLandscape, leaveLandscape, useLandscape, useTilt, isLandscape, RotateGate, askMotion } from "./orient.js";
+import { HIT, SKIP, END } from "./haptic.js";
+import { TiltGuide, TiltFlash } from "./forehead.js";
+import { tone, useWakeLock } from "./phases-nacelu.js";
 
 function useConfirm() {
   const [armed, setArmed] = useState(null);
@@ -47,23 +51,33 @@ export function KosamjaPhase({ view, act, host, players, error }) {
   `;
 }
 
-export function ForeheadPhase({ view, act }) {
+export function ForeheadPhase({ view, act, players }) {
   const land = useLandscape();
+  const [go, setGo] = useState(false);
   const [skipRot, setSkipRot] = useState(isLandscape);
-  const ready = land || skipRot;
-  useEffect(() => {
+  const ready = go && (land || skipRot);
+  const audio = useRef(null);
+  const wake = useWakeLock();
+  useEffect(() => () => leaveLandscape(), []);
+  const begin = () => {
     wantLandscape();
-    return () => leaveLandscape();
-  }, []);
+    askMotion();
+    wake();
+    tone(audio, 440, 0.01);
+    setSkipRot(isLandscape());
+    setGo(true);
+  };
   const [count, setCount] = useState(3);
   const [left, setLeft] = useState(view.seconds);
   const [flash, setFlash] = useState(null);
   const over = useRef(false);
   const last = useRef(0);
+  const flashT = useRef(0);
+  useEffect(() => () => clearTimeout(flashT.current), []);
 
   useEffect(() => {
     if (!ready || count <= 0) return;
-    navigator.vibrate?.(20);
+    buzz(20);
     const id = setTimeout(() => setCount((c) => c - 1), 900);
     return () => clearTimeout(id);
   }, [count, ready]);
@@ -79,7 +93,8 @@ export function ForeheadPhase({ view, act }) {
       if (l === 0 && !over.current) {
         over.current = true;
         clearInterval(id);
-        navigator.vibrate?.([300, 100, 300]);
+        buzz(END);
+        tone(audio, 196, 0.7, "triangle");
         after = setTimeout(() => act({ type: "timeup" }), 1400);
       }
     }, 200);
@@ -92,14 +107,28 @@ export function ForeheadPhase({ view, act }) {
   const tap = (type) => {
     if (!live || over.current || Date.now() - last.current < 450) return;
     last.current = Date.now();
-    navigator.vibrate?.(type === "hit" ? [30, 40, 30] : 15);
+    buzz(type === "hit" ? HIT : SKIP);
+    tone(audio, type === "hit" ? 880 : 260, type === "hit" ? 0.22 : 0.3, type === "hit" ? "sine" : "square");
     setFlash(type);
-    setTimeout(() => setFlash(null), 380);
+    clearTimeout(flashT.current);
+    flashT.current = setTimeout(() => setFlash(null), 650);
     act({ type, card: view.card });
   };
 
   const ended = live && left === 0;
-  useTilt(live && !ended, () => tap("hit"), () => tap("skip"));
+  const sensor = useTilt(live && !ended, () => tap("hit"), () => tap("skip"));
+  if (!go) {
+    const me = players?.find((p) => p.id === view.who);
+    return html`<${TiltGuide}
+      onStart=${begin}
+      head=${html`<div class="tg-head">
+        <div class="grow">
+          <div class="label">Ko sam ja?</div>
+          <div class="tg-name" style=${{ color: me?.color }}>${view.name}</div>
+        </div>
+      </div>`}
+    />`;
+  }
   if (!ready) return html`<${RotateGate} name="Ko sam ja?" onSkip=${() => setSkipRot(true)} />`;
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
@@ -117,9 +146,11 @@ export function ForeheadPhase({ view, act }) {
           ? html`<div class="kj-name">Vreme!</div>`
           : html`<div class="label kj-label">${view.cat}</div><div class="kj-name" key=${view.card}>${view.char}</div>`}
     </div>
+    <${TiltFlash} kind=${flash} />
   </div>
-  <div class="dock"><div class="wrap kj-btns">
+  ${sensor === false &&
+  html`<div class="dock"><div class="wrap kj-btns">
     <button class="kj-b skip" disabled=${!live || ended} onClick=${() => tap("skip")}>Dalje</button>
     <button class="kj-b hit" disabled=${!live || ended} onClick=${() => tap("hit")}>Pogodio/la</button>
-  </div></div>`;
+  </div></div>`}`;
 }

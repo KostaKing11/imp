@@ -56,10 +56,21 @@ export function useLandscape() {
 export function useTilt(enabled, onHit, onSkip) {
   const cb = useRef({ onHit, onSkip, enabled });
   cb.current = { onHit, onSkip, enabled };
+  const [sensor, setSensor] = useState(null);
+  const seen = useRef(false);
+  useEffect(() => {
+    if (!enabled || seen.current) return;
+    const id = setTimeout(() => !seen.current && setSensor(false), 1500);
+    return () => clearTimeout(id);
+  }, [enabled]);
   useEffect(() => {
     let armed = false;
     const on = (e) => {
       if (e.beta == null || e.gamma == null) return;
+      if (!seen.current) {
+        seen.current = true;
+        setSensor(true);
+      }
       const up = Math.cos((e.beta * Math.PI) / 180) * Math.cos((e.gamma * Math.PI) / 180);
       if (Math.abs(up) < 0.35) armed = true;
       else if (armed && cb.current.enabled && up < -0.6) {
@@ -73,6 +84,7 @@ export function useTilt(enabled, onHit, onSkip) {
     addEventListener("deviceorientation", on);
     return () => removeEventListener("deviceorientation", on);
   }, []);
+  return sensor;
 }
 
 export function RotateGate({ name, onSkip }) {

@@ -36,11 +36,11 @@ export const SOURCES = [
   ["kobipre", "Ko bi pre", "Ko bi pre?", "Jedno pitanje po redu.", "Ko bi pre zaboravio sopstveni rođendan?"],
   ["odgovori", "Teme", "Najbolji odgovor", "Jedna tema po redu. ___ je prazno mesto.", "Moj tajni talenat je ___."],
   ["spectrums", "Skale", "Skala", "Dva suprotna kraja odvojena crtom |", "Dosadno | Zanimljivo"],
-  ["procena", "Pitanja sa brojem", "Proceni", "Pitanje | tačan broj | jedinica (može bez nje)", "Koliko je visok Burdž Kalifa? | 828 | m"],
+  ["procena", "Pitanja sa brojem", "Proceni", "Pitanje | tačan broj | jedinica (može bez nje)", "Koliko je visok Burj Khalifa? | 828 | m"],
   ["ovoilionu", "Dileme", "Ovo ili ono", "Dve opcije odvojene crtom |", "Pica | Burek"],
   ["nikadnisam", "Izjave", "Nikad nisam", "Jedna izjava po redu.", "Nikad nisam zaspao/la u bioskopu."],
   ["kosamja", "Likovi", "Ko sam ja?", "Jedan lik ili poznata osoba po redu.", "Nikola Tesla"],
-  ["nacelu", "Reči za čelo", "Na čelu", "Jedna reč po redu.", "Spajdermen"],
+  ["nacelu", "Reči za čelo", "Na čelu", "Jedna reč po redu.", "Spider-Man"],
   ["pantomima", "Pojmovi za pantomimu", "Pantomima", "Jedan pojam po redu.", "Pecanje"],
 ];
 

@@ -1448,13 +1448,13 @@ textarea.field {
 }
 .meter .target {
   position: absolute;
-  top: -12px;
-  bottom: -12px;
-  width: 4px;
-  margin-left: -2px;
-  background: #fff;
-  border-radius: 4px;
-  box-shadow: 0 0 12px #fff;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 .meter .mark {
   position: absolute;
@@ -1485,31 +1485,43 @@ textarea.field {
   font-size: 14px;
 }
 
-.dial {
+.arc {
   position: relative;
   width: 100%;
-  max-width: 360px;
+  max-width: 380px;
   margin: 0 auto;
+}
+.arc.live {
   touch-action: none;
 }
-.dial svg {
+.arc svg {
   width: 100%;
   display: block;
   overflow: visible;
 }
-.dial .needle {
-  transition: transform 0.08s linear;
+.arc-n {
+  fill: #0c0b16;
+  font: 800 11px "Onest", sans-serif;
 }
-.dial .ends {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 700;
+.arc-n.top {
+  font-size: 13px;
+}
+.arc-mark {
+  fill: #0c0b16;
+  font: 800 10px "Onest", sans-serif;
+}
+.arc .ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s4);
   margin-top: var(--s2);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.25;
 }
-.dial .ends span {
-  max-width: 45%;
+.arc .ends span:last-child {
+  text-align: right;
 }
-
 .waitbox {
   text-align: center;
   align-items: center;
@@ -2369,7 +2381,6 @@ textarea.field {
   color: #0c0b16;
 }
 
-.hd-ready,
 .pm-ready {
   align-items: center;
   text-align: center;
@@ -2386,41 +2397,6 @@ textarea.field {
   background: color-mix(in srgb, var(--tc) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--tc) 40%, transparent);
 }
-.hd-tilts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s3);
-  width: 100%;
-  margin-top: var(--s2);
-}
-.hd-tilt {
-  --tc: var(--good);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s1);
-  padding: var(--s4) var(--s2);
-  border-radius: var(--r-m);
-  background: color-mix(in srgb, var(--tc) 12%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
-}
-.hd-tilt.hd-bad {
-  --tc: #ff9f1c;
-}
-.hd-tilt svg {
-  width: 26px;
-  height: 26px;
-  color: var(--tc);
-}
-.hd-tilt b {
-  font-family: "Unbounded", sans-serif;
-  font-size: var(--fs-m);
-}
-.hd-tilt span {
-  color: var(--dim);
-  font-size: 13px;
-}
-
 .hd {
   position: fixed;
   inset: 0;
@@ -2765,7 +2741,6 @@ textarea.field {
 .pass-card,
 .pm-card,
 .pm-score > div,
-.hd-tilt,
 .sug,
 .role-box,
 .field,
@@ -3076,4 +3051,173 @@ textarea.field {
   .play .wrap:has(> .kj-head) > .dock .kj-b {
     height: 60px;
   }
+}
+
+.tg {
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: var(--s3);
+  padding-top: var(--s2);
+}
+.tg-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.tg-name {
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.nod {
+  width: min(62vw, 240px);
+  align-self: center;
+  overflow: visible;
+}
+.nod-head {
+  transform-box: view-box;
+  transform-origin: 100px 112px;
+  animation: nod 3.6s var(--ease-out) infinite;
+}
+.nod-ok,
+.nod-skip {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+.nod-ok {
+  animation: nod-ok 3.6s ease infinite;
+}
+.nod-skip {
+  animation: nod-skip 3.6s ease infinite;
+}
+@keyframes nod {
+  0%, 12% { transform: rotate(0deg); }
+  24%, 40% { transform: rotate(20deg); }
+  52%, 62% { transform: rotate(0deg); }
+  74%, 90% { transform: rotate(-20deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes nod-ok {
+  0%, 22% { opacity: 0; transform: scale(0.4); }
+  28%, 40% { opacity: 1; transform: scale(1); }
+  48%, 100% { opacity: 0; transform: scale(0.8); }
+}
+@keyframes nod-skip {
+  0%, 72% { opacity: 0; transform: scale(0.4); }
+  78%, 90% { opacity: 1; transform: scale(1); }
+  98%, 100% { opacity: 0; transform: scale(0.8); }
+}
+.tg-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.tg-step {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--hi);
+}
+.tg-step span {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
+  color: var(--accent);
+}
+.tg-step p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.tg-tilts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.tg-tilt {
+  --tc: var(--good);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: var(--s4) var(--s2);
+  border-radius: var(--r-m);
+  background: color-mix(in srgb, var(--tc) 14%, var(--surface));
+}
+.tg-tilt.skip {
+  --tc: #ff9f1c;
+}
+.tg-tilt svg {
+  width: 28px;
+  height: 28px;
+  color: var(--tc);
+  margin-bottom: var(--s1);
+}
+.tg-tilt b {
+  font-size: 15px;
+}
+.tg-tilt span {
+  color: var(--tc);
+  font-weight: 700;
+  font-size: 13px;
+}
+.tflash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  background: var(--good);
+  color: #0c0b16;
+  pointer-events: none;
+  animation: tflash 0.65s var(--ease-out) both;
+}
+.tflash.skip {
+  background: #ff9f1c;
+}
+.tflash-ico {
+  width: min(22vh, 22vw);
+  height: min(22vh, 22vw);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 11, 22, 0.14);
+  animation: tflash-pop 0.45s var(--ease-spring) both;
+}
+.tflash-ico svg {
+  width: 58%;
+  height: 58%;
+  stroke-width: 3;
+}
+.tflash-t {
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: min(11vw, 13vh);
+  line-height: 1;
+}
+@keyframes tflash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes tflash-pop {
+  0% { transform: scale(0.3); }
+  100% { transform: scale(1); }
 }

@@ -1,3 +1,4 @@
+import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
 import { CardFace } from "./ui/play.js";
 
@@ -12,7 +13,7 @@ export function StopwatchPhase({ view, act, error }) {
     const ms = performance.now() - started.current;
     if (ms < 300 || sent.current) return;
     sent.current = true;
-    navigator.vibrate?.([12, 40, 12]);
+    buzz([12, 40, 12]);
     setMode("done");
     act({ type: "time", ms: Math.min(MAX_MS, Math.round(ms)) });
   };
@@ -34,7 +35,7 @@ export function StopwatchPhase({ view, act, error }) {
     if (mode === "idle") {
       started.current = performance.now();
       sent.current = false;
-      navigator.vibrate?.(15);
+      buzz(15);
       setMode("run");
     } else if (mode === "run") stop();
   };

@@ -1,3 +1,4 @@
+import { buzz } from "./haptic.js";
 import { html, useState } from "./lib.js";
 import { Button } from "./ui/kit.js";
 
@@ -17,7 +18,7 @@ export function DilemaPhase({ view, act, error }) {
     aria-pressed=${choice === o.id}
     onClick=${() => {
       setChoice(o.id);
-      navigator.vibrate?.(10);
+      buzz(10);
     }}
   >${o.label}</button>`;
   return html`

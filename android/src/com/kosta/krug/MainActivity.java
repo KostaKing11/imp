@@ -14,6 +14,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -283,6 +286,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void splashShown() {
             runOnUiThread(MainActivity.this::hideSplash);
+        }
+
+        @JavascriptInterface
+        public void vibrate(String pattern) {
+            try {
+                String[] parts = pattern.split(",");
+                long[] t = new long[parts.length + 1];
+                for (int i = 0; i < parts.length; i++) t[i + 1] = Math.max(0, Long.parseLong(parts[i].trim()));
+                Vibrator v;
+                if (Build.VERSION.SDK_INT >= 31) v = ((VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator();
+                else v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                v.vibrate(VibrationEffect.createWaveform(t, -1));
+            } catch (Exception e) {
+            }
         }
 
         @JavascriptInterface

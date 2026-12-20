@@ -35,9 +35,9 @@ export default [
   {
     name: "Filmovi i igrice",
     items: [
-      "Spajdermen", "Hari Poter", "Titanik", "Kralj lavova", "Šrek", "Zvezdani ratovi", "Ledeno doba",
+      "Spider-Man", "Harry Potter", "Titanik", "Kralj lavova", "Shrek", "Zvezdani ratovi", "Ledeno doba",
       "Pirati s Kariba", "Jurski park", "Minecraft", "Fortnite", "Super Mario", "Pac-Man", "Tetris",
-      "Angry Birds", "Among Us", "Pokemon", "Betmen", "Potraga za Nemom", "Zaleđeno kraljevstvo",
+      "Angry Birds", "Among Us", "Pokémon", "Batman", "Potraga za Nemom", "Zaleđeno kraljevstvo",
       "Osvetnici", "Kung Fu Panda", "Fruit Ninja",
     ],
   },

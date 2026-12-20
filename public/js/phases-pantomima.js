@@ -1,3 +1,4 @@
+import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
@@ -22,7 +23,7 @@ export function MimePhase({ view, act, players }) {
     s.stage = "end";
     setStage("end");
     tone(audio, 196, 0.7, "triangle");
-    navigator.vibrate?.([300, 120, 300]);
+    buzz([300, 120, 300]);
     setTimeout(() => {
       if (s.sent) return;
       s.sent = true;
@@ -40,7 +41,7 @@ export function MimePhase({ view, act, players }) {
     else setSkips((++s.skips));
     setPop(ok ? "hit" : "skip");
     setTimeout(() => setPop(null), 400);
-    navigator.vibrate?.(ok ? 70 : 30);
+    buzz(ok ? 70 : 30);
     tone(audio, ok ? 880 : 300, 0.18, ok ? "sine" : "square");
     s.idx += 1;
     if (s.idx >= view.deck.length) return finish();

@@ -1,7 +1,10 @@
+import { buzz } from "./haptic.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
 import { wantLandscape, leaveLandscape, useLandscape, useTilt, isLandscape, RotateGate, askMotion } from "./orient.js";
+import { HIT, SKIP, END } from "./haptic.js";
+import { TiltGuide, TiltFlash } from "./forehead.js";
 
 export function tone(ref, freq, dur, type = "sine") {
   try {
@@ -73,7 +76,7 @@ export function HeadPhase({ view, act, players }) {
     setStage("end");
     setFlash(null);
     tone(audio, 196, 0.7, "triangle");
-    navigator.vibrate?.([300, 120, 300]);
+    buzz(END);
     setTimeout(() => {
       if (s.sent) return;
       s.sent = true;
@@ -90,7 +93,7 @@ export function HeadPhase({ view, act, players }) {
     s.armed = false;
     if (ok) setHits((h) => h + 1);
     setFlash(ok ? "hit" : "skip");
-    navigator.vibrate?.(ok ? 90 : [40, 60, 40]);
+    buzz(ok ? HIT : SKIP);
     tone(audio, ok ? 880 : 260, ok ? 0.22 : 0.3, ok ? "sine" : "square");
     setTimeout(() => {
       s.busy = false;
@@ -102,7 +105,7 @@ export function HeadPhase({ view, act, players }) {
     }, 750);
   };
 
-  useTilt(stage === "play", () => mark(true), () => mark(false));
+  const sensor = useTilt(stage === "play", () => mark(true), () => mark(false));
   useEffect(() => () => leaveLandscape(), []);
   const land = useLandscape();
   useEffect(() => {
@@ -122,7 +125,7 @@ export function HeadPhase({ view, act, players }) {
       return;
     }
     tone(audio, 523, 0.15);
-    navigator.vibrate?.(30);
+    buzz(30);
     const id = setTimeout(() => setCount((c) => c - 1), 900);
     return () => clearTimeout(id);
   }, [stage, count]);
@@ -163,22 +166,17 @@ export function HeadPhase({ view, act, players }) {
   if (stage === "rotate") return html`<${RotateGate} name="Na čelu" onSkip=${skipRotate} />`;
 
   if (stage === "ready") {
-    return html`
-      <div class="middle hd-ready">
-        <div class="label">Potez ${view.turn} od ${view.turns}</div>
-        ${guesser && html`<${Avatar} name=${guesser.name} color=${guesser.color} size="xl" />`}
-        <h1 class="h-xl" style=${{ color: guesser?.color }}>${view.name}</h1>
-        ${view.team && html`<span class="hd-team" style=${{ "--tc": view.team.color }}>${view.team.name}</span>`}
-        <p class="dim" style=${{ margin: 0 }}>Telefon na čelo, ekranom ka ostalima.</p>
-        <div class="hd-tilts">
-          <div class="hd-tilt hd-good"><${Icon} name="check" /><b>Napred</b><span>pogođeno</span></div>
-          <div class="hd-tilt hd-bad"><${Icon} name="skip" /><b>Nazad</b><span>dalje</span></div>
+    return html`<${TiltGuide}
+      onStart=${start}
+      head=${html`<div class="tg-head">
+        ${guesser && html`<${Avatar} name=${guesser.name} color=${guesser.color} size="l" />`}
+        <div class="grow">
+          <div class="label">Potez ${view.turn} od ${view.turns}</div>
+          <div class="tg-name" style=${{ color: guesser?.color }}>${view.name}</div>
         </div>
-      </div>
-      <div class="dock"><div class="wrap">
-        <${Button} icon="play" onClick=${start}>Kreni</${Button}>
-      </div></div>
-    `;
+        ${view.team && html`<span class="hd-team" style=${{ "--tc": view.team.color }}>${view.team.name}</span>`}
+      </div>`}
+    />`;
   }
 
   const word = view.deck[idx] ?? "";
@@ -197,14 +195,14 @@ export function HeadPhase({ view, act, players }) {
         <span class="hd-score"><${Icon} name="check" />${hits}</span>
       </div>
       <div class="hd-center">
-        ${flash
-          ? html`<div class="hd-word" key=${`f${idx}`}>${flash === "hit" ? "Pogođeno!" : "Dalje"}</div>`
-          : html`<div class="hd-word" key=${idx} ref=${fit}>${word}</div>`}
+        ${!flash && html`<div class="hd-word" key=${idx} ref=${fit}>${word}</div>`}
       </div>
-      <div class="hd-btns">
+      ${sensor === false &&
+      html`<div class="hd-btns">
         <button class="hd-btn hd-bad" onPointerDown=${() => mark(false)} aria-label="Dalje"><${Icon} name="skip" /></button>
         <button class="hd-btn hd-good" onPointerDown=${() => mark(true)} aria-label="Pogođeno"><${Icon} name="check" /></button>
-      </div>
+      </div>`}
+      <${TiltFlash} kind=${flash} />
     `}
     ${stage === "end" &&
     html`<div class="hd-center">

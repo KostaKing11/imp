@@ -1,3 +1,4 @@
+import { buzz } from "../haptic.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib.js";
 import { Icon } from "./icons.js";
 import { PALETTE } from "/shared/palette.js";
@@ -199,7 +200,7 @@ export function HoldButton({ children, onDone, kind = "danger", ms = 900 }) {
     setHolding(true);
     timer.current = setTimeout(() => {
       setHolding(false);
-      navigator.vibrate?.(30);
+      buzz(30);
       onDone();
     }, ms);
   };
@@ -222,7 +223,7 @@ export function Swatches({ value, onChange, taken = [] }) {
   const owners = new Map(taken.map((t) => (typeof t === "string" ? [t, ""] : [t.color, t.name ?? ""])));
   const tap = (c, blocked) => {
     if (!blocked) return onChange(c);
-    navigator.vibrate?.(40);
+    buzz(40);
     setShake({ c, at: Date.now() });
   };
   return html`<div class="swatches">
