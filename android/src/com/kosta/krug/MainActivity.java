@@ -29,6 +29,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -45,13 +46,21 @@ public class MainActivity extends Activity {
     long downloadId = -1;
     Uri apkUri;
     BroadcastReceiver downloadDone;
+    String insetsJs = "";
+    int imeBottom = -1;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         int bg = Color.parseColor("#0c0b16");
-        getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(bg);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         web = new WebView(this);
         web.setBackgroundColor(bg);
         FrameLayout root = new FrameLayout(this);
@@ -87,6 +96,8 @@ public class MainActivity extends Activity {
             box.postDelayed(this::hideSplash, 6000);
         }
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener(this::onInsets);
+        immersive();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -96,6 +107,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView v, String url) {
+                pushInsets();
                 v.postDelayed(MainActivity.this::hideSplash, 1500);
             }
 
@@ -108,6 +120,44 @@ public class MainActivity extends Activity {
             }
         });
         if (state == null || web.restoreState(state) == null) web.loadUrl(startUrl(getIntent()));
+    }
+
+    void immersive() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        }
+    }
+
+    WindowInsets onInsets(View v, WindowInsets w) {
+        android.graphics.Insets safe = w.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+        int ime = w.isVisible(WindowInsets.Type.ime()) ? w.getInsets(WindowInsets.Type.ime()).bottom : 0;
+        float d = getResources().getDisplayMetrics().density;
+        if (ime != imeBottom) {
+            imeBottom = ime;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) web.getLayoutParams();
+            lp.bottomMargin = ime;
+            web.setLayoutParams(lp);
+        }
+        insetsJs = String.format(java.util.Locale.US,
+            "(function(s){s.setProperty('--nat-top','%.1fpx');s.setProperty('--nat-right','%.1fpx');s.setProperty('--nat-bottom','%.1fpx');s.setProperty('--nat-left','%.1fpx')})(document.documentElement.style)",
+            safe.top / d, safe.right / d, ime > 0 ? 0f : safe.bottom / d, safe.left / d);
+        pushInsets();
+        return WindowInsets.CONSUMED;
+    }
+
+    void pushInsets() {
+        if (!insetsJs.isEmpty()) web.evaluateJavascript(insetsJs, null);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus) immersive();
     }
 
     String geomOf(View icon) {
@@ -178,6 +228,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        immersive();
         if (apkUri != null && getPackageManager().canRequestPackageInstalls()) install();
     }
 
@@ -250,16 +301,7 @@ public class MainActivity extends Activity {
 
     void setMode(boolean land) {
         setRequestedOrientation(land ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController c = getWindow().getInsetsController();
-            if (c == null) return;
-            if (land) {
-                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                c.hide(WindowInsets.Type.systemBars());
-            } else {
-                c.show(WindowInsets.Type.systemBars());
-            }
-        }
+        immersive();
     }
 
     class Bridge {

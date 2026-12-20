@@ -65,8 +65,10 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--nat-top, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--nat-right, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--nat-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--nat-left, 0px));
   color-scheme: dark;
 }
 :root[data-theme="ponoc"] {
@@ -3007,7 +3009,7 @@ textarea.field {
     inset: 0;
     z-index: 40;
     border-radius: 0;
-    padding: calc(var(--safe-top) + var(--s3)) var(--s5) calc(var(--safe-bottom) + 84px);
+    padding: calc(var(--safe-top) + var(--s3)) calc(var(--safe-right) + var(--s5)) calc(var(--safe-bottom) + 84px) calc(var(--safe-left) + var(--s5));
     background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 22%, var(--bg)), var(--bg) 75%);
     user-select: none;
     -webkit-user-select: none;
@@ -3032,7 +3034,7 @@ textarea.field {
     bottom: 0;
     z-index: 41;
     background: none;
-    padding: 0 var(--s5) calc(var(--safe-bottom) + var(--s3));
+    padding: 0 calc(var(--safe-right) + var(--s5)) calc(var(--safe-bottom) + var(--s3)) calc(var(--safe-left) + var(--s5));
   }
   .play .wrap:has(> .kj-head) > .dock .kj-b {
     height: 60px;
