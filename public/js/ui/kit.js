@@ -70,11 +70,16 @@ function ghostClose(wrap, from) {
   g.setAttribute("aria-hidden", "true");
   const sh = g.querySelector(".sheet");
   const src = wrap.querySelector(".sheet");
-  if (sh && src) {
-    sh.scrollTop = src.scrollTop;
+  if (sh) {
+    sh.style.animation = "";
+    sh.style.transform = "";
+    sh.style.transition = "none";
     sh.style.setProperty("--from", `${from}px`);
   }
+  const sc = g.querySelector(".scrim");
+  if (sc) sc.style.transition = "none";
   document.body.appendChild(g);
+  if (sh && src) sh.scrollTop = src.scrollTop;
   setTimeout(() => g.remove(), 320);
 }
 
