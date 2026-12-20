@@ -3009,7 +3009,7 @@ textarea.field {
     gap: var(--s1);
   }
   .kj-name {
-    font-size: min(11vw, 24vh);
+    font-size: min(9.5vw, 19vh);
   }
   .play .wrap:has(> .kj-head) > .dock {
     position: fixed;
