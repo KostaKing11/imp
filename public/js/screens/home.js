@@ -19,7 +19,7 @@ export function GameCard({ game, count, picked, fav, onClick, index = 0 }) {
     <div class="txt">
       <div class="meta"><${Icon} name="users" size="14" /> ${range} igrača${fav && html`<span class="fav-star" role="img" aria-label="Omiljena"><${Icon} name="star" size="14" fill="currentColor" /></span>`}</div>
       <div class="name">${game.name}</div>
-      <div class="tag">${fits || count == null ? game.tagline : count < game.players.min ? `Treba bar ${game.players.min} igrača.` : `Najviše ${game.players.max} igrača.`}</div>
+      <div class="tag">${game.tagline}</div>
     </div>
     <div class="art"><${Art} id=${game.id} color=${game.color} /></div>
   </button>`;
