@@ -1,13 +1,7 @@
-import { shuffle, makeRng, randInt, must } from "./kit.js";
+import { shuffle, makeRng, randInt, must, markUsed, freshOrder } from "./kit.js";
 
-export function makePool(rng, items, memory, expected) {
-  const used = memory.used ?? [];
-  const pool = [...shuffle(rng, items.filter((x) => !used.includes(x))), ...shuffle(rng, items.filter((x) => used.includes(x)))];
-  const now = pool.slice(0, expected);
-  let next = [...used.filter((x) => !now.includes(x)), ...now];
-  if (next.length > items.length * 0.8) next = next.slice(-Math.floor(items.length / 2));
-  memory.used = next;
-  return pool;
+export function makePool(rng, items, memory) {
+  return freshOrder(rng, items, (memory.used ??= []));
 }
 
 export function takeDeck(s, size) {
@@ -17,7 +11,9 @@ export function takeDeck(s, size) {
 
 export function spendDeck(s, deck, results) {
   const shown = Array.isArray(results) ? results.reduce((m, r) => (Number.isInteger(r?.i) && r.i < deck.length ? Math.max(m, r.i + 2) : m), 1) : 1;
-  s.cursor = (s.cursor + Math.min(shown, deck.length)) % s.pool.length;
+  const count = Math.min(shown, deck.length);
+  if (s.memory) markUsed((s.memory.used ??= []), deck.slice(0, count));
+  s.cursor = (s.cursor + count) % s.pool.length;
 }
 
 export function readResults(deck, results, skipLimit = Infinity) {

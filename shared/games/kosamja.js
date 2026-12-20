@@ -1,4 +1,4 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, addPoints, shuffle, must } from "../kit.js";
+import { baseState, startPhase, finish, isWaiting, nameOf, addPoints, freshOrder, markUsed, must } from "../kit.js";
 
 const COLOR = "#F72585";
 
@@ -28,14 +28,12 @@ export default {
     const unique = [...new Map(all.map((x) => [x.t, x])).values()];
     must(unique.length >= (ctx.mode === "multi" ? s.players.length : 1), "Uključi još kategorija.");
     const used = (ctx.memory.used ??= []);
-    const fresh = shuffle(rng, unique.filter((x) => !used.includes(x.t)));
-    const stale = shuffle(rng, unique.filter((x) => used.includes(x.t)));
-    s.deck = [...fresh, ...stale];
+    s.deck = freshOrder(rng, unique, used, (x) => x.t);
     s.players.forEach((p) => addPoints(s, p.id, 0));
     if (ctx.mode === "multi") {
       s.chars = {};
       s.players.forEach((p, i) => (s.chars[p.id] = s.deck[i]));
-      remember(used, s.deck.slice(0, s.players.length), unique.length);
+      markUsed(used, s.deck.slice(0, s.players.length).map((x) => x.t));
       s.deck = [];
       s.order = [];
       startPhase(s, "guess", s.players.map((p) => p.id));
@@ -48,7 +46,6 @@ export default {
     s.at = 0;
     s.log = [];
     s.seconds = opts.seconds ?? 90;
-    remember(used, s.deck.slice(0, Math.min(s.deck.length, s.turns.length * 4)), unique.length);
     startPhase(s, "ready");
     return s;
   },
@@ -87,6 +84,7 @@ export default {
       must(host, "Samo domaćin.");
       must(a.card === s.at, "Ekran se promenio.");
       const card = s.deck[s.at % s.deck.length].t;
+      if (s.memory) markUsed((s.memory.used ??= []), [card]);
       const entry = s.log[s.turn];
       if (a.type === "hit") {
         entry.hits.push(card);
@@ -110,6 +108,7 @@ export default {
       return startPhase(s, "head");
     }
     if (s.phase === "head") {
+      if (s.memory && s.deck.length) markUsed((s.memory.used ??= []), [s.deck[s.at % s.deck.length].t]);
       s.at++;
       s.turn++;
       if (s.turn >= s.turns.length) return concludeHead(s);
@@ -126,11 +125,6 @@ export default {
     return null;
   },
 };
-
-function remember(used, items, total) {
-  used.push(...items.map((x) => x.t));
-  if (used.length > total * 0.8) used.splice(0, used.length - Math.floor(total / 2));
-}
 
 function tableView(s, pid) {
   const place = (id) => {

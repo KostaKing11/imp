@@ -1,7 +1,7 @@
 export default [
   {
-    name: "Bezazleno",
-    items: [
+    "name": "Bezazleno",
+    "items": [
       "Ko od nas bi prvi preživeo zombi apokalipsu?",
       "Ko od nas bi bio najbolji predsednik države?",
       "Ko od nas bi postao poznat pre tridesete?",
@@ -34,11 +34,29 @@ export default [
       "Ko od nas bi prvi skočio u hladnu reku?",
       "Ko od nas bi najlepše otpevao himnu na utakmici?",
       "Ko od nas bi zapamtio rođendane svih ovde?",
-    ],
+      "Ko od nas bi bio najbolji kuvar?",
+      "Ko od nas bi najlepše uredio stan?",
+      "Ko od nas bi preživeo nedelju dana u šumi?",
+      "Ko od nas bi pobedio u šahu?",
+      "Ko od nas bi bio najbolji pilot?",
+      "Ko od nas bi najbrže rešio Rubikovu kocku?",
+      "Ko od nas bi bio najbolji spasilac na plaži?",
+      "Ko od nas bi prvi naučio novi jezik?",
+      "Ko od nas bi bio najbolji jutjuber?",
+      "Ko od nas bi najbolje vozio formulu?",
+      "Ko od nas bi najbolje čuvao bebu?",
+      "Ko od nas bi bio najbolji DJ na žurci?",
+      "Ko od nas bi pobedio u debati?",
+      "Ko od nas bi najduže izdržao na hladnoći?",
+      "Ko od nas bi bio najbolji astronaut?",
+      "Ko od nas bi najbolje snimio film?",
+      "Ko od nas bi prvi pomogao nepoznatom na ulici?",
+      "Ko od nas bi bio najbolji trener?"
+    ]
   },
   {
-    name: "Smešno",
-    items: [
+    "name": "Smešno",
+    "items": [
       "Ko od nas bi se izgubio u sopstvenom kraju?",
       "Ko od nas bi zaspao na sopstvenom rođendanu?",
       "Ko od nas bi slučajno lajkovao staru sliku na tuđem profilu?",
@@ -71,11 +89,29 @@ export default [
       "Ko od nas bi zalutao u Ikei i ostao tamo dva dana?",
       "Ko od nas bi pao sa stolice dok se klacka?",
       "Ko od nas bi svima pričao isti vic deset puta?",
-    ],
+      "Ko od nas bi se posvađao sa automatom za kafu?",
+      "Ko od nas bi zaspao stojeći u autobusu?",
+      "Ko od nas bi pojeo celu teglu nutele kašikom?",
+      "Ko od nas bi plesao sam u liftu?",
+      "Ko od nas bi slučajno pozvao profesora u tri ujutru?",
+      "Ko od nas bi se izgubio na aerodromu?",
+      "Ko od nas bi zaboravio da obuče čarape?",
+      "Ko od nas bi pokušao da pomiluje labuda?",
+      "Ko od nas bi napravio najgori selfi na svetu?",
+      "Ko od nas bi pao u fontanu?",
+      "Ko od nas bi rekao „i tebi” stjuardesi koja kaže srećan put?",
+      "Ko od nas bi se uplašio od sopstvenog alarma?",
+      "Ko od nas bi pevao refren pogrešnim rečima pred svima?",
+      "Ko od nas bi pobegao od pčele kroz celu ulicu?",
+      "Ko od nas bi zaglavio ruku u tegli?",
+      "Ko od nas bi kupio karte za pogrešan dan koncerta?",
+      "Ko od nas bi zaspao u kupatilu?",
+      "Ko od nas bi zamenio so i šećer u kolaču?"
+    ]
   },
   {
-    name: "Škola i ekipa",
-    items: [
+    "name": "Škola i ekipa",
+    "items": [
       "Ko od nas bi prvi bio uhvaćen kako prepisuje?",
       "Ko od nas bi ubedio profesora da odloži test?",
       "Ko od nas je najveći štreber u duši?",
@@ -108,11 +144,29 @@ export default [
       "Ko od nas bi bio najbolji predsednik odeljenja?",
       "Ko od nas bi zaboravio ime razrednog?",
       "Ko od nas bi napravio najbolju žurku za kraj godine?",
-    ],
+      "Ko od nas bi zaboravio da ide na maturu?",
+      "Ko od nas bi prvi dobio nadimak od profesora?",
+      "Ko od nas bi nagovorio sve da igraju neku igru?",
+      "Ko od nas bi znao sve odgovore na kvizu o crtaćima?",
+      "Ko od nas bi prvi zaspao na noćenju?",
+      "Ko od nas bi napravio najbolji plan za ekskurziju?",
+      "Ko od nas bi sakrio najviše hrane u rancu?",
+      "Ko od nas bi prvi otišao sa žurke?",
+      "Ko od nas bi prvi naučio novi ples sa TikToka?",
+      "Ko od nas bi pobedio u natpevavanju?",
+      "Ko od nas bi zaboravio poklon za tuđi rođendan?",
+      "Ko od nas bi organizovao turnir u igrici?",
+      "Ko od nas bi najbolje imitirao nekog profesora?",
+      "Ko od nas bi pozajmio pare i zaboravio da vrati?",
+      "Ko od nas bi najviše pričao na roditeljskom da sme?",
+      "Ko od nas bi prvi postao roditelj?",
+      "Ko od nas bi napravio najbolji sendvič na izletu?",
+      "Ko od nas bi najviše plakao na kraju godine?"
+    ]
   },
   {
-    name: "Ljuto",
-    items: [
+    "name": "Ljuto",
+    "items": [
       "Ko od nas najviše ogovara kad nekog nema?",
       "Ko od nas bi izdao ekipu za sto evra?",
       "Ko od nas najbolje laže u oči?",
@@ -145,6 +199,24 @@ export default [
       "Ko od nas bi preuzeo zasluge za tuđu ideju?",
       "Ko od nas bi se smejao tuđem padu pre nego što pomogne?",
       "Ko od nas ima najviše toga da krije od roditelja?",
-    ],
-  },
+      "Ko od nas bi prvi ispričao tuđu tajnu?",
+      "Ko od nas bi pojeo poslednje parče pice bez pitanja?",
+      "Ko od nas glumi da je zauzet kad ga zovu?",
+      "Ko od nas bi ostavio ekipu da čeka sat vremena?",
+      "Ko od nas bi slagao da je bolestan da ne dođe na izlazak?",
+      "Ko od nas bi prvi otkazao dogovor u poslednjem trenutku?",
+      "Ko od nas bi zaboravio nečiji rođendan?",
+      "Ko od nas najviše gleda u telefon dok se družimo?",
+      "Ko od nas bi prvi napustio grupu na četu?",
+      "Ko od nas bi se pravio da ne zna o čemu pričamo?",
+      "Ko od nas bi prepisao od drugog i dobio veću ocenu?",
+      "Ko od nas bi navijao protiv svog tima zbog opklade?",
+      "Ko od nas bi najteže priznao da je pogrešio?",
+      "Ko od nas bi prvi popustio pod pritiskom?",
+      "Ko od nas ima najviše tajnih grupa na četu?",
+      "Ko od nas bi pobedio u svađi samo zato što je najglasniji?",
+      "Ko od nas bi uzeo kredit za tuđi gol?",
+      "Ko od nas bi zaboravio na nas kad postane slavan?"
+    ]
+  }
 ];

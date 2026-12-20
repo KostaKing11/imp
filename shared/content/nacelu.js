@@ -27,4 +27,20 @@ const extra = [
   },
 ];
 
-export default [...extra, ...words.map((c) => ({ name: c.name, items: c.items.map((i) => i.word) }))];
+const merged = extra.map((c) => ({ name: c.name, items: [...c.items] }));
+for (const c of words) {
+  const items = c.items.map((i) => i.word);
+  const same = merged.find((m) => m.name === c.name);
+  if (same) same.items.push(...items);
+  else merged.push({ name: c.name, items });
+}
+
+const seen = new Set();
+const fresh = (w) => {
+  const key = w.toLowerCase();
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+};
+
+export default merged.map((c) => ({ name: c.name, items: c.items.filter(fresh) })).filter((c) => c.items.length);

@@ -37,6 +37,7 @@ export function createGame(gameId, { players, opts, content, memory = {}, mode, 
   if (problem) throw new GameError(problem);
   const state = game.setup({ gameId, mode, players, opts: cleanOptions(game, opts), content, memory, rng: makeRng(seed) });
   state.game = gameId;
+  Object.defineProperty(state, "memory", { value: memory, enumerable: false, writable: true });
   return state;
 }
 

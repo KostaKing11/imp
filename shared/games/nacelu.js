@@ -35,7 +35,7 @@ export default {
     s.seconds = ctx.opts.seconds ?? 60;
     s.rounds = ctx.opts.rounds ?? 1;
     s.deckSize = Math.ceil(s.seconds / 2) + 10;
-    s.pool = makePool(rng, items, ctx.memory, s.rounds * s.players.length * Math.ceil(s.seconds / 6));
+    s.pool = makePool(rng, items, ctx.memory);
     s.cursor = 0;
     s.seed = randInt(rng, 1e9) + 1;
     s.index = 0;

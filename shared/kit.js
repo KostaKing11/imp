@@ -25,28 +25,57 @@ export function enabledItems(categories, enabledNames) {
   return on.flatMap((c) => c.items);
 }
 
+const USED_CAP = 1500;
+
+export function markUsed(used, keys) {
+  for (const key of keys) {
+    const at = used.indexOf(key);
+    if (at >= 0) used.splice(at, 1);
+    used.push(key);
+  }
+  if (used.length > USED_CAP) used.splice(0, used.length - USED_CAP);
+}
+
+function restartCycle(used, keys) {
+  const recent = used.filter((k) => keys.has(k)).slice(-Math.floor(keys.size / 3));
+  const others = used.filter((k) => !keys.has(k));
+  used.length = 0;
+  used.push(...others, ...recent);
+}
+
+function unusedOf(items, used, keyOf) {
+  const keys = new Set(items.map(keyOf));
+  let seen = new Set(used);
+  if ([...keys].every((k) => seen.has(k))) {
+    restartCycle(used, keys);
+    seen = new Set(used);
+  }
+  return items.filter((x) => !seen.has(keyOf(x)));
+}
+
+export function freshOrder(rng, items, used, keyOf = (x) => x) {
+  const fresh = unusedOf(items, used, keyOf);
+  const freshKeys = new Set(fresh.map(keyOf));
+  const age = new Map(used.map((k, i) => [k, i]));
+  const stale = items.filter((x) => !freshKeys.has(keyOf(x))).sort((a, b) => (age.get(keyOf(a)) ?? -1) - (age.get(keyOf(b)) ?? -1));
+  return [...shuffle(rng, fresh), ...stale];
+}
+
 export function freshItem(rng, items, used, keyOf = (x) => JSON.stringify(x)) {
-  const unused = items.filter((x) => !used.includes(keyOf(x)));
-  const item = pick(rng, unused.length ? unused : items);
-  used.push(keyOf(item));
-  if (used.length > items.length * 0.8) used.splice(0, used.length - Math.floor(items.length / 2));
+  const item = pick(rng, unusedOf(items, used, keyOf));
+  markUsed(used, [keyOf(item)]);
   return item;
 }
 
 export function freshItems(rng, items, used, count, keyOf = (x) => JSON.stringify(x)) {
   const out = [];
-  let taken = new Set();
   for (let i = 0; i < count; i++) {
-    let pool = items.filter((x) => !taken.has(keyOf(x)));
-    if (!pool.length) {
-      taken = new Set();
-      pool = items;
-    }
-    const unused = pool.filter((x) => !used.includes(keyOf(x)));
-    const item = pick(rng, unused.length ? unused : pool);
-    taken.add(keyOf(item));
-    used.push(keyOf(item));
-    if (used.length > items.length * 0.8) used.splice(0, used.length - Math.floor(items.length / 2));
+    const taken = new Set(out.map(keyOf));
+    let pool = unusedOf(items, used, keyOf).filter((x) => !taken.has(keyOf(x)));
+    if (!pool.length) pool = items.filter((x) => !taken.has(keyOf(x)));
+    if (!pool.length) pool = items;
+    const item = pick(rng, pool);
+    markUsed(used, [keyOf(item)]);
     out.push(item);
   }
   return out;

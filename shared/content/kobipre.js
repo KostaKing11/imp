@@ -1,7 +1,7 @@
 export default [
   {
-    name: "Škola",
-    items: [
+    "name": "Škola",
+    "items": [
       "Ko bi pre zaspao na kontrolnom i probudio se tek na zvono?",
       "Ko bi pre zaboravio da ima kontrolni dok ne uđe u učionicu?",
       "Ko bi pre prepisao ceo domaći pet minuta pre časa?",
@@ -23,12 +23,28 @@ export default [
       "Ko bi pre zaspao u autobusu prvih pet minuta ekskurzije?",
       "Ko bi pre pojeo užinu pre prvog časa?",
       "Ko bi pre zaboravio da preda test i odneo ga kući?",
-      "Ko bi pre učio celu noć za pogrešan predmet?"
+      "Ko bi pre učio celu noć za pogrešan predmet?",
+      "Ko bi pre pozdravio direktora sa „ćao, brate”?",
+      "Ko bi pre zaspao na školskoj priredbi dok je na bini?",
+      "Ko bi pre nagovorio ceo razred da ne dođe na čas?",
+      "Ko bi pre dobio keca jer je pisao šale umesto odgovora?",
+      "Ko bi pre zalepio žvaku ispod klupe i zaboravio gde?",
+      "Ko bi pre postao omiljeni učenik svih profesora?",
+      "Ko bi pre zaboravio ime svog razrednog?",
+      "Ko bi pre napisao domaći na ruci?",
+      "Ko bi pre došao u školu u subotu misleći da je petak?",
+      "Ko bi pre ubedio profesora da mu je pas pojeo domaći, a nema psa?",
+      "Ko bi pre pobedio profesora u raspravi?",
+      "Ko bi pre sakrio telefon u čarapu na kontrolnom?",
+      "Ko bi pre napravio celu prezentaciju od memova?",
+      "Ko bi pre zaspao na ekskurziji u muzeju?",
+      "Ko bi pre izgubio razred u gradu na ekskurziji?",
+      "Ko bi pre došao na čas sa kapom za spavanje?"
     ]
   },
   {
-    name: "Svakodnevica",
-    items: [
+    "name": "Svakodnevica",
+    "items": [
       "Ko bi pre zaspao u autobusu i probudio se na poslednjoj stanici?",
       "Ko bi pre izašao iz kuće u dve različite patike?",
       "Ko bi pre ispraznio ceo frižider u ponoć?",
@@ -50,12 +66,26 @@ export default [
       "Ko bi pre zalutao u sopstvenom kraju?",
       "Ko bi pre pročitao celu knjigu za jedan dan?",
       "Ko bi pre pravio palačinke u tri ujutru?",
-      "Ko bi pre ušao u svađu sa automatom za grickalice?"
+      "Ko bi pre ušao u svađu sa automatom za grickalice?",
+      "Ko bi pre zaspao dok se tušira?",
+      "Ko bi pre pojeo ceo paket keksa za jedan film?",
+      "Ko bi pre zaboravio da je pustio vodu u kadi?",
+      "Ko bi pre izašao napolje u pidžami po hleb?",
+      "Ko bi pre kupio deset istih majica?",
+      "Ko bi pre zaboravio ime sopstvenog komšije?",
+      "Ko bi pre ispekao kolač koji je tvrđi od cigle?",
+      "Ko bi pre pozdravio statuu misleći da je čovek?",
+      "Ko bi pre naručio picu u sedam ujutru?",
+      "Ko bi pre zaspao na stomatološkoj stolici?",
+      "Ko bi pre ušao u pogrešna kola na parkingu?",
+      "Ko bi pre ostavio telefon u frižideru?",
+      "Ko bi pre ostao satima u prodavnici čarapa?",
+      "Ko bi pre pozvao hitnu zbog pauka?"
     ]
   },
   {
-    name: "Žurka i izlasci",
-    items: [
+    "name": "Žurka i izlasci",
+    "items": [
       "Ko bi pre prvi zaigrao kad niko drugi ne igra?",
       "Ko bi pre zaspao na žurci pre ponoći?",
       "Ko bi pre pojeo sve grickalice pre nego što stignu gosti?",
@@ -77,12 +107,24 @@ export default [
       "Ko bi pre poklonio poklon koji je sam dobio prošle godine?",
       "Ko bi pre pričao na vratima još sat vremena posle „ćao”?",
       "Ko bi pre napravio grupu za izlazak i onda ne došao?",
-      "Ko bi pre zauzeo kauč i zaspao dok svi igraju igrice?"
+      "Ko bi pre zauzeo kauč i zaspao dok svi igraju igrice?",
+      "Ko bi pre došao na maskenbal kao sopstveni profesor?",
+      "Ko bi pre zaspao na koncertu omiljenog pevača?",
+      "Ko bi pre izgubio glas od pevanja posle jedne žurke?",
+      "Ko bi pre potrošio sve pare na prvom izlasku u mesecu?",
+      "Ko bi pre zaboravio na kojoj je stanici trebalo da siđe?",
+      "Ko bi pre pričao sa DJ-em umesto da igra?",
+      "Ko bi pre napravio TikTok usred rođendana?",
+      "Ko bi pre pobedio sve u karaokama?",
+      "Ko bi pre došao na žurku sa sopstvenim jastukom?",
+      "Ko bi pre predložio igru koju niko ne zna da igra?",
+      "Ko bi pre pojeo ceo rođendanski tort pre gašenja svećica?",
+      "Ko bi pre zaplesao sa konobarom?"
     ]
   },
   {
-    name: "Haos",
-    items: [
+    "name": "Haos",
+    "items": [
       "Ko bi pre preživeo zombi apokalipsu?",
       "Ko bi pre prvi nestao u horor filmu?",
       "Ko bi pre pokušao da pripitomi goluba?",
@@ -104,12 +146,26 @@ export default [
       "Ko bi pre izgubio raspravu sa papagajem?",
       "Ko bi pre pokušao da napravi raketu u dvorištu?",
       "Ko bi pre napisao ljubavnu pesmu sendviču?",
-      "Ko bi pre postao vođa pingvina na Antarktiku?"
+      "Ko bi pre postao vođa pingvina na Antarktiku?",
+      "Ko bi pre ušao u kavez sa lavom da napravi selfi?",
+      "Ko bi pre izgubio raspravu sa robotom za usisavanje?",
+      "Ko bi pre zaglavio u toboganu u akvaparku?",
+      "Ko bi pre slučajno osvojio takmičenje u jedenju ljutih krila?",
+      "Ko bi pre pokušao da proda svoj krevet na internetu?",
+      "Ko bi pre zaspao na rolerkosteru?",
+      "Ko bi pre otišao na Mesec i zaboravio pasoš?",
+      "Ko bi pre pobegao od guske u parku?",
+      "Ko bi pre pokušao da nauči mačku da donosi lopticu?",
+      "Ko bi pre napravio pakt sa vranama?",
+      "Ko bi pre ušao u Ginisovu knjigu rekorda zbog nečeg glupog?",
+      "Ko bi pre napravio sebi dvorac od kutija za picu?",
+      "Ko bi pre ostao zaglavljen u escape room-u preko noći?",
+      "Ko bi pre razgovarao sa duhom u staroj kući?"
     ]
   },
   {
-    name: "Budućnost",
-    items: [
+    "name": "Budućnost",
+    "items": [
       "Ko bi pre postao milioner pre tridesete?",
       "Ko bi pre otišao da živi na drugi kontinent?",
       "Ko bi pre postao poznat na internetu zbog neke gluposti?",
@@ -131,12 +187,24 @@ export default [
       "Ko bi pre radio posao koji još uvek ne postoji?",
       "Ko bi pre došao na godišnjicu mature kao potpuno druga osoba?",
       "Ko bi pre otišao u inostranstvo i vratio se jer mu fali burek?",
-      "Ko bi pre ostao u kontaktu sa celom ovom ekipom zauvek?"
+      "Ko bi pre ostao u kontaktu sa celom ovom ekipom zauvek?",
+      "Ko bi pre postao poznati kuvar?",
+      "Ko bi pre postao YouTuber sa milion pratilaca?",
+      "Ko bi pre postao lekar?",
+      "Ko bi pre napravio aplikaciju koju svi koriste?",
+      "Ko bi pre živeo na farmi?",
+      "Ko bi pre postao glumac u sapunici?",
+      "Ko bi pre osvojio olimpijsku medalju?",
+      "Ko bi pre napisao pesmu koja postane hit?",
+      "Ko bi pre postao direktor ove škole?",
+      "Ko bi pre obišao ceo svet pre tridesete?",
+      "Ko bi pre postao astronaut?",
+      "Ko bi pre otvorio najbolju pekaru u gradu?"
     ]
   },
   {
-    name: "Internet i telefon",
-    items: [
+    "name": "Internet i telefon",
+    "items": [
       "Ko bi pre ostao bez baterije baš kad je najpotrebnije?",
       "Ko bi pre poslao poruku pogrešnoj osobi?",
       "Ko bi pre postao poznat zbog jednog jedinog videa?",
@@ -158,7 +226,19 @@ export default [
       "Ko bi pre upalio lampu na telefonu da bi tražio telefon?",
       "Ko bi pre odgovorio stikerom na ozbiljno pitanje?",
       "Ko bi pre slučajno pozvao nekog telefonom iz džepa?",
-      "Ko bi pre napravio meme od svake situacije?"
+      "Ko bi pre napravio meme od svake situacije?",
+      "Ko bi pre dobio ban u igrici za psovanje?",
+      "Ko bi pre napravio meme koji postane viralan?",
+      "Ko bi pre zaboravio da je kamera uključena na onlajn času?",
+      "Ko bi pre potrošio džeparac na skinove za jedan dan?",
+      "Ko bi pre napravio YouTube kanal o svom ljubimcu?",
+      "Ko bi pre izdržao 24 sata bez interneta?",
+      "Ko bi pre dobio pet hiljada lajkova na slici doručka?",
+      "Ko bi pre slučajno objavio story za sve umesto za bliske prijatelje?",
+      "Ko bi pre napravio sto profila u igrici?",
+      "Ko bi pre ostao budan da gleda strim do jutra?",
+      "Ko bi pre pobedio u Brawl Starsu sa zatvorenim očima?",
+      "Ko bi pre postao moderator na Discordu?"
     ]
   }
 ];

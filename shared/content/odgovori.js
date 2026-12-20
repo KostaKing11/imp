@@ -1,7 +1,7 @@
 export default [
   {
-    name: "Škola",
-    items: [
+    "name": "Škola",
+    "items": [
       "Najgora stvar koju možeš da kažeš razredu kad uđeš na čas",
       "Pravi razlog zašto domaći nije urađen",
       "Novi predmet koji bi trebalo uvesti u sve škole",
@@ -23,12 +23,25 @@ export default [
       "Šta će pisati u udžbeniku istorije o našoj generaciji",
       "Najčudnija stvar koju možeš da poneseš za užinu",
       "Šta bi pisalo na tabli prvog dana škole 2100. godine",
-      "Najgori mogući odgovor kad te profesor prozove, a nisi slušao/la"
+      "Najgori mogući odgovor kad te profesor prozove, a nisi slušao/la",
+      "Najgori naslov za školske novine",
+      "Šta bi pisalo na plakatu za izbor predsednika odeljenja",
+      "Pravi razlog zašto se zvono uvek pokvari baš na odmoru",
+      "Najgore što možeš da napišeš u spomenaru profesora",
+      "Šta bi bio predmet za koji ne moraš da učiš",
+      "Najgora tema za pismeni iz srpskog ikad",
+      "Šta zapravo radi domar kad ga niko ne vidi",
+      "Najgore ime za školsku sekciju",
+      "Šta stoji u tajnom pravilniku za profesore",
+      "Najgore pitanje na prijemnom ispitu",
+      "Šta bi bila najgora školska uniforma",
+      "Najbolji način da se preživi šest časova zaredom",
+      "Šta bi sadržao savršen školski bife"
     ]
   },
   {
-    name: "Svakodnevica",
-    items: [
+    "name": "Svakodnevica",
+    "items": [
       "Najgora stvar koju možeš da kažeš kad uđeš u pun lift",
       "Šta tvoj frižider misli o tebi",
       "Najgori mogući ukus sladoleda",
@@ -50,12 +63,25 @@ export default [
       "Šta se zapravo nalazi na dnu svakog ranca",
       "Najgori razlog da zakasniš na autobus",
       "Šta bi se desilo da mačke dobiju telefone",
-      "Najgora rečenica za početak razgovora sa nepoznatim"
+      "Najgora rečenica za početak razgovora sa nepoznatim",
+      "Najgore što možeš da kažeš na prvom sastanku",
+      "Šta bi napisao/la na poruci zalepljenoj na frižider za celu porodicu",
+      "Najgore ime za psa",
+      "Najgore ime za mačku",
+      "Šta kažu ljudi koji pričaju telefonom preglasno u autobusu",
+      "Najgori ukus žvake",
+      "Pravi razlog zašto je red u pošti uvek dugačak",
+      "Najgore što možeš da kažeš na slavi",
+      "Najgora rečenica za početak poruke od mame",
+      "Šta stvarno piše na papiriću koji je neko ispustio na ulici",
+      "Najgori naziv za kafić u Beogradu",
+      "Šta radi tvoj usisivač kad ga niko ne gleda",
+      "Najčudniji predmet koji bi držao/la na noćnom stočiću"
     ]
   },
   {
-    name: "Izmišljeno",
-    items: [
+    "name": "Izmišljeno",
+    "items": [
       "Probudiš se kao golub. Šta prvo radiš?",
       "Vanzemaljci su sleteli u park. Šta prvo kažu?",
       "Tvoj krevet je oživeo i ima samo jednu molbu. Koju?",
@@ -77,12 +103,25 @@ export default [
       "Biljke su se pobunile protiv ljudi. Njihov prvi zahtev?",
       "Dobiješ milion dinara, ali moraš sve da potrošiš u jednoj radnji. Gde i na šta?",
       "Tvoj odraz u ogledalu počne da ti odgovara. Šta kaže?",
-      "Možeš da razgovaraš sa jednom životinjom. Kojom i šta je pitaš?"
+      "Možeš da razgovaraš sa jednom životinjom. Kojom i šta je pitaš?",
+      "Probudiš se kao tvoj profesor. Šta prvo radiš?",
+      "Postaneš nevidljiv na jedan sat. Gde ideš?",
+      "Tvoja mačka dobije posao. Koji?",
+      "Telefon ti je postao živ i ljut je na tebe. Zašto?",
+      "Možeš da izbrišeš jedan dan iz kalendara. Koji i zašto?",
+      "Dobiješ moć da svako mora da kaže istinu kad ga pogledaš. Koga prvo gledaš?",
+      "Hrana počne da priča pre nego što je pojedeš. Šta kaže burek?",
+      "Kraljica Engleske ti dolazi na ručak. Šta služiš?",
+      "Nađeš lampu sa duhom, ali ispunjava samo glupe želje. Koja je prva?",
+      "Postaneš jedini čovek koji razume golubove. Šta ti kažu?",
+      "Probudiš se u Minecraftu. Prvi potez?",
+      "Možeš da pozoveš bilo koga iz istorije na pizzu. Koga i šta ga pitaš?",
+      "Zameniš telo sa svojim ljubimcem. Šta prvo radiš?"
     ]
   },
   {
-    name: "Filmovi i igrice",
-    items: [
+    "name": "Filmovi i igrice",
+    "items": [
       "Naslov najgoreg mogućeg nastavka nekog poznatog filma",
       "Ime i moć najbeskorisnijeg superheroja",
       "Najgora poslednja rečenica u horor filmu",
@@ -104,12 +143,25 @@ export default [
       "Najgori zvuk za level up",
       "Rečenica koju svaki trejler mora da ima, samo gora",
       "Prva misija u igrici o tvom jutru",
-      "Šifra za varanje u stvarnom životu i šta tačno radi"
+      "Šifra za varanje u stvarnom životu i šta tačno radi",
+      "Naslov filma o životu jednog goluba",
+      "Najgori mogući superheroj iz Srbije",
+      "Šta bi bila najdosadnija igrica na svetu",
+      "Opis trejlera za film o tvom ponedeljku",
+      "Najgora moguća pesma za kraj filma",
+      "Šta likovi iz crtaća rade kad se ugasi TV",
+      "Naslov nove sezone serije o našem razredu",
+      "Najgora rečenica koju heroj može da kaže zlikovcu",
+      "Igrica čiji je jedini cilj da staviš veš u mašinu",
+      "Novi lik u Brawl Starsu i šta mu je moć",
+      "Šta Mario zapravo radi kad spase princezu",
+      "Šta bi bio najgori Pokémon",
+      "Najgori naziv za Marvel film"
     ]
   },
   {
-    name: "Budućnost",
-    items: [
+    "name": "Budućnost",
+    "items": [
       "Šta će pisati na tvojoj vizitkarti za 20 godina",
       "Najbitniji izum 2050. godine",
       "Šta će deca u budućnosti misliti da je bilo najgluplje kod nas",
@@ -131,12 +183,25 @@ export default [
       "Najčudniji zakon budućnosti",
       "Kućni robot budućnosti ima samo jednu funkciju. Koju?",
       "Kako će ljudi za 50 godina da se pozdravljaju",
-      "Šta će deca u budućnosti raditi na velikom odmoru"
+      "Šta će deca u budućnosti raditi na velikom odmoru",
+      "Prva stvar koju ćeš kupiti kad dobiješ platu",
+      "Najgori posao za robota",
+      "Šta će deca 2080. godine misliti o TikToku",
+      "Pesma koja će biti hit 2045. godine",
+      "Šta će pisati na tvojoj kući za 30 godina",
+      "Kako će izgledati škola 2070.",
+      "Najgora odluka koju će čovečanstvo doneti",
+      "Šta će biti najskuplja stvar na svetu za 50 godina",
+      "Šta ćeš raditi u penziji",
+      "Najčudnija stvar koju će imati svaki stan u budućnosti",
+      "Prvi recept za hranu na Marsu",
+      "Kako će se zvati prvi beogradski grad na Mesecu",
+      "Šta će biti novi Minecraft za 20 godina"
     ]
   },
   {
-    name: "Dopuni rečenicu",
-    items: [
+    "name": "Dopuni rečenicu",
+    "items": [
       "Moj tajni talenat je ___.",
       "Kad niko ne gleda, ja ___.",
       "Najbolji način da preživiš ponedeljak je ___.",
@@ -158,7 +223,20 @@ export default [
       "Moj omiljeni način da odugovlačim učenje je ___.",
       "Ako me nema na času, verovatno sam ___.",
       "Najgori poklon za rođendan je ___.",
-      "Kad bi moj telefon mogao da priča, rekao bi ___."
+      "Kad bi moj telefon mogao da priča, rekao bi ___.",
+      "Najbolji izgovor za sve je ___.",
+      "Kad sam bio/la mali/a, mislio/la sam da ___.",
+      "Ako ikad budem slavan/na, to će biti zbog ___.",
+      "Ono što me najviše nervira kod ljudi je ___.",
+      "Moja supermoć bi bila ___.",
+      "Najlepše na raspustu je ___.",
+      "Ne bih mogao/la da živim bez ___.",
+      "Moja omiljena reč je ___.",
+      "Najveća misterija mog života je ___.",
+      "Ovoj školi najviše fali ___.",
+      "Ako bih imao/la robota, nazvao/la bih ga ___.",
+      "Najbolji dan u nedelji je ___, jer ___.",
+      "Kad sam gladan/na, postajem ___."
     ]
   }
 ];

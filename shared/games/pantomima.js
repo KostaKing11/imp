@@ -36,7 +36,7 @@ export default {
     s.rounds = ctx.opts.rounds ?? 1;
     s.skipLimit = ctx.opts.skips ?? 2;
     s.deckSize = Math.ceil(s.seconds / 4) + 8;
-    s.pool = makePool(rng, items, ctx.memory, s.rounds * s.players.length * Math.ceil(s.seconds / 10));
+    s.pool = makePool(rng, items, ctx.memory);
     s.cursor = 0;
     s.seed = randInt(rng, 1e9) + 1;
     s.teamMin = 2;

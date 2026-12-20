@@ -20,10 +20,10 @@ function voteAll(s, target) {
   }
 }
 
-test("spijun: sadržaj ima 45+ lokacija, 7-8 uloga i bez duplikata", () => {
+test("spijun: sadržaj ima 200+ lokacija, 7-8 uloga i bez duplikata", () => {
   const places = CONTENT.spijun.flatMap((c) => c.items.map((i) => i.place));
-  assert.ok(CONTENT.spijun.length >= 4 && CONTENT.spijun.length <= 5);
-  assert.ok(places.length >= 45);
+  assert.ok(CONTENT.spijun.length >= 4);
+  assert.ok(places.length >= 200);
   assert.equal(new Set(places).size, places.length);
   for (const c of CONTENT.spijun) for (const i of c.items) assert.ok(i.roles.length >= 7 && i.roles.length <= 8, i.place);
 });

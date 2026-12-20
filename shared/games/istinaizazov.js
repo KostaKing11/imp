@@ -1,4 +1,4 @@
-import { baseState, startPhase, nameOf, addPoints, enabledItems, shuffle, must } from "../kit.js";
+import { baseState, startPhase, nameOf, addPoints, enabledItems, shuffle, markUsed, must } from "../kit.js";
 import { makePool } from "../redom.js";
 
 const COLOR = "#4A6BFF";
@@ -37,7 +37,7 @@ export default {
     const order = shuffle(rng, s.players.map((p) => p.id));
     s.turns = [];
     for (let r = 0; r < s.rounds; r++) for (const pid of order) s.turns.push({ pid, round: r + 1, kind: null, text: null, result: null });
-    for (const k of Object.keys(KINDS)) s.decks[k] = makePool(rng, s.decks[k], (ctx.memory[k] ??= {}), s.turns.length);
+    for (const k of Object.keys(KINDS)) s.decks[k] = makePool(rng, s.decks[k], (ctx.memory[k] ??= {}));
     s.cursor = { istina: 0, izazov: 0 };
     s.index = 0;
     s.players.forEach((p) => addPoints(s, p.id, 0));
@@ -124,6 +124,7 @@ function startTurn(s) {
 function drawTask(s, t) {
   const deck = s.decks[t.kind];
   t.text = deck[s.cursor[t.kind]++ % deck.length];
+  if (s.memory) markUsed(((s.memory[t.kind] ??= {}).used ??= []), [t.text]);
   startPhase(s, "task");
 }
 
