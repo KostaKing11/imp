@@ -51,6 +51,9 @@
   --r-s: 12px;
   --r-m: 18px;
   --r-l: 26px;
+  --r-min: 4px;
+  --rb: 0px;
+  --ri: max(calc(var(--ro, 0px) - var(--rp, 0px) - var(--rb)), var(--r-min));
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -395,8 +398,12 @@ button {
   grid-template-columns: 1fr 1fr;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: var(--s1);
+  --ro: 16px;
+  --rp: var(--s1);
+  --rb: 1px;
+  --ri: max(calc(var(--ro) - var(--rp) - var(--rb)), var(--r-min));
+  border-radius: var(--ro);
+  padding: var(--rp);
   height: 54px;
 }
 .seg button {
@@ -406,7 +413,7 @@ button {
   font-size: 14.5px;
   color: var(--dim);
   transition: color 0.25s;
-  border-radius: 12px;
+  border-radius: var(--ri);
 }
 .seg button.on {
   color: var(--text);
@@ -415,7 +422,7 @@ button {
   position: absolute;
   top: 4px;
   bottom: 4px;
-  border-radius: 12px;
+  border-radius: var(--ri);
   background: var(--surface-3);
   box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.6);
   transition: left 0.32s var(--ease-out) 0.04s, right 0.32s var(--ease-out);
@@ -726,14 +733,18 @@ button {
   align-items: center;
   gap: var(--s1);
   background: var(--surface-2);
-  border-radius: 14px;
-  padding: var(--s1);
+  --ro: 14px;
+  --rp: var(--s1);
+  --rb: 0px;
+  --ri: max(calc(var(--ro) - var(--rp) - var(--rb)), var(--r-min));
+  border-radius: var(--ro);
+  padding: var(--rp);
   flex: none;
 }
 .stepper button {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--ri);
   display: grid;
   place-items: center;
   font-size: 22px;
@@ -2135,7 +2146,7 @@ textarea.field {
   font-weight: 800;
   font-size: 13px;
   padding: var(--s1) var(--s2);
-  border-radius: 99px;
+  border-radius: var(--ri);
   background: var(--accent);
   color: var(--brand-ink);
   flex: none;
@@ -2149,8 +2160,12 @@ textarea.field {
   display: flex;
   flex-direction: column;
   gap: var(--s2);
-  padding: var(--s3);
-  border-radius: 18px;
+  --ro: 18px;
+  --rp: var(--s3);
+  --rb: 1px;
+  --ri: max(calc(var(--ro) - var(--rp) - var(--rb)), var(--r-min));
+  padding: var(--rp);
+  border-radius: var(--ro);
   background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line));
   animation: fade-up 0.45s var(--ease-out) both;
@@ -2584,8 +2599,12 @@ textarea.field {
   display: flex;
   flex-direction: column;
   gap: var(--s2);
-  padding: var(--s3);
-  border-radius: var(--r-m);
+  --ro: var(--r-m);
+  --rp: var(--s3);
+  --rb: 1px;
+  --ri: max(calc(var(--ro) - var(--rp) - var(--rb)), var(--r-min));
+  padding: var(--rp);
+  border-radius: var(--ro);
   background: color-mix(in srgb, var(--tc) 10%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--tc) 32%, transparent);
   min-width: 0;
@@ -2608,7 +2627,7 @@ textarea.field {
   gap: var(--s2);
   height: 48px;
   padding: 0 var(--s2);
-  border-radius: var(--r-s);
+  border-radius: var(--ri);
   background: var(--surface-2);
   border: 1px solid var(--line);
   font-weight: 650;
