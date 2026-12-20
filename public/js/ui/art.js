@@ -39,12 +39,6 @@ function pie(cx, cy, r, a0, a1) {
   return `M${cx} ${cy}L${p(a0)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p(a1)}Z`;
 }
 
-function mix(a, b, t) {
-  const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
-  const [x, y] = [h(a), h(b)];
-  return `#${x.map((v, i) => Math.round(v * t + y[i] * (1 - t)).toString(16).padStart(2, "0")).join("")}`;
-}
-
 const Q = (x, y, k = 1) => `M${x - 5 * k} ${y - 6 * k}a${5.5 * k} ${5.5 * k} 0 1 1 ${7.5 * k} ${5.2 * k}c${-1.8 * k} ${0.9 * k} ${-2.5 * k} ${2 * k} ${-2.5 * k} ${4 * k}v${1.4 * k}`;
 
 const ART = {
@@ -321,26 +315,13 @@ function Glyph({ id, layers }) {
   });
 }
 
-function Tile({ id, color }) {
-  const gid = `t-${id}`;
-  return html`
-    <defs>
-      <radialGradient id=${gid} cx="0.32" cy="0.22" r="0.95">
-        <stop offset="0" stop-color=${mix(color, "#241f42", 0.26)} />
-        <stop offset="1" stop-color=${mix(color, "#0c0b16", 0.07)} />
-      </radialGradient>
-    </defs>
-    <rect x="4" y="4" width="112" height="112" rx="27" fill=${`url(#${gid})`} />`;
-}
-
-export function Art({ id, color = "#9B5DE5", tile = true }) {
+export function Art({ id, color = "#9B5DE5" }) {
   const draw = ART[id];
   return html`<svg viewBox="0 0 120 120" aria-hidden="true">
-    ${tile && html`<${Tile} id=${id} color=${color} />`}
     ${draw ? html`<${Glyph} id=${id} layers=${draw()} />` : html`<circle cx="60" cy="60" r="30" fill=${color} />`}
   </svg>`;
 }
 
 export function BombArt() {
-  return html`<${Art} id="bomba" color="#FF6A2B" tile=${false} />`;
+  return html`<${Art} id="bomba" color="#FF6A2B" />`;
 }

@@ -80,7 +80,7 @@ export function Settings() {
         <span class="label">Pozadina</span>
         <div class="opts">
           ${THEMES.map(
-            ([id, name, bg, glow]) => html`<button key=${id} class=${`opt ${s.theme === id ? "on" : ""}`} style=${{ minHeight: "84px", background: `radial-gradient(120% 90% at 50% 0%, ${glow}, ${bg} 70%)` }} onClick=${() => update((st) => (st.theme = id))}>
+            ([id, name, bg, glow]) => html`<button key=${id} class=${`opt theme-opt ${s.theme === id ? "on" : ""}`} style=${{ minHeight: "84px", background: `radial-gradient(120% 90% at 50% 0%, ${glow}, ${bg} 70%)` }} onClick=${() => update((st) => (st.theme = id))}>
               <span>${name}</span>
             </button>`,
           )}
