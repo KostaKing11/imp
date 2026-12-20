@@ -271,7 +271,7 @@ export function Home() {
   };
 
   const card = (g, i) => html`<${GameCard} key=${g.id} index=${i} game=${g} count=${count} fav=${isFav(g)} picked=${multi && room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`;
-  const offHead = () => catHead("h-off", "Za drugi broj igrača", `Ne može sa ${count}`);
+  const offHead = () => catHead("h-off", "Za drugi broj igrača");
   const groups = () => {
     const off = games.filter((g) => !fits(g));
     return [
