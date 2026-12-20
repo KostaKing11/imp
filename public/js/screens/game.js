@@ -1,11 +1,13 @@
 import { html, useState } from "../lib.js";
 import { gameById, defaultOptions, playerProblem } from "/shared/runner.js";
 import { CONTENT } from "/shared/content/index.js";
-import { useStore, update, countPlay } from "../store.js";
+import { useStore, update, countPlay, toggleFav } from "../store.js";
 import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
 import { Topbar, Button, Toggle, Stepper, toast } from "../ui/kit.js";
 import { Art } from "../ui/art.js";
+import { Icon } from "../ui/icons.js";
+import { buzz } from "../haptic.js";
 
 export function categoryNames(source, custom) {
   return [...(CONTENT[source] ?? []), ...(custom?.[source] ?? [])].map((c) => c.name);
@@ -88,6 +90,23 @@ export function Rules({ game }) {
   </div>`;
 }
 
+function FavButton({ on, onToggle }) {
+  const [bump, setBump] = useState(0);
+  return html`<button
+    class=${`icon-btn fav-btn ${on ? "on" : ""}`}
+    aria-label=${on ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}
+    aria-pressed=${on}
+    onClick=${() => {
+      buzz(on ? 8 : 14);
+      setBump(Date.now());
+      onToggle();
+    }}
+  >
+    <span class=${`fav-ico ${bump ? "pop" : ""}`} key=${bump}><${Icon} name="star" fill=${on ? "currentColor" : "none"} /></span>
+    ${on && bump > 0 && html`<span class="fav-burst" key=${`b${bump}`} aria-hidden="true">${[0, 1, 2, 3, 4, 5].map((i) => html`<i style=${{ "--a": `${i * 60 + 30}deg` }}></i>`)}</span>`}
+  </button>`;
+}
+
 export function GamePage({ id }) {
   const s = useStore();
   const n = useNet();
@@ -139,7 +158,7 @@ export function GamePage({ id }) {
   }
 
   return html`<div class="screen" style=${{ "--accent": game.color, "--brand-ink": "#0c0b16" }}>
-    <${Topbar} onBack=${back} />
+    <${Topbar} onBack=${back} right=${html`<${FavButton} on=${(s.favs ?? []).includes(id)} onToggle=${() => toggleFav(id)} />`} />
     <div class="scroll"><div class="wrap">
       <div class="hero fade-up" style=${{ "--gc": game.color }}>
         <div class="art"><${Art} id=${game.id} color=${game.color} /></div>

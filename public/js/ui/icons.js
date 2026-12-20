@@ -29,12 +29,14 @@ const P = {
   list: "M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01",
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z",
   sad: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M8.5 16c1-1.2 2.2-1.8 3.5-1.8s2.5.6 3.5 1.8 M9 10h.01 M15 10h.01",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z M20 20l-4.2-4.2",
+  star: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8L12 3.5Z",
   mask: "M4 6c3 1.2 13 1.2 16 0 .5 6-2 12-8 12S3.5 12 4 6Z M8.5 11c.8-.6 1.7-.6 2.5 0 M13 11c.8-.6 1.7-.6 2.5 0",
 };
 
-export function Icon({ name, size }) {
+export function Icon({ name, size, fill = "none" }) {
   const d = P[name] ?? "";
-  return html`<svg viewBox="0 0 24 24" width=${size} height=${size} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
+  return html`<svg viewBox="0 0 24 24" width=${size} height=${size} fill=${fill} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 }
 
 const MARK = [

@@ -211,7 +211,7 @@ function fitViewport() {
   const reveal = (delay) => {
     setTimeout(() => {
       const el = document.activeElement;
-      if (!el?.matches?.("input, textarea")) return;
+      if (!el?.matches?.("input, textarea") || el.closest(".search-box")) return;
       apply();
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
       const box = el.closest(".scroll, .play, .sheet");

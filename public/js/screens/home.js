@@ -1,14 +1,14 @@
-import { html, useState } from "../lib.js";
+import { html, useState, useRef, useEffect, useLayoutEffect } from "../lib.js";
 import { GAMES } from "/shared/runner.js";
 import { useStore, update } from "../store.js";
 import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
-import { go } from "../nav.js";
-import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf } from "../ui/kit.js";
+import { go, openLayer, closeLayer } from "../nav.js";
+import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf, plural } from "../ui/kit.js";
 import { Icon, Ring } from "../ui/icons.js";
 import { Art } from "../ui/art.js";
 import { PlayersSheet, ProfileSheet } from "./players.js";
 
-export function GameCard({ game, count, picked, onClick, index = 0 }) {
+export function GameCard({ game, count, picked, fav, onClick, index = 0 }) {
   const fits = count == null || (count >= game.players.min && count <= game.players.max);
   const range = game.players.max >= 20 ? `${game.players.min}+` : game.players.min === game.players.max ? `${game.players.min}` : `${game.players.min}–${game.players.max}`;
   return html`<button
@@ -17,7 +17,7 @@ export function GameCard({ game, count, picked, onClick, index = 0 }) {
     onClick=${onClick}
   >
     <div class="txt">
-      <div class="meta"><${Icon} name="users" size="14" /> ${range} igrača</div>
+      <div class="meta"><${Icon} name="users" size="14" /> ${range} igrača${fav && html`<span class="fav-star" role="img" aria-label="Omiljena"><${Icon} name="star" size="14" fill="currentColor" /></span>`}</div>
       <div class="name">${game.name}</div>
       <div class="tag">${fits || count == null ? game.tagline : count < game.players.min ? `Treba bar ${game.players.min} igrača.` : `Najviše ${game.players.max} igrača.`}</div>
     </div>
@@ -26,10 +26,11 @@ export function GameCard({ game, count, picked, onClick, index = 0 }) {
 }
 
 export const CATS = [
-  ["uljez", "Ko je uljez", "Neko blefira, nađite ga"],
-  ["pitanja", "Pitanja", "Odgovori, priznaj, izaberi"],
-  ["pogadjanje", "Pogađanje", "Čitajte misli i procenjujte"],
-  ["akcija", "Akcija", "Brzo, glasno, jedan telefon"],
+  ["uljez", "Uljezi i blef"],
+  ["pitanja", "Pitanja"],
+  ["pogadjanje", "Pogađanje"],
+  ["reci", "Reči"],
+  ["akcija", "Akcija"],
 ];
 const CAT_OF = {
   imp: "uljez",
@@ -38,25 +39,62 @@ const CAT_OF = {
   mafija: "uljez",
   blef: "uljez",
   tiktak: "uljez",
+  spijun: "uljez",
   kobipre: "pitanja",
   odgovori: "pitanja",
   istina: "pitanja",
   nikadnisam: "pitanja",
   ovoilionu: "pitanja",
+  istinaizazov: "pitanja",
+  paranoja: "pitanja",
+  kojenapisao: "pogadjanje",
   skala: "pogadjanje",
-  uskladi: "pogadjanje",
   procena: "pogadjanje",
   kosamja: "pogadjanje",
+  uskladi: "reci",
+  jednarec: "reci",
+  geografija: "reci",
   bomba: "akcija",
   nacelu: "akcija",
   pantomima: "akcija",
+  tabu: "akcija",
 };
 export const catOf = (id) => CAT_OF[id] ?? "pitanja";
+const catName = (id) => CATS.find(([k]) => k === catOf(id))[1];
+
+const KEYWORDS = {
+  imp: "uljez imposter impostor tajna reč laž glumi blef",
+  uljez: "uljez undercover druga reč tajna reč blef",
+  folirant: "uljez laž pitanje fake odgovor ne zna blef",
+  mafija: "uljez uloge werewolf vukodlak mafia noć grad ubica doktor detektiv",
+  blef: "uljez blef bluff laž dvoboj dvoje trag",
+  tiktak: "uljez vreme sekunde brojanje sat tajmer",
+  spijun: "uljez špijun spy spyfall lokacija mesto",
+  kobipre: "most likely ko bi pre glasanje prst upiri",
+  odgovori: "quiplash smešno odgovor glasanje pisanje najbolji",
+  istina: "dve istine laž two truths and a lie priče o sebi",
+  nikadnisam: "never have i ever nikad nisam prsti priznanje",
+  ovoilionu: "would you rather ovo ili ono dilema izbor većina",
+  skala: "wavelength skala talas spektar čitanje misli",
+  uskladi: "reči isto ista reč sinhronizacija same word misli",
+  procena: "procena broj estimation koliko blizu",
+  kosamja: "ko sam ja who am i poznati lik ličnost",
+  nacelu: "heads up čelo reč pogađanje nagib",
+  pantomima: "charades pantomima gluma pokreti bez reči",
+  bomba: "bomba hot potato vreme brzo fitilj eksplozija",
+  tabu: "taboo tabu zabranjene reči objašnjavanje",
+  istinaizazov: "truth or dare istina izazov",
+  paranoja: "paranoia paranoja šapat tajno pitanje",
+  kojenapisao: "ko je napisao who wrote it odgovor pogodi rukopis",
+  jednarec: "just one jedna reč trag saradnja",
+  geografija: "zanimljiva geografija scattergories slovo država grad reka",
+};
+
 const SORTS = [
-  ["rec", "Preporučeno", "Po grupama"],
-  ["plays", "Najigranije", "Vaše omiljene prve"],
-  ["new", "Najnovije", "Nove igre prve"],
-  ["az", "Po imenu", "Od A do Ž"],
+  ["rec", "Grupe"],
+  ["plays", "Najigranije"],
+  ["new", "Najnovije"],
+  ["az", "Po imenu"],
 ];
 function sortGames(list, sort, plays) {
   const order = new Map(GAMES.map((g, i) => [g.id, i]));
@@ -67,29 +105,185 @@ function sortGames(list, sort, plays) {
   return a;
 }
 
+const gamesWord = (n) => `${n} ${plural(n, "igra", "igre", "igara")}`;
+
+const fold = (s = "") =>
+  s
+    .toLowerCase()
+    .replace(/đ/g, "dj")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+const forms = (s) => {
+  const f = fold(s);
+  return f.includes("dj") ? [f, f.replace(/dj/g, "d")] : [f];
+};
+
+const INDEX = new Map();
+function indexOf(g) {
+  if (!INDEX.has(g.id)) {
+    const name = forms(g.name);
+    const tags = [...name, ...forms(KEYWORDS[g.id] ?? ""), ...forms(catName(g.id))].join(" ");
+    INDEX.set(g.id, { name, tags, all: [tags, ...forms(g.tagline ?? "")].join(" ") });
+  }
+  return INDEX.get(g.id);
+}
+
+function rank(g, q, words) {
+  const x = indexOf(g);
+  if (x.name.some((n) => n.startsWith(q))) return 0;
+  if (x.name.some((n) => ` ${n}`.includes(` ${q}`))) return 1;
+  if (x.name.some((n) => n.includes(q))) return 2;
+  if (words.every((w) => x.tags.includes(w))) return 3;
+  if (words.every((w) => x.all.includes(w))) return 4;
+  return -1;
+}
+
+export function searchGames(list, text, fits) {
+  const q = fold(text);
+  if (!q) return [];
+  const words = q.split(" ");
+  return list
+    .map((g) => [g, rank(g, q, words)])
+    .filter(([, r]) => r >= 0)
+    .sort(([a, ra], [b, rb]) => fits(b) - fits(a) || ra - rb)
+    .map(([g]) => g);
+}
+
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let query = "";
+
+function useSearch() {
+  const [q, setQ] = useState(query);
+  const [state, setState] = useState(query.trim() ? "shown" : "off");
+  const [vars, setVars] = useState(null);
+  const btn = useRef(null);
+  const input = useRef(null);
+  const set = (v) => {
+    query = v;
+    setQ(v);
+  };
+  const measure = () => {
+    const b = btn.current;
+    if (!b?.offsetParent) return;
+    setVars({ "--l": `${b.offsetLeft}px`, "--r": `${b.offsetParent.clientWidth - b.offsetLeft - b.offsetWidth}px` });
+  };
+  const open = () => {
+    measure();
+    setState("opening");
+  };
+  const close = () => {
+    set("");
+    if (reducedMotion()) return setState("off");
+    measure();
+    setState("closing");
+  };
+  const live = state === "opening" || state === "shown";
+  useEffect(() => {
+    if (!live) return;
+    const id = openLayer(close);
+    return () => closeLayer(id);
+  }, [live]);
+  useEffect(() => {
+    if (state !== "closing") return;
+    const t = setTimeout(() => setState("off"), 180);
+    return () => clearTimeout(t);
+  }, [state]);
+  useLayoutEffect(() => {
+    if (state !== "opening") return;
+    input.current?.focus({ preventScroll: true });
+    const box = input.current?.closest(".scroll");
+    const head = input.current?.closest(".list-head");
+    if (box && head) box.scrollTo({ top: Math.max(0, box.scrollTop + head.getBoundingClientRect().top - box.getBoundingClientRect().top - 8), behavior: reducedMotion() ? "auto" : "smooth" });
+  }, [state]);
+  return { q, set, state, live, vars, btn, input, open, close };
+}
+
+function SearchBox({ search }) {
+  const { q, set, state, vars, input, close } = search;
+  return html`<div class=${`search-box ${state}`} style=${vars}>
+    <span class="sx-ico"><${Icon} name="search" size="20" /></span>
+    <input
+      ref=${input}
+      type="search"
+      enterkeyhint="search"
+      placeholder="Traži igru"
+      aria-label="Traži igru"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      value=${q}
+      onInput=${(e) => set(e.currentTarget.value)}
+      onKeyDown=${(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") close();
+      }}
+      onBlur=${() => !query.trim() && close()}
+    />
+    <button class="sx-x" aria-label="Zatvori pretragu" onClick=${close}><${Icon} name="close" size="20" /></button>
+  </div>`;
+}
+
+function Pick({ on, title, note, onClick }) {
+  return html`<button class=${`pick ${note ? "" : "one"} ${on ? "on" : ""}`} onClick=${onClick}>
+    <div class="grow"><div class="pick-t">${title}</div>${note && html`<div class="pick-n">${note}</div>`}</div>
+  </button>`;
+}
+
+const sheetLabel = (text, first) => html`<div class="label" style=${{ display: "block", margin: `${first ? "0" : "var(--s5)"} var(--s1) var(--s2)` }}>${text}</div>`;
+
+const catHead = (key, label, note) => html`<div class="cat-head" key=${key}><span>${label}</span>${note && html`<small>${note}</small>`}</div>`;
+
 export function Home() {
   const s = useStore();
   const n = useNet();
   const [sheet, setSheet] = useState(null);
+  const search = useSearch();
   const multi = s.mode === "multi";
   const room = n.room;
   const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length || null;
   const available = multi ? GAMES.filter((g) => !g.onePhoneOnly) : GAMES;
   const fits = (g) => count == null || (count >= g.players.min && count <= g.players.max);
+  const favs = s.favs ?? [];
+  const isFav = (g) => favs.includes(g.id);
+  const favOnly = !!s.favOnly;
   const cat = CATS.some(([k]) => k === s.homeCat) ? s.homeCat : "all";
   const sort = SORTS.some(([k]) => k === s.homeSort) ? s.homeSort : "rec";
   const fitOnly = !!s.fitOnly && count != null;
-  const pool = available.filter((g) => (cat === "all" || catOf(g.id) === cat) && (!fitOnly || fits(g)));
+  const inCat = (g) => cat === "all" || catOf(g.id) === cat;
+  const shown = favOnly ? available.filter(isFav) : available;
+  const pool = shown.filter((g) => inCat(g) && (!fitOnly || fits(g)));
   const sorted = sortGames(pool, sort, s.plays ?? {});
   const grouped = cat === "all" && sort === "rec";
   const games = grouped ? sorted : [...sorted.filter(fits), ...sorted.filter((g) => !fits(g))];
   const firstOff = grouped || count == null ? -1 : games.findIndex((g) => !fits(g));
+  const filtered = cat !== "all" || fitOnly || favOnly;
+  const term = search.q.trim();
+  const found = term ? searchGames(available, term, fits) : null;
   const hasScores = Object.keys(s.scores).length > 0 || (multi && Object.keys(room?.scores ?? {}).length > 0);
 
   const setMode = (m) => {
     update((st) => (st.mode = m));
     if (m === "multi") connect();
   };
+
+  const card = (g, i) => html`<${GameCard} key=${g.id} index=${i} game=${g} count=${count} fav=${isFav(g)} picked=${multi && room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`;
+  const offHead = () => catHead("h-off", "Za drugi broj igrača", `Ne može sa ${count}`);
+  const groups = () => {
+    const off = games.filter((g) => !fits(g));
+    return [
+      ...CATS.map(([k, label]) => {
+        const list = games.filter((g) => catOf(g.id) === k && fits(g));
+        return list.length ? [catHead(`h-${k}`, label), ...list.map(card)] : null;
+      }),
+      off.length ? [offHead(), ...off.map(card)] : null,
+    ];
+  };
+  const list = found ?? games;
+  const empty = found ? `Nema igre za „${term}“` : favOnly && !shown.length ? "Još nema omiljenih igara" : "Nijedna igra ne odgovara ovom filteru.";
 
   return html`<div class="screen">
     <header class="topbar">
@@ -115,39 +309,30 @@ export function Home() {
             <${Icon} name="edit" size="20" />
           </button>`}
       <div class="gap-l"></div>
-      <div class="list-head">
+      <div class=${`list-head ${search.live ? "searching" : ""}`}>
         <div class="sort-label">
           <small>${multi && room ? (room.hostId === n.you ? "Izaberi igru · poređaj po" : "Predloži igru · poređaj po") : "Poređaj po"}</small>
           <b>${SORTS.find(([k]) => k === sort)[1]}</b>
         </div>
+        <button class="sq-btn" ref=${search.btn} aria-label="Traži igru" onClick=${search.open}><${Icon} name="search" size="20" /></button>
         <button class="sq-btn" aria-label="Poređaj igre" onClick=${() => setSheet({ kind: "sort" })}><${Icon} name="sort" size="20" /></button>
-        <button class=${`sq-btn ${cat !== "all" || fitOnly ? "on" : ""}`} aria-label="Filter" onClick=${() => setSheet({ kind: "filter" })}><${Icon} name="filter" size="20" /></button>
+        <button class=${`sq-btn ${filtered ? "on" : ""}`} aria-label="Filter" onClick=${() => setSheet({ kind: "filter" })}><${Icon} name="filter" size="20" /></button>
+        ${search.state !== "off" && html`<${SearchBox} search=${search} />`}
       </div>
-      ${(cat !== "all" || fitOnly) &&
+      ${filtered &&
+      !found &&
       html`<div class="active-filters">
+        ${favOnly && html`<button class="af" onClick=${() => update((st) => (st.favOnly = false))}>Omiljene<${Icon} name="close" size="14" /></button>`}
         ${cat !== "all" && html`<button class="af" onClick=${() => update((st) => (st.homeCat = "all"))}>${CATS.find(([k]) => k === cat)[1]}<${Icon} name="close" size="14" /></button>`}
         ${fitOnly && html`<button class="af" onClick=${() => update((st) => (st.fitOnly = false))}>Za ${count} igrača<${Icon} name="close" size="14" /></button>`}
       </div>`}
-      <div class="game-list">
-        ${games.length === 0 && html`<div class="empty">Nijedna igra ne odgovara ovom filteru.</div>`}
-        ${grouped
-          ? [
-              ...CATS.map(([k, label, note]) => {
-                const list = games.filter((g) => catOf(g.id) === k && fits(g));
-                if (!list.length) return null;
-                return html`<div class="cat-head" key=${`h-${k}`}><span>${label}</span><small>${note}</small></div>
-                  ${list.map((g, i) => html`<${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${multi && room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}`;
-              }),
-              (() => {
-                const off = games.filter((g) => !fits(g));
-                if (!off.length) return null;
-                return html`<div class="cat-head" key="h-off"><span>Za drugi broj igrača</span><small>Ne može sa ${count}</small></div>
-                  ${off.map((g, i) => html`<${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${multi && room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}`;
-              })(),
-            ]
-          : games.map((g, i) => html`
-          ${i === firstOff && firstOff > 0 && html`<div class="cat-head"><span>Za drugi broj igrača</span><small>Ne može sa ${count}</small></div>`}
-          <${GameCard} key=${g.id} index=${i} game=${g} count=${count} picked=${multi && room?.gameId === g.id} onClick=${() => go("game", { id: g.id })} />`)}
+      <div class=${`game-list ${search.live ? "searching" : ""}`}>
+        ${list.length === 0 && html`<div class="empty">${empty}</div>`}
+        ${found
+          ? found.map(card)
+          : grouped
+            ? groups()
+            : games.map((g, i) => [i === firstOff && firstOff > 0 ? offHead() : null, card(g, i)])}
       </div>
     </div></div>
     ${sheet?.kind === "players" && html`<${PlayersSheet} players=${s.players} onClose=${() => setSheet(null)} />`}
@@ -169,37 +354,38 @@ export function Home() {
     ${sheet?.kind === "sort" &&
     html`<${Sheet} title="Poređaj po" onClose=${() => setSheet(null)}>
       <div class="pick-grid">
-        ${SORTS.map(([k, label, note]) => html`<button class=${`pick ${sort === k ? "on" : ""}`} key=${k} onClick=${() => {
+        ${SORTS.map(([k, label]) => html`<${Pick} key=${k} on=${sort === k} title=${label} onClick=${() => {
           update((st) => (st.homeSort = k));
           setSheet(null);
-        }}>
-          <div class="grow"><div class="pick-t">${label}</div><div class="pick-n">${note}</div></div>
-        </button>`)}
+        }} />`)}
       </div>
     </${Sheet}>`}
     ${sheet?.kind === "filter" &&
     html`<${Sheet} title="Filter" onClose=${() => setSheet(null)}>
-      <div class="label" style=${{ display: "block", margin: "0 var(--s1) var(--s2)" }}>Vrsta igre</div>
+      ${sheetLabel("Prikaz", true)}
       <div class="pick-grid">
-        ${[["all", "Sve igre", `${available.length} igara`], ...CATS].map(([k, label, note]) => {
-          const n = k === "all" ? available.length : available.filter((g) => catOf(g.id) === k).length;
-          return html`<button key=${k} class=${`pick ${cat === k ? "on" : ""}`} onClick=${() => update((st) => (st.homeCat = k))}>
-            <div class="grow"><div class="pick-t">${label}</div><div class="pick-n">${n} ${n === 1 ? "igra" : n < 5 ? "igre" : "igara"}</div></div>
-          </button>`;
+        ${[
+          [false, "Sve igre", available.length],
+          [true, "Omiljene", available.filter(isFav).length],
+        ].map(([v, label, c]) => html`<${Pick} key=${String(v)} on=${favOnly === v} title=${label} note=${gamesWord(c)} onClick=${() => update((st) => (st.favOnly = v))} />`)}
+      </div>
+      ${sheetLabel("Vrsta igre")}
+      <div class="pick-grid">
+        ${[["all", "Sve vrste"], ...CATS].map(([k, label]) => {
+          const c = k === "all" ? shown.length : shown.filter((g) => catOf(g.id) === k).length;
+          return html`<${Pick} key=${k} on=${cat === k} title=${label} note=${gamesWord(c)} onClick=${() => update((st) => (st.homeCat = k))} />`;
         })}
       </div>
       ${count != null &&
-      html`<div class="label" style=${{ display: "block", margin: "var(--s5) var(--s1) var(--s2)" }}>Broj igrača</div>
+      html`${sheetLabel("Broj igrača")}
       <div class="pick-grid">
         ${[
-          [false, "Svi brojevi", available.filter((g) => cat === "all" || catOf(g.id) === cat).length],
-          [true, `Za ${count} igrača`, available.filter((g) => (cat === "all" || catOf(g.id) === cat) && fits(g)).length],
-        ].map(([v, label, n]) => html`<button key=${String(v)} class=${`pick ${!!s.fitOnly === v ? "on" : ""}`} onClick=${() => update((st) => (st.fitOnly = v))}>
-          <div class="grow"><div class="pick-t">${label}</div><div class="pick-n">${n} ${n === 1 ? "igra" : n < 5 && n > 0 ? "igre" : "igara"}</div></div>
-        </button>`)}
+          [false, "Svi brojevi", shown.filter(inCat).length],
+          [true, `Za ${count} igrača`, shown.filter((g) => inCat(g) && fits(g)).length],
+        ].map(([v, label, c]) => html`<${Pick} key=${String(v)} on=${!!s.fitOnly === v} title=${label} note=${gamesWord(c)} onClick=${() => update((st) => (st.fitOnly = v))} />`)}
       </div>`}
       <div class="gap-m"></div>
-      <${Button} onClick=${() => setSheet(null)}>Prikaži ${games.length} ${games.length === 1 ? "igru" : games.length < 5 ? "igre" : "igara"}</${Button}>
+      <${Button} onClick=${() => setSheet(null)}>Prikaži ${games.length} ${plural(games.length, "igru", "igre", "igara")}</${Button}>
     </${Sheet}>`}
   </div>`;
 }

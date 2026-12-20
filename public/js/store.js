@@ -23,6 +23,8 @@ const DEFAULT = () => ({
   homeCat: "all",
   homeSort: "rec",
   fitOnly: false,
+  favs: [],
+  favOnly: false,
 });
 
 export function countPlay(id) {
@@ -32,12 +34,19 @@ export function countPlay(id) {
   });
 }
 
+export function toggleFav(id) {
+  update((st) => {
+    const favs = st.favs ?? [];
+    st.favs = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
+  });
+}
+
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (raw && typeof raw === "object") {
       const base = DEFAULT();
-      return { ...base, ...raw, profile: { ...base.profile, ...raw.profile } };
+      return { ...base, ...raw, profile: { ...base.profile, ...raw.profile }, favs: Array.isArray(raw.favs) ? raw.favs : [] };
     }
   } catch {}
   return DEFAULT();

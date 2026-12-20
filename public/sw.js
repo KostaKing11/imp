@@ -1,4 +1,4 @@
-const CACHE = "krug-v16";
+const CACHE = "krug-v17";
 const CORE = ["/", "/css/app.css", "/js/app.js", "/vendor/preact.mjs", "/manifest.webmanifest", "/icons/icon-192.png", "/fonts/unbounded.woff2", "/fonts/onest.woff2"];
 
 self.addEventListener("install", (e) => {

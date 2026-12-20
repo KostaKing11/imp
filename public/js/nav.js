@@ -34,6 +34,17 @@ function push(entry) {
   else write();
 }
 
+function dropDead() {
+  let k = 0;
+  while (entries.length && entries[entries.length - 1].dead) {
+    entries.pop();
+    k += 1;
+  }
+  if (!k) return;
+  ignoreNext();
+  history.go(-k);
+}
+
 export function go(name, params = {}) {
   stack.push({ name, params });
   lastDir = "fwd";
@@ -112,6 +123,7 @@ window.addEventListener("popstate", () => {
   if (stack.length > 1) {
     stack.pop();
     lastDir = "back";
+    dropDead();
     emit();
   }
 });

@@ -39,7 +39,7 @@ export function WritePhase({ view, act, error }) {
   const form = useRef(null);
   const setAt = (i, v) => setValues((old) => old.map((x, j) => (j === i ? v : x)));
   const needMark = !!view.mark;
-  const filled = needMark ? values.every((v) => v.trim()) : values.some((v) => v.trim());
+  const filled = needMark ? values.every((v) => v.trim()) : view.allowEmpty || values.some((v) => v.trim());
   const onKey = (i) => (e) => {
     if (e.key !== "Enter" || i >= fields.length - 1) return;
     e.preventDefault();
@@ -58,13 +58,15 @@ export function WritePhase({ view, act, error }) {
       ${view.used?.length > 0 && html`<div class="dim" style=${{ fontSize: "13px" }}>Već bilo: ${view.used.join(", ")}</div>`}
       ${needMark && html`<div class="label">${view.mark.label}</div>`}
       ${fields.map(
-        (f, i) => html`<div class="row" key=${i} style=${{ gap: "var(--s2)" }}>
+        (f, i) => html`<div class=${view.labeled ? "field-labeled" : "row"} key=${i} style=${{ gap: view.labeled ? "var(--s1)" : "var(--s2)" }}>
+          ${view.labeled && f.label && html`<label class="label" for=${`wf-${i}`}>${f.label}</label>`}
           ${needMark &&
           html`<button type="button" class=${`chip ${mark === i ? "on" : ""}`} style=${{ height: "58px", minWidth: "58px", justifyContent: "center", "--accent": "var(--bad)" }} onClick=${() => setMark(i)} aria-label="Ovo je laž">
             ${mark === i ? "LAŽ" : i + 1}
           </button>`}
           <input
             ref=${i === 0 ? first : null}
+            id=${`wf-${i}`}
             class=${`field ${needMark && mark === i ? "marked" : ""}`}
             placeholder=${f.placeholder ?? f.label ?? ""}
             maxlength=${f.max ?? 80}

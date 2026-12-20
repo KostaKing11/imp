@@ -39,24 +39,28 @@ function pie(cx, cy, r, a0, a1) {
   return `M${cx} ${cy}L${p(a0)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p(a1)}Z`;
 }
 
+function figure(cx, base, k, col) {
+  return [circ(cx, base - 34 * k, 11 * k, col), path(`M${cx - 19 * k} ${base}a${19 * k} ${19 * k} 0 0 1 ${38 * k} 0Z`, col)];
+}
+
+function arrow(tx, ty, deg, len, col, half) {
+  const a = (deg * Math.PI) / 180;
+  const ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
+  const head = half * 2.9, wide = half * 2.3;
+  const pt = (back, side) => `${(tx - ux * back + px * side).toFixed(2)} ${(ty - uy * back + py * side).toFixed(2)}`;
+  const d = `M${pt(0, 0)}L${pt(head, wide)}L${pt(head, half)}L${pt(len, half)}L${pt(len, -half)}L${pt(head, -half)}L${pt(head, -wide)}Z`;
+  return s("path", { d, fill: col, stroke: col, "stroke-width": 3, "stroke-linejoin": "round" }, { sw: 3 });
+}
+
 const Q = (x, y, k = 1) => `M${x - 5 * k} ${y - 6 * k}a${5.5 * k} ${5.5 * k} 0 1 1 ${7.5 * k} ${5.2 * k}c${-1.8 * k} ${0.9 * k} ${-2.5 * k} ${2 * k} ${-2.5 * k} ${4 * k}v${1.4 * k}`;
 
 const ART = {
   imp: () => [
+    [...figure(31, 80, 0.95, P), ...figure(89, 80, 0.95, C)],
     [
-      circ(28, 72, 17, P), circ(23, 70, 2.6, W, nc), circ(33, 70, 2.6, W, nc),
-      circ(92, 72, 17, C), circ(87, 70, 2.6, K, nc), circ(97, 70, 2.6, K, nc),
-    ],
-    [
-      path("M43 48C38 42 37 35 39 27c5 4 10 7.5 14 12Z", Y),
-      path("M77 48C82 42 83 35 81 27c-5 4-10 7.5-14 12Z", Y),
-      circ(60, 64, 26, "#FF4D5E"),
-      path("M45 57.5c3.5-3 9-3.4 13 .5-4 3-9.5 3-13-.5Z", W, nc),
-      path("M75 57.5c-3.5-3-9-3.4-13 .5 4 3 9.5 3 13-.5Z", W, nc),
-      circ(54.5, 58.2, 2.8, K, nc), circ(71, 58.2, 2.8, K, nc),
-      line("M44 51l13 3.5M76 51l-13 3.5", K, 4.5, nc),
-      path("M48 70c7 7 17 7 24 0-2 8-6.5 11-12 11s-10-3-12-11Z", K, nc),
-      path("M53 72.5l2 4 2-3.4ZM67 72.5l-2 4-2-3.4Z", W, nc),
+      ...figure(60, 96, 1.45, R),
+      rect(37, 38, 46, 17, 8.5, K, null, nc),
+      circ(49.5, 46.5, 3.6, W, nc), circ(70.5, 46.5, 3.6, W, nc),
     ],
   ],
 
@@ -86,14 +90,14 @@ const ART = {
   ],
 
   kobipre: () => [
-    [Y, R, C, G].flatMap((col, i) => {
-      const t = `rotate(${i * 90} 60 60)`;
-      return [at(line("M22 22l14 14", col, 9), t), at(path("M45 31l1 15-15-1Z", col), t)];
-    }),
     [
-      circ(60, 53, 10, W),
-      path("M44 77c0-9 7-14 16-14s16 5 16 14Z", "#7C7CFF"),
+      circ(60, 50, 10.5, W),
+      path("M42 78a18 15 0 0 1 36 0Z", "#7C7CFF"),
     ],
+    [45, 135, 225, 315].map((d, i) => {
+      const a = (d * Math.PI) / 180;
+      return arrow(60 - 32 * Math.cos(a), 63 - 32 * Math.sin(a), d, 25, [Y, R, C, G][i], 4.5);
+    }),
   ],
 
   odgovori: () => [
@@ -199,38 +203,36 @@ const ART = {
 
   kosamja: () => [
     [
-      circ(60, 78, 25, C),
-      circ(51, 81, 3.4, K, nc), circ(69, 81, 3.4, K, nc),
-      circ(52.2, 79.6, 1.2, W, nc), circ(70.2, 79.6, 1.2, W, nc),
-      circ(60, 92, 3.6, K, nc),
+      circ(60, 74, 29, C),
+      circ(50, 79, 3.4, K, nc), circ(70, 79, 3.4, K, nc),
+      circ(51.2, 77.6, 1.2, W, nc), circ(71.2, 77.6, 1.2, W, nc),
+      circ(60, 91, 3.6, K, nc),
     ],
     [
-      rect(37, 24, 46, 36, 10, "#F72585", "rotate(-7 60 42)"),
-      at(line(Q(60, 41, 1.35), W, 5.5, nc), "rotate(-7 60 42)"),
-      at(circ(60, 52.5, 3.3, W, nc), "rotate(-7 60 42)"),
+      rect(37, 16, 46, 40, 11, "#F72585"),
+      line(Q(60, 36.5, 1.3), W, 5.5, nc),
+      circ(60, 48, 3.3, W, nc),
     ],
     [
-      path(star(96, 28, 7, 2.4, 4), Y),
-      path(star(22, 48, 5, 1.8, 4), Y),
+      path(star(20, 34, 6.5, 2.2, 4), Y),
+      path(star(100, 34, 6.5, 2.2, 4), Y),
     ],
   ],
 
   nacelu: () => [
     [
-      circ(60, 80, 24, Y),
-      line("M50 82q3-3 6 0M64 82q3-3 6 0", K, 3.6, nc),
-      path("M53 90c4 4.5 10 4.5 14 0Z", K, nc),
+      circ(60, 78, 26, Y),
+      line("M47 78q4-4 8 0M65 78q4-4 8 0", K, 3.6, nc),
+      path("M51 87c5 6 13 6 18 0Z", K, nc),
     ],
     [
-      rect(33, 32, 54, 32, 9, G),
-      rect(38.5, 37.5, 43, 21, 5, "#1b3b31", null, nc),
-      line("M45 45h30M50 52h20", W, 4, nc),
+      rect(28, 20, 64, 38, 10, G),
+      rect(34, 26, 52, 26, 5, "#1b3b31", null, nc),
+      line("M44 35h32M50 43.5h20", W, 4.2, nc),
     ],
     [
-      line("M20 40c-5 9-5 19 0 28", R, 6),
-      path("M14 64l7 9 4-11Z", R, nc),
-      line("M100 40c5 9 5 19 0 28", C, 6),
-      path("M106 44l-7-9-4 11Z", C, nc),
+      line("M16 28q-6 11 0 22", R, 5.5),
+      line("M104 28q6 11 0 22", C, 5.5),
     ],
   ],
 
@@ -247,16 +249,10 @@ const ART = {
 
   ovoilionu: () => [
     [
-      path("M60 24A36 36 0 0 0 60 96Z", C),
-      line("M48 60H32m6-7-7 7 7 7", K, 5, nc),
-    ],
-    [
-      path("M60 24A36 36 0 0 1 60 96Z", O),
-      line("M72 60h16m-6-7 7 7-7 7", K, 5, nc),
-    ],
-    [
-      rect(49, 49, 22, 22, 6, "#F15BB5", "rotate(45 60 60)"),
-      circ(60, 60, 3.4, W, nc),
+      line("M60 98V73", W, 12),
+      circ(60, 57, 10, "#F15BB5"),
+      arrow(25, 22, 225, 34, C, 6.5),
+      arrow(95, 22, 315, 34, O, 6.5),
     ],
   ],
 
@@ -284,6 +280,83 @@ const ART = {
     [
       line("M58 60L92 26", W, 6),
       path("M92 26l2-14 6 8 8 6-14 2Z", R),
+    ],
+  ],
+  tabu: () => [
+    [
+      path("M26 18h56a12 12 0 0 1 12 12v32a12 12 0 0 1-12 12H52L37 86V74H26a12 12 0 0 1-12-12V30a12 12 0 0 1 12-12Z", "#6BF24F"),
+      line("M30 37h46M30 52h28", K, 6, nc),
+    ],
+    [
+      circ(86, 84, 20, W),
+      s("circle", { cx: 86, cy: 84, r: 20, fill: "none", stroke: R, "stroke-width": 7.5 }, { sw: 7.5 }),
+      line("M72.5 97.5l27-27", R, 7.5),
+    ],
+  ],
+
+  istinaizazov: () => [
+    [
+      circ(46, 48, 30, "#4A6BFF"),
+      line(Q(46, 46, 1.4), W, 6, nc),
+      circ(46, 60.5, 3.8, W, nc),
+    ],
+    [
+      circ(80, 80, 27, Y),
+      path("M85 60 69 84h11l-4 16 17-25H82Z", K, nc),
+    ],
+  ],
+
+  spijun: () => [
+    [
+      path("M60 108C47 92 30 77 30 54a30 30 0 0 1 60 0c0 23-17 38-30 54Z", "#8F6BFF"),
+      rect(33, 43, 54, 17, 8.5, K, null, nc),
+      circ(48, 51.5, 3.6, W, nc), circ(72, 51.5, 3.6, W, nc),
+    ],
+  ],
+
+  paranoja: () => [
+    [
+      path("M14 56Q60 14 106 56 60 98 14 56Z", W),
+      circ(60, 56, 17, "#FF3366", nc),
+      circ(60, 56, 7.5, K, nc),
+      circ(65, 51, 3, W, nc),
+    ],
+    [
+      circ(92, 92, 17, Y),
+      circ(92, 92, 10, "#F2B705", nc),
+    ],
+  ],
+
+  kojenapisao: () => [
+    [
+      rect(20, 16, 58, 76, 11, W, "rotate(-8 49 54)"),
+      at(line("M32 36h32M32 50h32M32 64h18", K, 5.5, nc), "rotate(-8 49 54)"),
+    ],
+    [
+      s("circle", { cx: 79, cy: 78, r: 17, fill: "none", stroke: "#14B8A6", "stroke-width": 8 }, { sw: 8 }),
+      line("M92 91l12 12", "#14B8A6", 10),
+    ],
+  ],
+
+  jednarec: () => [
+    [path("M22 16h32a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10H34l-9 8v-8h-3a10 10 0 0 1-10-10V26a10 10 0 0 1 10-10Z", "#7C7CFF")],
+    [line("M12 58 64 14", R, 6.5)],
+    [
+      path("M56 54h40a12 12 0 0 1 12 12v22a12 12 0 0 1-12 12h-2v10l-12-10H56a12 12 0 0 1-12-12V66a12 12 0 0 1 12-12Z", "#E879F9"),
+      line("M60 77h32", W, 7, nc),
+    ],
+  ],
+
+  geografija: () => [
+    [
+      path("M14 36 42 27v68l-28 9Z", "#D4A72C"),
+      path("M42 27l28 9v68l-28-9Z", "#F2C94C"),
+      path("M70 36l28-9v68l-28 9Z", "#D4A72C"),
+      s("path", { d: "M24 86c8-14 18-6 26-18s16-6 22-14", fill: "none", stroke: K, "stroke-width": 4, "stroke-linecap": "round", "stroke-dasharray": "1 8" }, nc),
+    ],
+    [
+      circ(88, 36, 19, R),
+      line("M80.5 45.5 88 26l7.5 19.5M83 39h10", W, 4.6, nc),
     ],
   ],
 };

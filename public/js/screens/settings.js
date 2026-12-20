@@ -10,7 +10,7 @@ import { parseNumber, formatNumber } from "/shared/games/procena.js";
 import { Art } from "../ui/art.js";
 import { VERSION } from "../version.js";
 
-const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"] };
+const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"], tabu: ["tabu"], istinaizazov: ["istinaizazov"], spijun: ["spijun"], paranoja: ["paranoja"], kojenapisao: ["kojenapisao"], jednarec: ["jednarec"] };
 
 function appVersion() {
   const a = window.KrugAndroid;
@@ -42,6 +42,12 @@ export const SOURCES = [
   ["kosamja", "Likovi", "Ko sam ja?", "Jedan lik ili poznata osoba po redu.", "Nikola Tesla"],
   ["nacelu", "Reči za čelo", "Na čelu", "Jedna reč po redu.", "Spider-Man"],
   ["pantomima", "Pojmovi za pantomimu", "Pantomima", "Jedan pojam po redu.", "Pecanje"],
+  ["tabu", "Tabu kartice", "Tabu", "Reč, pa dvotačka i zabranjene reči odvojene zarezom.", "Kišobran: kiša, mokar, otvoriti, oluja, nositi"],
+  ["istinaizazov", "Istine i izazovi", "Istina ili izazov", "Istina ili Izazov, pa crta | i tekst.", "Izazov | Imitiraj nekog iz ekipe"],
+  ["spijun", "Lokacije", "Špijun", "Mesto, pa dvotačka i uloge odvojene zarezom.", "Bazen: spasilac, trener, plivač"],
+  ["paranoja", "Paranoja", "Paranoja", "Jedno pitanje po redu.", "Ko od nas bi prvi pobegao od kuće?"],
+  ["kojenapisao", "Lična pitanja", "Ko je napisao?", "Jedno pitanje po redu.", "Šta bi prvo kupio sa milion evra?"],
+  ["jednarec", "Tajne reči", "Jedna reč", "Jedna reč po redu.", "Lubenica"],
 ];
 
 export function parseItems(source, text) {
@@ -56,6 +62,14 @@ export function parseItems(source, text) {
       const [text, num, unit = ""] = line.split("|").map((x) => x.trim());
       const answer = parseNumber(num);
       if (text && answer != null) out.push({ text: text.slice(0, 140), answer, ...(unit ? { unit: unit.slice(0, 12) } : {}) });
+    } else if (source === "tabu" || source === "spijun") {
+      const [head, rest = ""] = line.split(":");
+      const list = rest.split(",").map((h) => h.trim()).filter(Boolean).slice(0, source === "tabu" ? 5 : 12).map((h) => h.slice(0, 40));
+      if (head.trim()) out.push(source === "tabu" ? { word: head.trim().slice(0, 40), taboo: list } : { place: head.trim().slice(0, 40), roles: list });
+    } else if (source === "istinaizazov") {
+      const [k = "", t = ""] = line.split("|").map((x) => x.trim());
+      const kind = k.toLowerCase();
+      if (t && (kind === "istina" || kind === "izazov")) out.push({ kind, text: t.slice(0, 140) });
     } else if (["pairs", "questions", "spectrums", "ovoilionu"].includes(source)) {
       const [a, b] = line.split("|").map((x) => x?.trim());
       if (a && b) out.push([a.slice(0, 120), b.slice(0, 120)]);
@@ -66,6 +80,9 @@ export function parseItems(source, text) {
 
 export function itemsToText(source, items) {
   if (source === "words") return items.map((i) => `${i.word}: ${i.hints.join(", ")}`).join("\n");
+  if (source === "tabu") return items.map((i) => `${i.word}: ${(i.taboo ?? []).join(", ")}`).join("\n");
+  if (source === "spijun") return items.map((i) => (typeof i === "string" ? i : i.roles?.length ? `${i.place}: ${i.roles.join(", ")}` : i.place)).join("\n");
+  if (source === "istinaizazov") return items.map((i) => `${i.kind === "izazov" ? "Izazov" : "Istina"} | ${i.text}`).join("\n");
   if (source === "procena") return items.map((i) => [i.text, formatNumber(i.answer), i.unit].filter(Boolean).join(" | ")).join("\n");
   if (["pairs", "questions", "spectrums", "ovoilionu"].includes(source)) return items.map(([a, b]) => `${a} | ${b}`).join("\n");
   return items.join("\n");

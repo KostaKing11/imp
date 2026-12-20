@@ -35,6 +35,12 @@ export const SOURCES = {
   kosamja: { label: "Likovi", itemLabel: "lik", fields: ["text"] },
   nacelu: { label: "Reči za čelo", itemLabel: "reč", fields: ["text"] },
   pantomima: { label: "Pantomima", itemLabel: "pojam", fields: ["text"] },
+  tabu: { label: "Tabu kartice", itemLabel: "kartica", fields: ["word", "taboo"] },
+  istinaizazov: { label: "Istine i izazovi", itemLabel: "zadatak", fields: ["kind", "text"] },
+  spijun: { label: "Lokacije", itemLabel: "lokacija", fields: ["place", "roles"] },
+  paranoja: { label: "Pitanja", itemLabel: "pitanje", fields: ["text"] },
+  kojenapisao: { label: "Lična pitanja", itemLabel: "pitanje", fields: ["text"] },
+  jednarec: { label: "Tajne reči", itemLabel: "reč", fields: ["text"] },
 };
 
 export function withCustom(base, custom = {}) {
