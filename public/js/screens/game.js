@@ -6,7 +6,9 @@ import { useStore, update, countPlay, toggleFav } from "../store.js";
 import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
 import { Topbar, Button, Toggle, Stepper, toast } from "../ui/kit.js";
-import { Art } from "../ui/art.js";
+import { GameIcon, TILE } from "../ui/art.js";
+import { catLabel } from "./home.js";
+import { rangeOf } from "../draw.js";
 import { Icon } from "../ui/icons.js";
 import { buzz } from "../haptic.js";
 
@@ -164,11 +166,15 @@ export function GamePage({ id }) {
   return html`<div class="screen" style=${{ "--accent": game.color, "--brand-ink": "#0c0b16" }}>
     <${Topbar} onBack=${back} right=${html`<${FavButton} on=${(s.favs ?? []).includes(id)} onToggle=${() => toggleFav(id)} />`} />
     <div class="scroll"><div class="wrap">
-      <div class="hero fade-up" style=${{ "--gc": game.color }}>
-        <div class="art"><${Art} id=${game.id} color=${game.color} /></div>
-        <div class="label" style=${{ position: "relative", color: game.color }}>${game.players.min}${game.players.max >= 20 ? "+" : game.players.max === game.players.min ? "" : `–${game.players.max}`} igrača</div>
-        <h1 class="h-xl" style=${{ marginTop: "var(--s2)" }}>${game.name}</h1>
+      <div class="hero game-hero" style=${{ "--gc": (TILE[game.id] ?? [game.color])[0], "--gc2": (TILE[game.id] ?? [game.color, game.color])[1] }}>
+        <div class="gh-ico"><${GameIcon} id=${game.id} size=${112} /></div>
+        <h1 class="h-xl">${game.name}</h1>
         <p>${game.tagline}</p>
+        <div class="gh-meta">
+          <span class="gh-chip"><${Icon} name="users" size="16" />${rangeOf(game)} igrača</span>
+          <span class="gh-chip">${catLabel(game.id)}</span>
+          ${game.onePhoneOnly && html`<span class="gh-chip"><${Icon} name="phone" size="16" />Jedan telefon</span>`}
+        </div>
       </div>
       <${Rules} game=${game} />
       ${(!multi || !room || isHost) && html`<${Options} game=${game} opts=${opts} custom=${s.custom} onChange=${setOpts} />`}
