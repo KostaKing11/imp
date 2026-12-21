@@ -1,6 +1,7 @@
 import { html, useState, useRef, useEffect, useLayoutEffect } from "../lib.js";
 import { GAMES, playerProblem, defaultOptions } from "../../shared/runner.js";
-import { useStore, update, countPlay } from "../store.js";
+import { useStore, update, countPlay, store } from "../store.js";
+import { noteState, enableNotes } from "../notify.js";
 import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
 import { go, reset, openLayer, closeLayer } from "../nav.js";
 import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf, plural, toast } from "../ui/kit.js";
@@ -435,11 +436,16 @@ function drawAction(s, multi, room, you) {
 
 function MultiStart({ profile, status, openSheet, pending }) {
   const named = !!profile.name;
+  const offerNotes = () => noteState() === "ask" && store.state.noteOn == null && enableNotes();
   const create = () => {
+    offerNotes();
     if (!named) return openSheet({ kind: "profile", then: "create" });
     createRoom();
   };
-  const join = () => openSheet(named ? { kind: "join" } : { kind: "profile", then: "join" });
+  const join = () => {
+    offerNotes();
+    openSheet(named ? { kind: "join" } : { kind: "profile", then: "join" });
+  };
   return html`<div class="stack fade-up">
     <button class="players-bar" onClick=${() => openSheet({ kind: "profile" })}>
       <${Avatar} name=${profile.name || "?"} color=${profile.color} size="l" />

@@ -14,6 +14,7 @@ import { Settings, CustomEditor, Scores } from "./screens/settings.js";
 import { ProfileSheet } from "./screens/players.js";
 import { FollowGate } from "./ui/bell.js";
 import { following, myBell } from "./zvono.js";
+import { note, clearNotes } from "./notify.js";
 
 const SCREENS = {
   home: Home,
@@ -87,6 +88,34 @@ function App() {
     if (playing && sawLobby.current === n.room.code && top.name !== "lobby") reset([["lobby"]], "fwd");
     sawLobby.current = n.room && !playing ? n.room.code : playing ? sawLobby.current : null;
   }, [n.room?.code, n.room?.playing]);
+
+  const seen = useRef({ players: null, gameId: null, playing: false, turn: false });
+  useEffect(() => {
+    const r = n.room;
+    const was = seen.current;
+    if (!r) {
+      seen.current = { players: null, gameId: null, playing: false, turn: false };
+      return;
+    }
+    const online = r.players.filter((p) => p.online);
+    const ids = online.map((p) => p.id);
+    const game = r.gameId ? gameById(r.gameId) : null;
+    if (was.players && r.hostId === n.you) {
+      const fresh = online.filter((p) => !was.players.includes(p.id) && p.id !== n.you);
+      if (fresh.length) note(fresh.length === 1 ? `${fresh[0].name} je u sobi` : `${fresh.length} drugara je u sobi`, `Soba ${r.code}`, "krug-ulaz");
+    }
+    if (r.hostId !== n.you && r.gameId && r.gameId !== was.gameId && !r.playing && game) note(`Igramo ${game.name}`, "Domaćin je izabrao igru", "krug-igra");
+    if (r.playing && !was.playing) note(game ? `${game.name} počinje` : "Igra počinje", "Uđi u KRUG", "krug-igra");
+    const turn = !!(r.playing && n.view?.private && (n.view.waiting ?? []).includes(n.you));
+    if (turn && !was.turn) note("Ti si na potezu", game?.name ?? "", "krug-red");
+    seen.current = { players: ids, gameId: r.gameId, playing: !!r.playing, turn };
+  }, [n.room, n.view]);
+
+  useEffect(() => {
+    const onVis = () => !document.hidden && clearNotes();
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
 
   const topRef = useRef(top);
   topRef.current = top;

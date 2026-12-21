@@ -58,6 +58,15 @@ function safeUrl(u) {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  if (e.notification.data?.focus) {
+    e.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+        const open = list.find((c) => c.url.startsWith(self.registration.scope));
+        return open ? open.focus() : self.clients.openWindow(self.registration.scope);
+      }),
+    );
+    return;
+  }
   const url = e.notification.data?.url ?? self.registration.scope;
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {

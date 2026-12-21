@@ -11,6 +11,7 @@ import { Art } from "../ui/art.js";
 import { VERSION } from "../version.js";
 import { asset } from "../base.js";
 import { setRinging, unfollow } from "../zvono.js";
+import { noteState, enableNotes, disableNotes } from "../notify.js";
 
 const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"], tabu: ["tabu"], istinaizazov: ["istinaizazov"], spijun: ["spijun"], paranoja: ["paranoja"], kojenapisao: ["kojenapisao"], jednarec: ["jednarec"], pevaj: ["pevaj"], imitacija: ["imitacija"], petsekundi: ["petsekundi"] };
 
@@ -125,7 +126,7 @@ export function Settings() {
           })}
         </div>
       </div>
-      ${s.zvono?.owner && html`<${Notifications} z=${s.zvono} />`}
+      <${Notifications} z=${s.zvono ?? {}} />
       <div class="section">
         <span class="label">O aplikaciji</span>
         <div class="panel">
@@ -144,6 +145,8 @@ export function Settings() {
 }
 
 function Notifications({ z }) {
+  const [ns, setNs] = useState(noteState);
+  if (ns === "none" && !z.owner && !z.prati?.length) return null;
   const drop = async (owner) => {
     try {
       await unfollow(owner);
@@ -154,10 +157,23 @@ function Notifications({ z }) {
   return html`<div class="section">
     <span class="label">Obaveštenja</span>
     <div class="panel">
-      <div class="item">
+      ${ns !== "none" &&
+      html`<div class="item">
+        <div class="grow">
+          <div style=${{ fontWeight: 650 }}>Javi mi šta se dešava u sobi</div>
+          ${ns === "blocked" && html`<div class="note">Uključi obaveštenja za KRUG u podešavanjima telefona.</div>`}
+        </div>
+        <${Toggle} on=${ns === "on"} label="Javi mi šta se dešava u sobi" onChange=${async (on) => {
+          if (!on) disableNotes();
+          else if ((await enableNotes()) !== "on") toast("Telefon nije dozvolio obaveštenja");
+          setNs(noteState());
+        }} />
+      </div>`}
+      ${z.owner &&
+      html`<div class="item">
         <div class="grow"><div style=${{ fontWeight: 650 }}>Javi drugarima kad pravim sobu</div></div>
         <${Toggle} on=${z.javi !== false} label="Javi drugarima kad pravim sobu" onChange=${setRinging} />
-      </div>
+      </div>`}
       ${(z.prati ?? []).map(
         (p) => html`<div class="item" key=${p.owner}>
           <div class="grow"><div style=${{ fontWeight: 650 }}>${p.name || "Drugar"} pravi sobu</div></div>
