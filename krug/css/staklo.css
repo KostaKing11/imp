@@ -932,3 +932,9 @@
   backdrop-filter: var(--blur);
   box-shadow: var(--sheen-strong), 0 10px 30px -10px rgba(0, 0, 0, 0.7);
 }
+.tt-btn {
+  border-color: transparent;
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 46%, rgba(255, 255, 255, 0.08)), color-mix(in srgb, var(--accent) 14%, rgba(255, 255, 255, 0.04)) 70%);
+  box-shadow: var(--sheen-strong), 0 24px 50px -24px rgba(0, 0, 0, 0.9);
+}
