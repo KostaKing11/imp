@@ -12,6 +12,7 @@ import { GameCard } from "./home.js";
 import { ProfileSheet } from "./players.js";
 import { PlayHeader, LeaveSheet } from "./play.js";
 import { Options, optionChanges } from "./game.js";
+import { BellButton } from "../ui/bell.js";
 
 const qrLink = (code) => (P2P ? joinLink(code) : joinLink(code).toUpperCase());
 
@@ -34,6 +35,7 @@ function LobbyView({ net }) {
   const online = room.players.filter((p) => p.online);
   const problem = game ? playerProblem(game, online.length) : null;
   const me = room.players.find((p) => p.id === you);
+  const hostP = room.players.find((p) => p.id === room.hostId);
   const link = joinLink(room.code);
   const copy = async () => {
     try {
@@ -49,7 +51,7 @@ function LobbyView({ net }) {
     } catch {}
   };
   return html`<div class="screen" style=${game ? { "--accent": game.color, "--brand-ink": "#0c0b16" } : {}}>
-    <${Topbar} onBack=${back} title="Soba" right=${html`<${IconButton} icon="door" label="Izađi iz sobe" onClick=${() => setSheet({ kind: "leave" })} />`} />
+    <${Topbar} onBack=${back} title="Soba" right=${html`<div class="top-actions">${!host && hostP?.bell && html`<${BellButton} owner=${hostP.bell} name=${hostP.name} />`}<${IconButton} icon="door" label="Izađi iz sobe" onClick=${() => setSheet({ kind: "leave" })} /></div>`} />
     <div class="scroll"><div class="wrap">
       <div class="lobby-code fade-up">
         <div>

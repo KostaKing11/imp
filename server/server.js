@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { Rooms } from "../shared/rooms.js";
+import { Zvono } from "./zvono.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.PORT || 7696);
@@ -63,11 +64,16 @@ async function serveFile(req, res) {
   res.end("nema");
 }
 
+const zvono = await new Zvono({ file: process.env.ZVONO_FILE || path.join(ROOT, "data", "zvono.json") }).load();
+
 const server = http.createServer((req, res) => {
-  serveFile(req, res).catch(() => {
-    res.writeHead(500);
-    res.end();
-  });
+  zvono
+    .handle(req, res)
+    .then((done) => done || serveFile(req, res))
+    .catch(() => {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    });
 });
 
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 32 * 1024 });

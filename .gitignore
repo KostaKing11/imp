@@ -7,3 +7,4 @@ public/apk.json
 *.bak-*
 build-pages/
 android/build-gh/
+data/

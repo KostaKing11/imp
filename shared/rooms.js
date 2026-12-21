@@ -10,6 +10,7 @@ const ROOM_IDLE_MS = 45 * 60_000;
 
 const cleanName = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 16);
 const isColor = (c) => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
+const cleanBell = (b) => (typeof b === "string" && /^[0-9a-f]{32}$/.test(b) ? b : null);
 
 export class Rooms {
   constructor({ send, now = () => Date.now() }) {
@@ -141,6 +142,7 @@ export class Rooms {
     conn.token = token;
     conn.name = cleanName(msg.name) || "Igrač";
     conn.color = isColor(msg.color) ? msg.color : PALETTE[0];
+    conn.bell = cleanBell(msg.bell);
     const where = this.byToken.get(token);
     const room = where && this.rooms.get(where.code);
     const me = room?.players.find((p) => p.token === token);
@@ -151,6 +153,7 @@ export class Rooms {
     me.conns.add(conn);
     me.online = true;
     me.offlineAt = null;
+    me.bell = conn.bell;
     this.send(conn, { t: "hello", room: room.code });
     this.broadcastRoom(room);
     if (room.state) this.send(conn, { t: "view", view: this.viewOf(room, me) });
@@ -212,6 +215,7 @@ export class Rooms {
       token: conn.token,
       name: uniqueName(room, conn.name, id),
       color: freeColor(room, conn.color, id),
+      bell: conn.bell ?? null,
       online: true,
       offlineAt: null,
       joinedAt: this.now(),
@@ -351,7 +355,7 @@ export class Rooms {
       inGame: room.inGame,
       scores: room.scores,
       suggestions: (room.suggestions ?? []).filter((x) => room.players.some((p) => p.id === x.from)),
-      players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, online: p.online })),
+      players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, online: p.online, ...(p.bell ? { bell: p.bell } : {}) })),
     };
   }
 

@@ -3686,3 +3686,75 @@ textarea.field {
   min-width: 56px;
   justify-content: center;
 }
+
+a.btn {
+  text-decoration: none;
+}
+.bell-btn.on {
+  color: var(--accent);
+}
+.bell-btn.busy .bell-ico {
+  animation: bell-wait 1s ease-in-out infinite;
+}
+.bell-ico {
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 12%;
+}
+.bell-ico.swing {
+  animation: bell-swing 0.9s var(--ease-out) both;
+}
+.follow-gate {
+  display: grid;
+  place-items: center;
+  padding: var(--s2) 0 var(--s5);
+  color: var(--accent);
+}
+.follow-gate .bell-ico {
+  width: 88px;
+  height: 88px;
+  border-radius: 28px;
+  background: var(--surface);
+  animation-delay: 0.25s;
+}
+@keyframes bell-swing {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  12% {
+    transform: rotate(0) scale(0.86);
+  }
+  28% {
+    transform: rotate(-22deg) scale(1.12);
+  }
+  44% {
+    transform: rotate(16deg) scale(1.06);
+  }
+  60% {
+    transform: rotate(-10deg);
+  }
+  76% {
+    transform: rotate(5deg);
+  }
+  90% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: rotate(0) scale(1);
+  }
+}
+@keyframes bell-wait {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-ico.swing,
+  .bell-btn.busy .bell-ico {
+    animation: none !important;
+  }
+}
+.top-actions {
+  display: flex;
+  gap: var(--s2);
+}
