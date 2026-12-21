@@ -1,5 +1,6 @@
 import { useEffect, useState } from "./lib.js";
 import { store, update } from "./store.js";
+import { ROOM_ORIGIN } from "./base.js";
 
 const listeners = new Set();
 export const net = {
@@ -32,7 +33,8 @@ const emit = () => {
 };
 
 function url() {
-  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
+  const room = new URL(ROOM_ORIGIN);
+  return `${room.protocol === "https:" ? "wss" : "ws"}://${room.host}/ws`;
 }
 
 export function connect() {

@@ -1,5 +1,5 @@
-import { createGame, viewFor, applyAction, matchAward } from "/shared/runner.js";
-import { CONTENT, withCustom } from "/shared/content/index.js";
+import { createGame, viewFor, applyAction, matchAward } from "../shared/runner.js";
+import { CONTENT, withCustom } from "../shared/content/index.js";
 import { store, addScores } from "./store.js";
 
 const MEMORY_KEY = "krug-memory";

@@ -1,7 +1,7 @@
 import { buzz } from "../haptic.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib.js";
 import { Icon } from "./icons.js";
-import { PALETTE } from "/shared/palette.js";
+import { PALETTE } from "../../shared/palette.js";
 import { useLayer } from "../nav.js";
 
 export function Avatar({ name = "?", color = "#888", size = "", off = false }) {

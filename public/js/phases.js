@@ -4,7 +4,7 @@ import { Avatar, Button, Confetti, Faces } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
 import { CardFace, FlipCard, Meter, Arc, Timer, Rows, toneColor } from "./ui/play.js";
 import { BombArt } from "./ui/art.js";
-import { PALETTE } from "/shared/palette.js";
+import { PALETTE } from "../shared/palette.js";
 import { DilemaPhase } from "./phases-g1.js";
 import { StopwatchPhase } from "./phases-tiktak.js";
 import { KosamjaPhase, ForeheadPhase } from "./phases-kosamja.js";

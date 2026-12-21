@@ -1,5 +1,5 @@
 import { html, useState, useRef, useEffect, useLayoutEffect } from "../lib.js";
-import { GAMES, playerProblem, defaultOptions } from "/shared/runner.js";
+import { GAMES, playerProblem, defaultOptions } from "../../shared/runner.js";
 import { useStore, update, countPlay } from "../store.js";
 import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
 import { go, reset, openLayer, closeLayer } from "../nav.js";

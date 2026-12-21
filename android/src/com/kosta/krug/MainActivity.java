@@ -67,13 +67,18 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(bg);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         if (Build.VERSION.SDK_INT >= 31) {
-            getSplashScreen().setOnExitAnimationListener(v -> {
-                sysSplash = v;
-                v.post(() -> {
-                    View icon = v.getIconView();
-                    if (icon != null) geom = geomOf(icon);
-                });
-                v.postDelayed(this::hideSplash, 6000);
+            getSplashScreen().setOnExitAnimationListener(new android.window.SplashScreen.OnExitAnimationListener() {
+                @Override
+                public void onSplashScreenExit(final android.window.SplashScreenView v) {
+                    sysSplash = v;
+                    v.post(new Runnable() {
+                        public void run() {
+                            View icon = v.getIconView();
+                            if (icon != null) geom = geomOf(icon);
+                        }
+                    });
+                    v.postDelayed(hideSplashTask, 6000);
+                }
             });
         } else {
             final float dens = getResources().getDisplayMetrics().density;
@@ -86,17 +91,27 @@ public class MainActivity extends Activity {
             box.addView(splash, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
             root.addView(box, new FrameLayout.LayoutParams(-1, -1));
             splashView = box;
-            box.post(() -> {
-                int[] at = new int[2];
-                splash.getLocationOnScreen(at);
-                float screenMid = getResources().getDisplayMetrics().heightPixels / 2f;
-                splash.setTranslationY(screenMid - (at[1] + splash.getHeight() / 2f));
-                splash.post(() -> geom = geomOf(splash));
+            box.post(new Runnable() {
+                public void run() {
+                    int[] at = new int[2];
+                    splash.getLocationOnScreen(at);
+                    float screenMid = getResources().getDisplayMetrics().heightPixels / 2f;
+                    splash.setTranslationY(screenMid - (at[1] + splash.getHeight() / 2f));
+                    splash.post(new Runnable() {
+                        public void run() {
+                            geom = geomOf(splash);
+                        }
+                    });
+                }
             });
-            box.postDelayed(this::hideSplash, 6000);
+            box.postDelayed(hideSplashTask, 6000);
         }
         setContentView(root);
-        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener(this::onInsets);
+        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets w) {
+                return onInsets(v, w);
+            }
+        });
         immersive();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -108,7 +123,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 pushInsets();
-                v.postDelayed(MainActivity.this::hideSplash, 1500);
+                v.postDelayed(hideSplashTask, 1500);
             }
 
             @Override
@@ -172,26 +187,44 @@ public class MainActivity extends Activity {
         return String.format(java.util.Locale.US, "{\"x\":%.1f,\"y\":%.1f,\"d\":%.1f}", cx, cy, d);
     }
 
+    final Runnable hideSplashTask = new Runnable() {
+        public void run() {
+            hideSplash();
+        }
+    };
+
+    void toast(final String text) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                Toast.makeText(MainActivity.this, text, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     void hideSplash() {
         final View sys = sysSplash;
         sysSplash = null;
         if (sys != null) {
-            sys.animate().alpha(0f).setDuration(180).withEndAction(() -> {
-                if (Build.VERSION.SDK_INT >= 31) ((android.window.SplashScreenView) sys).remove();
+            sys.animate().alpha(0f).setDuration(180).withEndAction(new Runnable() {
+                public void run() {
+                    if (Build.VERSION.SDK_INT >= 31) ((android.window.SplashScreenView) sys).remove();
+                }
             }).start();
         }
         final View box = splashView;
         splashView = null;
         if (box != null) {
-            box.animate().alpha(0f).setDuration(180).withEndAction(() -> {
-                if (box.getParent() != null) ((FrameLayout) box.getParent()).removeView(box);
+            box.animate().alpha(0f).setDuration(180).withEndAction(new Runnable() {
+                public void run() {
+                    if (box.getParent() != null) ((FrameLayout) box.getParent()).removeView(box);
+                }
             }).start();
         }
     }
 
     String startUrl(Intent i) {
         Uri data = i == null ? null : i.getData();
-        return data != null && data.getHost() != null && data.getHost().equalsIgnoreCase("krug.kosat.dpdns.org") ? BASE + (data.getPath() == null ? "/" : data.getPath()) : BASE + "/";
+        return data != null && data.getHost() != null && data.getHost().equalsIgnoreCase(Uri.parse(BASE).getHost()) ? BASE + (data.getPath() == null ? "/" : data.getPath()) : BASE + "/";
     }
 
     @Override
@@ -277,26 +310,32 @@ public class MainActivity extends Activity {
         final Uri u = apkUri;
         apkUri = null;
         Toast.makeText(this, "Instaliram novu verziju…", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            try {
-                PackageInstaller pi = getPackageManager().getPackageInstaller();
-                PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                int id = pi.createSession(sp);
-                PackageInstaller.Session session = pi.openSession(id);
-                try (InputStream in = getContentResolver().openInputStream(u); OutputStream out = session.openWrite("krug", 0, -1)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    session.fsync(out);
-                }
-                Intent back = new Intent(this, MainActivity.class).setAction("KRUG_INSTALL");
-                int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                session.commit(PendingIntent.getActivity(this, 7, back, flags).getIntentSender());
-                session.close();
-            } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Instalacija nije uspela", Toast.LENGTH_LONG).show());
+        new Thread(new Runnable() {
+            public void run() {
+                installFrom(u);
             }
         }).start();
+    }
+
+    void installFrom(Uri u) {
+        try {
+            PackageInstaller pi = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            int id = pi.createSession(sp);
+            PackageInstaller.Session session = pi.openSession(id);
+            try (InputStream in = getContentResolver().openInputStream(u); OutputStream out = session.openWrite("krug", 0, -1)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                session.fsync(out);
+            }
+            Intent back = new Intent(this, MainActivity.class).setAction("KRUG_INSTALL");
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            session.commit(PendingIntent.getActivity(this, 7, back, flags).getIntentSender());
+            session.close();
+        } catch (Exception e) {
+            toast("Instalacija nije uspela");
+        }
     }
 
     void setMode(boolean land) {
@@ -316,8 +355,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void orientation(String mode) {
-            runOnUiThread(() -> setMode("landscape".equals(mode)));
+        public void orientation(final String mode) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    setMode("landscape".equals(mode));
+                }
+            });
         }
 
         @JavascriptInterface
@@ -327,7 +370,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void splashShown() {
-            runOnUiThread(MainActivity.this::hideSplash);
+            runOnUiThread(hideSplashTask);
         }
 
         @JavascriptInterface
@@ -346,8 +389,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void update(String url) {
-            runOnUiThread(() -> startUpdate(url));
+        public void update(final String url) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    startUpdate(url);
+                }
+            });
         }
     }
 }

@@ -1,5 +1,5 @@
 import { html, useEffect, useState } from "../lib.js";
-import { gameById, GameError } from "/shared/runner.js";
+import { gameById, GameError } from "../../shared/runner.js";
 import { useStore } from "../store.js";
 import { startLocal, localView, localAct } from "../local.js";
 import { back, reset, setBackGuard } from "../nav.js";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "./lib.js";
-import { PALETTE } from "/shared/palette.js";
+import { PALETTE } from "../shared/palette.js";
 
 const KEY = "krug.v1";
 const listeners = new Set();

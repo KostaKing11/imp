@@ -1,5 +1,6 @@
 import { html, render, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
-import { gameById } from "/shared/runner.js";
+import { gameById } from "../shared/runner.js";
+import { BASE, asset } from "./base.js";
 import { useStore, update } from "./store.js";
 import { useNet, connect, send, joinRoom } from "./net.js";
 import { useNav, go, reset } from "./nav.js";
@@ -41,9 +42,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const code = new URLSearchParams(location.search).get("soba") ?? location.pathname.match(/^\/s\/(\d{4})\/?$/i)?.[1] ?? null;
+    const code = new URLSearchParams(location.search).get("soba") ?? location.pathname.slice(BASE.length - 1).match(/^\/s\/(\d{4})\/?$/i)?.[1] ?? null;
     if (code && /^\d{4}$/.test(code)) {
-      history.replaceState(null, "", "/");
+      history.replaceState(null, "", BASE);
       update((st) => (st.mode = "multi"));
       setJoinCode(code);
     }
@@ -148,10 +149,10 @@ function UpdatePrompt() {
   useEffect(() => {
     const bridge = window.KrugAndroid;
     if (!bridge) return;
-    fetch("/apk.json", { cache: "no-store" })
+    fetch(asset("apk.json"), { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((info) => {
-        if (info && info.code > bridge.versionCode()) setUpdate(info);
+        if (info && info.code > bridge.versionCode()) setUpdate({ ...info, url: new URL(info.url, location.origin + BASE).href });
       })
       .catch(() => {});
   }, []);
@@ -243,5 +244,5 @@ fitViewport();
 render(html`<${App} />`, document.getElementById("app"));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  addEventListener("load", () => navigator.serviceWorker.register(asset("sw.js")).catch(() => {}));
 }

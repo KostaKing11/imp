@@ -4,11 +4,12 @@ import { back, go } from "../nav.js";
 import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented } from "../ui/kit.js";
 import { useNet } from "../net.js";
 import { Icon } from "../ui/icons.js";
-import { GAMES } from "/shared/runner.js";
-import { CONTENT } from "/shared/content/index.js";
-import { parseNumber, formatNumber } from "/shared/games/procena.js";
+import { GAMES } from "../../shared/runner.js";
+import { CONTENT } from "../../shared/content/index.js";
+import { parseNumber, formatNumber } from "../../shared/games/procena.js";
 import { Art } from "../ui/art.js";
 import { VERSION } from "../version.js";
+import { asset } from "../base.js";
 
 const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"], tabu: ["tabu"], istinaizazov: ["istinaizazov"], spijun: ["spijun"], paranoja: ["paranoja"], kojenapisao: ["kojenapisao"], jednarec: ["jednarec"] };
 
@@ -127,7 +128,7 @@ export function Settings() {
           ${appVersion() &&
           html`<div class="item"><div class="grow"><div style=${{ fontWeight: 650 }}>Android aplikacija</div></div><span class="dim">${appVersion()}</span></div>`}
           ${!window.KrugAndroid &&
-          html`<a class="item" href="/KRUG.apk" download style=${{ color: "inherit", textDecoration: "none" }}>
+          html`<a class="item" href=${asset("KRUG.apk")} download style=${{ color: "inherit", textDecoration: "none" }}>
             <div class="grow"><div style=${{ fontWeight: 650 }}>Preuzmi Android aplikaciju</div></div>
             <${Icon} name="share" size="18" />
           </a>`}

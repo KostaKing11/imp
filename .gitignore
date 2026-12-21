@@ -5,3 +5,5 @@ android/build/
 public/KRUG.apk
 public/apk.json
 *.bak-*
+build-pages/
+android/build-gh/

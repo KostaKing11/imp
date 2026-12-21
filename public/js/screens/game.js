@@ -1,7 +1,7 @@
 import { html, useState } from "../lib.js";
-import { gameById, defaultOptions, playerProblem } from "/shared/runner.js";
-import { CONTENT } from "/shared/content/index.js";
-import { awardRule } from "/shared/scoring.js";
+import { gameById, defaultOptions, playerProblem } from "../../shared/runner.js";
+import { CONTENT } from "../../shared/content/index.js";
+import { awardRule } from "../../shared/scoring.js";
 import { useStore, update, countPlay, toggleFav } from "../store.js";
 import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
