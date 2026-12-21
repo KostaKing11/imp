@@ -12,7 +12,7 @@ import { VERSION } from "../version.js";
 import { asset } from "../base.js";
 import { setRinging, unfollow } from "../zvono.js";
 
-const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"], tabu: ["tabu"], istinaizazov: ["istinaizazov"], spijun: ["spijun"], paranoja: ["paranoja"], kojenapisao: ["kojenapisao"], jednarec: ["jednarec"] };
+const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"], tabu: ["tabu"], istinaizazov: ["istinaizazov"], spijun: ["spijun"], paranoja: ["paranoja"], kojenapisao: ["kojenapisao"], jednarec: ["jednarec"], pevaj: ["pevaj"], imitacija: ["imitacija"], petsekundi: ["petsekundi"] };
 
 function appVersion() {
   const a = window.KrugAndroid;
@@ -50,6 +50,9 @@ export const SOURCES = [
   ["paranoja", "Paranoja", "Paranoja", "Jedno pitanje po redu.", "Ko od nas bi prvi pobegao od kuće?"],
   ["kojenapisao", "Lična pitanja", "Ko je napisao?", "Jedno pitanje po redu.", "Šta bi prvo kupio sa milion evra?"],
   ["jednarec", "Tajne reči", "Jedna reč", "Jedna reč po redu.", "Lubenica"],
+  ["pevaj", "Pesme", "Pevaj", "Jedna pesma po redu.", "Waka Waka – Shakira"],
+  ["imitacija", "Imitacije", "Imitacija", "Jedan pojam po redu.", "Pingvin"],
+  ["petsekundi", "Zadaci za 5 sekundi", "5 sekundi", "Šta da nabroji, posle „Nabroj 3“.", "marke automobila"],
 ];
 
 export function parseItems(source, text) {

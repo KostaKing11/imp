@@ -11,6 +11,7 @@ import { KosamjaPhase, ForeheadPhase } from "./phases-kosamja.js";
 import { HeadPhase, TeamsPhase } from "./phases-nacelu.js";
 import { MimePhase } from "./phases-pantomima.js";
 import { TabuPhase } from "./phases-tabu.js";
+import { RushPhase } from "./phases-petsekundi.js";
 
 function Dock({ children, hint, err }) {
   return html`<div class="dock"><div class="wrap">
@@ -315,6 +316,8 @@ export function PhaseView(props) {
       return html`<${MimePhase} ...${props} />`;
     case "tabu":
       return html`<${TabuPhase} ...${props} />`;
+    case "rush":
+      return html`<${RushPhase} ...${props} />`;
     case "timovi":
       return html`<${TeamsPhase} ...${props} />`;
     default:

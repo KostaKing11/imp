@@ -1,7 +1,7 @@
 import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button } from "./ui/kit.js";
-import { wantLandscape, leaveLandscape, useLandscape, useTilt, isLandscape, RotateGate, askMotion } from "./orient.js";
+import { wantLandscape, leaveLandscape, useLandscape, useTilt, useForehead, isLandscape, RotateGate, askMotion } from "./orient.js";
 import { HIT, SKIP, END } from "./haptic.js";
 import { TiltGuide, TiltFlash } from "./forehead.js";
 import { tone, useWakeLock } from "./phases-nacelu.js";
@@ -68,6 +68,26 @@ export function ForeheadPhase({ view, act, players }) {
     setGo(true);
   };
   const [count, setCount] = useState(3);
+  const auto = useRef(false);
+  const placed = useForehead(!go || !ready || (count > 0 && auto.current));
+  useEffect(() => {
+    if (placed && !ready) {
+      if (!go) {
+        wantLandscape();
+        wake();
+        tone(audio, 440, 0.01);
+        setGo(true);
+      }
+      auto.current = true;
+      setSkipRot(true);
+      setCount(3);
+    } else if (!placed && ready && count > 0 && auto.current) {
+      auto.current = false;
+      buzz(SKIP);
+      setCount(3);
+      setGo(false);
+    }
+  }, [placed]);
   const [left, setLeft] = useState(view.seconds);
   const [flash, setFlash] = useState(null);
   const over = useRef(false);

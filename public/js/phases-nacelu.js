@@ -2,7 +2,7 @@ import { buzz } from "./haptic.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { Avatar, Button } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
-import { wantLandscape, leaveLandscape, useLandscape, useTilt, isLandscape, RotateGate, askMotion } from "./orient.js";
+import { wantLandscape, leaveLandscape, useLandscape, useTilt, useForehead, isLandscape, RotateGate, askMotion } from "./orient.js";
 import { HIT, SKIP, END } from "./haptic.js";
 import { TiltGuide, TiltFlash } from "./forehead.js";
 
@@ -66,8 +66,10 @@ export function HeadPhase({ view, act, players }) {
   const [hits, setHits] = useState(0);
   const st = useRef({ stage: "ready", results: [], idx: 0, busy: false, armed: false, sent: false, end: 0 });
   const audio = useRef(null);
+  const auto = useRef(false);
   const wake = useWakeLock();
   const fit = useFit(`${stage}-${idx}-${flash}`);
+  const placed = useForehead(stage === "ready" || stage === "rotate" || (stage === "count" && auto.current));
 
   const finish = () => {
     const s = st.current;
@@ -158,6 +160,29 @@ export function HeadPhase({ view, act, players }) {
     setStage(next);
   };
 
+  const autoStart = () => {
+    wantLandscape();
+    wake();
+    tone(audio, 440, 0.01);
+    auto.current = true;
+    st.current.stage = "count";
+    setCount(3);
+    setStage("count");
+  };
+
+  const abortCount = () => {
+    auto.current = false;
+    st.current.stage = "ready";
+    buzz(SKIP);
+    setCount(3);
+    setStage("ready");
+  };
+
+  useEffect(() => {
+    if (placed && (stage === "ready" || stage === "rotate")) autoStart();
+    else if (!placed && stage === "count" && auto.current) abortCount();
+  }, [placed]);
+
   const skipRotate = () => {
     st.current.stage = "count";
     setStage("count");
@@ -179,7 +204,7 @@ export function HeadPhase({ view, act, players }) {
     />`;
   }
 
-  const word = view.deck[idx] ?? "";
+  const [word, extra] = (view.deck[idx] ?? "").split(" – ");
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
   return html`<div class=${`hd hd-${stage} ${flash ? `hd-${flash}` : ""}`} style=${{ "--tc": view.team?.color ?? "var(--accent)" }}>
@@ -196,6 +221,7 @@ export function HeadPhase({ view, act, players }) {
       </div>
       <div class="hd-center">
         ${!flash && html`<div class="hd-word" key=${idx} ref=${fit}>${word}</div>`}
+        ${!flash && extra && html`<div class="hd-sub" key=${`x${idx}`}>${extra}</div>`}
       </div>
       ${sensor === false &&
       html`<div class="hd-btns">

@@ -23,7 +23,10 @@ import paranoja from "./paranoja.js";
 import kojenapisao from "./kojenapisao.js";
 import jednarec from "./jednarec.js";
 import geografija from "./geografija.js";
+import pevaj from "./pevaj.js";
+import imitacija from "./imitacija.js";
+import petsekundi from "./petsekundi.js";
 
-export const GAMES = [imp, uljez, folirant, kobipre, odgovori, istina, skala, uskladi, mafija, blef, bomba, procena, ovoilionu, nikadnisam, tiktak, kosamja, nacelu, pantomima, tabu, istinaizazov, spijun, paranoja, kojenapisao, jednarec, geografija].filter((g) => !g.draft);
+export const GAMES = [imp, uljez, folirant, kobipre, odgovori, istina, skala, uskladi, mafija, blef, bomba, procena, ovoilionu, nikadnisam, tiktak, kosamja, nacelu, pantomima, tabu, istinaizazov, spijun, paranoja, kojenapisao, jednarec, geografija, pevaj, imitacija, petsekundi].filter((g) => !g.draft);
 
 export const gameById = (id) => GAMES.find((g) => g.id === id);

@@ -1,5 +1,6 @@
 import { html, useEffect, useRef, useState } from "./lib.js";
 import { Button } from "./ui/kit.js";
+import { onForehead, HOLD_MS, DROP_MS } from "./tilt.js";
 
 const native = () => typeof window.KrugAndroid?.orientation === "function";
 const mq = () => matchMedia("(orientation: landscape)");
@@ -85,6 +86,38 @@ export function useTilt(enabled, onHit, onSkip) {
     return () => removeEventListener("deviceorientation", on);
   }, []);
   return sensor;
+}
+
+export function useForehead(enabled, landscape = true) {
+  const [placed, setPlaced] = useState(false);
+  const live = useRef({ raw: null, armed: false, placed: false, timer: 0 });
+  useEffect(() => {
+    const s = live.current;
+    clearTimeout(s.timer);
+    Object.assign(s, { raw: null, armed: false, placed: false });
+    setPlaced(false);
+    if (!enabled) return;
+    const commit = (v) => {
+      s.placed = v;
+      setPlaced(v);
+    };
+    const on = (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      const raw = onForehead(e.beta, e.gamma, landscape);
+      if (!raw) s.armed = true;
+      if (raw === s.raw) return;
+      s.raw = raw;
+      clearTimeout(s.timer);
+      if (raw === s.placed || (raw && !s.armed)) return;
+      s.timer = setTimeout(() => commit(raw), raw ? HOLD_MS : DROP_MS);
+    };
+    addEventListener("deviceorientation", on);
+    return () => {
+      removeEventListener("deviceorientation", on);
+      clearTimeout(s.timer);
+    };
+  }, [enabled, landscape]);
+  return placed;
 }
 
 export function RotateGate({ name, onSkip }) {

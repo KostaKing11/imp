@@ -37,6 +37,9 @@ export const SCORING = {
   geografija: "rank",
   bomba: "rank",
   nacelu: "rank",
+  pevaj: "rank",
+  imitacija: "rank",
+  petsekundi: "rank",
   pantomima: "team",
   tabu: "team",
 };
@@ -84,6 +87,6 @@ export function awardRule(gameId) {
   if (kind === "team") return `Svako u pobedničkom timu ${TEAM_WIN}, nerešeno po ${DRAW}.`;
   if (kind === "coop") return "Ako uspete zajedno, svako dobija 1.";
   if (kind === "win") return WIN_RULES[gameId];
-  const teams = gameId === "nacelu" ? ` U timovima: pobednički tim po ${TEAM_WIN}.` : "";
+  const teams = ["nacelu", "pevaj", "imitacija"].includes(gameId) ? ` U timovima: pobednički tim po ${TEAM_WIN}.` : "";
   return `1. mesto 3, 2. mesto 2, 3. mesto 1. Kad igra troje: 2 i 1.${teams}`;
 }
