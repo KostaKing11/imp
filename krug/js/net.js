@@ -3,6 +3,7 @@ import { store, update } from "./store.js";
 import { P2P } from "./base.js";
 import { Rooms } from "../shared/rooms.js";
 import { hostLink, guestLink, BROKERS } from "./relay.js";
+import { myBell, ring } from "./zvono.js";
 
 const listeners = new Set();
 export const net = {
@@ -24,6 +25,7 @@ let pendingGame = null;
 let lastSeen = 0;
 let retryTimer = 0;
 let target = null;
+let creating = false;
 
 const HOST_KEY = "krug.host";
 const HOST_FRESH_MS = 45 * 60_000;
@@ -120,7 +122,7 @@ export function connect() {
     net.status = "open";
     net.error = null;
     const { profile } = store.state;
-    raw({ t: "hello", token: profile.token, name: profile.name, color: profile.color });
+    raw({ t: "hello", token: profile.token, name: profile.name, color: profile.color, bell: myBell() });
     for (const m of queue) raw(m);
     queue = [];
     clearInterval(pingTimer);
@@ -231,6 +233,10 @@ function receive(msg) {
         raw({ t: "setGame", ...pendingGame });
       }
       pendingGame = null;
+      if (creating && msg.room.hostId === msg.you) {
+        creating = false;
+        callFriends(msg.room.code);
+      }
       net.room = msg.room;
       net.you = msg.you;
       net.pendingJoin = null;
@@ -264,6 +270,13 @@ function receive(msg) {
   emit();
 }
 
+async function callFriends(code) {
+  const sent = await ring(code).catch(() => 0);
+  if (!sent) return;
+  net.note = { msg: sent === 1 ? "Javljeno jednom drugaru" : `Javljeno drugarima: ${sent}`, at: Date.now() };
+  emit();
+}
+
 function clearRoom(reason) {
   net.room = null;
   net.you = null;
@@ -285,6 +298,7 @@ function raw(msg) {
 }
 
 export function send(msg) {
+  if (msg.t === "create" || msg.t === "join") creating = msg.t === "create";
   if (P2P && msg.t === "create") {
     aim({ kind: "host" });
     connect();

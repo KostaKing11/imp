@@ -1,7 +1,7 @@
 import { html, useState } from "../lib.js";
 import { useStore, update } from "../store.js";
 import { back, go } from "../nav.js";
-import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented } from "../ui/kit.js";
+import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented, Toggle, toast } from "../ui/kit.js";
 import { useNet } from "../net.js";
 import { Icon } from "../ui/icons.js";
 import { GAMES } from "../../shared/runner.js";
@@ -10,6 +10,7 @@ import { parseNumber, formatNumber } from "../../shared/games/procena.js";
 import { Art } from "../ui/art.js";
 import { VERSION } from "../version.js";
 import { asset } from "../base.js";
+import { setRinging, unfollow } from "../zvono.js";
 
 const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"], tabu: ["tabu"], istinaizazov: ["istinaizazov"], spijun: ["spijun"], paranoja: ["paranoja"], kojenapisao: ["kojenapisao"], jednarec: ["jednarec"] };
 
@@ -121,6 +122,7 @@ export function Settings() {
           })}
         </div>
       </div>
+      ${s.zvono?.owner && html`<${Notifications} z=${s.zvono} />`}
       <div class="section">
         <span class="label">O aplikaciji</span>
         <div class="panel">
@@ -135,6 +137,31 @@ export function Settings() {
         </div>
       </div>
     </div></div>
+  </div>`;
+}
+
+function Notifications({ z }) {
+  const drop = async (owner) => {
+    try {
+      await unfollow(owner);
+    } catch (e) {
+      toast(e.message || "Nije uspelo, probaj opet.");
+    }
+  };
+  return html`<div class="section">
+    <span class="label">Obaveštenja</span>
+    <div class="panel">
+      <div class="item">
+        <div class="grow"><div style=${{ fontWeight: 650 }}>Javi drugarima kad pravim sobu</div></div>
+        <${Toggle} on=${z.javi !== false} label="Javi drugarima kad pravim sobu" onChange=${setRinging} />
+      </div>
+      ${(z.prati ?? []).map(
+        (p) => html`<div class="item" key=${p.owner}>
+          <div class="grow"><div style=${{ fontWeight: 650 }}>${p.name || "Drugar"} pravi sobu</div></div>
+          <button class="icon-btn bell-btn on" aria-label=${`Ne javljaj mi za ${p.name}`} onClick=${() => drop(p.owner)}><${Icon} name="bell" fill="currentColor" /></button>
+        </div>`,
+      )}
+    </div>
   </div>`;
 }
 

@@ -12,6 +12,8 @@ import { LocalPlay } from "./screens/play.js";
 import { Lobby } from "./screens/soba.js";
 import { Settings, CustomEditor, Scores } from "./screens/settings.js";
 import { ProfileSheet } from "./screens/players.js";
+import { FollowGate } from "./ui/bell.js";
+import { following, myBell } from "./zvono.js";
 
 const SCREENS = {
   home: Home,
@@ -28,6 +30,7 @@ function App() {
   const n = useNet();
   const { top, dir, depth } = useNav();
   const [joinCode, setJoinCode] = useState(null);
+  const [follow, setFollow] = useState(null);
   const lastErr = useRef(0);
   const lastNote = useRef(0);
   const hadRoom = useRef(null);
@@ -42,7 +45,15 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const code = new URLSearchParams(location.search).get("soba") ?? location.pathname.slice(BASE.length - 1).match(/^\/s\/(\d{4})\/?$/i)?.[1] ?? null;
+    const q = new URLSearchParams(location.search);
+    const owner = q.get("prati");
+    if (owner && /^[0-9a-f]{32}$/.test(owner)) {
+      history.replaceState(null, "", BASE);
+      const name = (q.get("ime") ?? "").replace(/\s+/g, " ").trim().slice(0, 16) || "drugar";
+      if (following(owner)) toast(`Već ti javljam kad ${name} pravi sobu`);
+      else if (owner !== myBell()) setFollow({ owner, name });
+    }
+    const code = q.get("soba") ?? location.pathname.slice(BASE.length - 1).match(/^\/s\/(\d{4})\/?$/i)?.[1] ?? null;
     if (code && /^\d{4}$/.test(code)) {
       history.replaceState(null, "", BASE);
       update((st) => (st.mode = "multi"));
@@ -103,6 +114,7 @@ function App() {
     <div key=${screenKey} class=${dir === "back" ? "screen-host back" : "screen-host"} style=${{ display: "contents" }}>
       <${Screen} ...${top.params} />
     </div>
+    ${follow && !joinCode && html`<${FollowGate} owner=${follow.owner} name=${follow.name} onDone=${() => setFollow(null)} />`}
     ${joinCode &&
     html`<${JoinGate} code=${joinCode} profile=${s.profile} onDone=${() => setJoinCode(null)} />`}
     <${ScrollTop} screen=${`${depth}-${top.name}`} />
