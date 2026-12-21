@@ -298,7 +298,7 @@ function raw(msg) {
 }
 
 export function send(msg) {
-  if (msg.t === "create") creating = true;
+  if (msg.t === "create" || msg.t === "join") creating = msg.t === "create";
   if (P2P && msg.t === "create") {
     aim({ kind: "host" });
     connect();
