@@ -646,3 +646,184 @@
     transform: scale(0);
   }
 }
+
+.flip .face {
+  border-radius: 32px;
+}
+.flip .front {
+  border: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 50% 35%, color-mix(in srgb, var(--accent) 36%, transparent), transparent 72%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow: var(--sheen-strong), 0 30px 60px -30px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+.flip .front::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.13) 48%, rgba(255, 255, 255, 0.02) 54%, transparent 62%);
+  animation: holo 4.5s var(--ease-glass) infinite;
+  pointer-events: none;
+}
+@keyframes holo {
+  0% {
+    transform: translateX(-45%);
+  }
+  60%,
+  100% {
+    transform: translateX(45%);
+  }
+}
+.flip .front .ring-big {
+  border: 0;
+  background: color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.06));
+  box-shadow: var(--sheen-strong);
+  animation: breathe 2.6s ease-in-out infinite;
+}
+.flip .front .ring-big svg {
+  animation: none;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.07);
+  }
+}
+.flip .back,
+.card-face {
+  border: 0;
+  background:
+    radial-gradient(100% 70% at 50% 0%, color-mix(in srgb, var(--tc) 34%, transparent), transparent 75%),
+    linear-gradient(170deg, color-mix(in srgb, var(--tc) 14%, #1b1830), #100e1e);
+  box-shadow: var(--sheen-strong), 0 30px 60px -30px rgba(0, 0, 0, 0.85);
+}
+.flip .back {
+  border-radius: 32px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip .front::before,
+  .flip .front .ring-big {
+    animation: none;
+  }
+}
+
+.btn:disabled {
+  opacity: 1;
+  background: var(--surface-2);
+  color: var(--muted);
+  box-shadow: var(--sheen);
+  filter: none;
+}
+.opt {
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--sheen);
+  transition: transform 0.2s var(--ease-glass), background 0.25s, color 0.25s;
+}
+.opt.on {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--oc) 42%, rgba(255, 255, 255, 0.08)), color-mix(in srgb, var(--oc) 26%, rgba(255, 255, 255, 0.04)));
+  box-shadow: var(--sheen-strong);
+  animation: opt-pick 0.35s var(--ease-spring);
+}
+@keyframes opt-pick {
+  40% {
+    transform: scale(1.04);
+  }
+}
+.pass-card {
+  border: 0;
+  width: min(100%, 340px);
+  padding: var(--s6) var(--s5) var(--s5);
+  border-radius: 34px;
+  background:
+    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--c) 36%, transparent), transparent 75%),
+    var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--sheen-strong), 0 30px 60px -30px rgba(0, 0, 0, 0.85);
+  animation: pass-in 0.6s var(--ease-spring) both;
+}
+@keyframes pass-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.9) rotate(-3deg);
+  }
+}
+.pass-card .avatar.xl {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 22%, transparent);
+  animation: breathe 2.8s ease-in-out infinite;
+}
+.pass-go {
+  background: var(--c);
+  color: #0c0b16;
+  padding: var(--s3) var(--s6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.card-title {
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-weight: 650;
+}
+.field {
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface-2);
+  box-shadow: var(--sheen);
+  transition: background 0.25s, box-shadow 0.25s;
+}
+.field:focus {
+  background: var(--surface-3);
+  box-shadow: var(--sheen-strong), inset 0 -2px 0 var(--accent);
+}
+.chip {
+  border: 0;
+  border-radius: 99px;
+  box-shadow: var(--sheen);
+}
+.chip.on {
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface-2));
+}
+
+.game-list {
+  align-content: start;
+}
+.reel-tile {
+  background: none;
+  opacity: 0.4;
+}
+.reel-tile svg {
+  width: 96px;
+  height: 96px;
+}
+.reel-tile.lit {
+  background: none;
+  transform: scale(1.14);
+}
+.search-box {
+  border-radius: 99px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--sheen-strong);
+  border: 0;
+}
+@keyframes sx-open {
+  from {
+    clip-path: inset(0 var(--r, 0px) 0 var(--l, 0px) round 24px);
+  }
+  to {
+    clip-path: inset(0 round 24px);
+  }
+}
+@keyframes sx-close {
+  from {
+    clip-path: inset(0 round 24px);
+  }
+  to {
+    clip-path: inset(0 var(--r, 0px) 0 var(--l, 0px) round 24px);
+  }
+}
