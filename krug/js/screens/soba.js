@@ -104,7 +104,7 @@ function LobbyView({ net }) {
         <span class="label">Igra</span>
         ${game
           ? html`<div class="stack">
-              <${GameCard} game=${game} picked onClick=${() => go("game", { id: game.id })} />
+              <${GameCard} wide game=${game} picked onClick=${() => go("game", { id: game.id })} />
               ${!host && html`<${Button} kind="secondary" small icon="sparkle" onClick=${() => go("home")}>Predloži drugu igru</${Button}>`}
             </div>`
           : host
@@ -170,7 +170,7 @@ function LobbyView({ net }) {
         setSheet(null);
       };
       return html`<${Sheet} title=${`${who?.name ?? "Igrač"} predlaže`} onClose=${() => setSheet(null)}>
-        <${GameCard} game=${g} picked=${same} onClick=${() => {}} />
+        <${GameCard} wide game=${g} picked=${same} onClick=${() => {}} />
         ${changes.length > 0 && html`<div class="panel" style=${{ marginTop: "var(--s3)" }}>${changes.map((c) => html`<div class="item" key=${c}><div class="grow">${c}</div></div>`)}</div>`}
         <div class="gap-m"></div>
         <div class="share-actions">

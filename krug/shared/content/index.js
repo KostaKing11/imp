@@ -19,8 +19,11 @@ import paranoja from "./paranoja.js";
 import kojenapisao from "./kojenapisao.js";
 import jednarec from "./jednarec.js";
 import geografija from "./geografija.js";
+import pevaj from "./pevaj.js";
+import imitacija from "./imitacija.js";
+import petsekundi from "./petsekundi.js";
 
-export const CONTENT = { words, pairs, questions, spectrums, kobipre, odgovori, bomba, istina, procena, ovoilionu, nikadnisam, kosamja, nacelu, pantomima, tabu, istinaizazov, spijun, paranoja, kojenapisao, jednarec, geografija };
+export const CONTENT = { words, pairs, questions, spectrums, kobipre, odgovori, bomba, istina, procena, ovoilionu, nikadnisam, kosamja, nacelu, pantomima, tabu, istinaizazov, spijun, paranoja, kojenapisao, jednarec, geografija, pevaj, imitacija, petsekundi };
 
 export const SOURCES = {
   words: { label: "Reči", itemLabel: "reč", fields: ["word", "hints"] },
@@ -41,6 +44,9 @@ export const SOURCES = {
   paranoja: { label: "Pitanja", itemLabel: "pitanje", fields: ["text"] },
   kojenapisao: { label: "Lična pitanja", itemLabel: "pitanje", fields: ["text"] },
   jednarec: { label: "Tajne reči", itemLabel: "reč", fields: ["text"] },
+  pevaj: { label: "Pesme", itemLabel: "pesma", fields: ["text"] },
+  imitacija: { label: "Imitacije", itemLabel: "pojam", fields: ["text"] },
+  petsekundi: { label: "Zadaci za 5 sekundi", itemLabel: "zadatak", fields: ["text"] },
 };
 
 export function withCustom(base, custom = {}) {

@@ -1,6 +1,6 @@
-const CACHE = "krug-v31";
+const CACHE = "krug-v32";
 const BASE = new URL(self.registration.scope).pathname;
-const CORE = ["", "css/app.css", "js/app.js", "vendor/preact.mjs", "manifest.webmanifest", "icons/icon-192.png", "fonts/unbounded.woff2", "fonts/onest.woff2"].map((p) => BASE + p);
+const CORE = ["", "css/app.css", "css/staklo.css", "js/app.js", "vendor/preact.mjs", "manifest.webmanifest", "icons/icon-192.png", "fonts/unbounded.woff2", "fonts/onest.woff2"].map((p) => BASE + p);
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "no-cache" })))).then(() => self.skipWaiting()));
@@ -58,6 +58,15 @@ function safeUrl(u) {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  if (e.notification.data?.focus) {
+    e.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+        const open = list.find((c) => c.url.startsWith(self.registration.scope));
+        return open ? open.focus() : self.clients.openWindow(self.registration.scope);
+      }),
+    );
+    return;
+  }
   const url = e.notification.data?.url ?? self.registration.scope;
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
