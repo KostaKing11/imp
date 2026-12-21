@@ -1,6 +1,6 @@
-import { gameById, createGame, viewFor, applyAction, dropPlayer, cleanOptions, playerProblem, GameError, matchAward } from "../shared/runner.js";
-import { CONTENT, withCustom } from "../shared/content/index.js";
-import { PALETTE } from "../shared/palette.js";
+import { gameById, createGame, viewFor, applyAction, dropPlayer, cleanOptions, playerProblem, GameError, matchAward } from "./runner.js";
+import { CONTENT, withCustom } from "./content/index.js";
+import { PALETTE } from "./palette.js";
 
 const MAX_PLAYERS = 20;
 const HOST_GRACE_MS = 12_000;
@@ -317,6 +317,23 @@ export class Rooms {
         this.rooms.delete(room.code);
       }
     }
+  }
+
+  snapshot(code) {
+    const room = this.rooms.get(code);
+    if (!room) return null;
+    const players = room.players.map(({ conns, ...p }) => p);
+    return JSON.parse(JSON.stringify({ nextId: this.nextId, room: { ...room, players } }));
+  }
+
+  restore(snap) {
+    if (!snap?.room?.code || !Array.isArray(snap.room.players)) return false;
+    const now = this.now();
+    const room = { ...snap.room, players: snap.room.players.map((p) => ({ ...p, online: false, offlineAt: now, conns: new Set() })), lastActive: now };
+    this.rooms.set(room.code, room);
+    for (const p of room.players) this.byToken.set(p.token, { code: room.code });
+    this.nextId = Math.max(this.nextId, Number(snap.nextId) || 1);
+    return true;
   }
 
   roomInfo(room) {

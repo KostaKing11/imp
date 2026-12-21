@@ -2,7 +2,7 @@ import { html, useEffect, useState } from "../lib.js";
 import { gameById, playerProblem } from "../../shared/runner.js";
 import { useStore, update, countPlay } from "../store.js";
 import { useNet, send, act, leaveRoom } from "../net.js";
-import { ROOM_ORIGIN } from "../base.js";
+import { P2P, joinLink } from "../base.js";
 import { back, go, home, setBackGuard } from "../nav.js";
 import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, playersWord, toast } from "../ui/kit.js";
 import { Icon } from "../ui/icons.js";
@@ -13,8 +13,7 @@ import { ProfileSheet } from "./players.js";
 import { PlayHeader, LeaveSheet } from "./play.js";
 import { Options, optionChanges } from "./game.js";
 
-const joinLink = (code) => `${ROOM_ORIGIN}/s/${code}`;
-const qrLink = (code) => `${ROOM_ORIGIN}/s/${code}`.toUpperCase();
+const qrLink = (code) => (P2P ? joinLink(code) : joinLink(code).toUpperCase());
 
 export function Lobby() {
   const n = useNet();

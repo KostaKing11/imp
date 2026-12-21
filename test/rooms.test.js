@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Rooms } from "../server/rooms.js";
+import { Rooms } from "../shared/rooms.js";
 import { GAMES, gameById } from "../shared/runner.js";
 import { makeRng } from "../shared/kit.js";
 import { botAction } from "./bot.js";
@@ -212,4 +212,31 @@ test("ko izađe i vrati se u sobu zadržava poene", () => {
   assert.equal(conns[0].room.scores[b.you], undefined);
   rooms.handle(b, { t: "join", code });
   assert.equal(b.room.scores[b.you], before);
+});
+
+test("snapshot and restore keep the room and game", () => {
+  const { rooms, connect } = world();
+  const a = connect("Ana");
+  rooms.handle(a, { t: "create" });
+  const code = a.room.code;
+  const b = connect("Bane");
+  rooms.handle(b, { t: "join", code });
+  const c = connect("Cica");
+  rooms.handle(c, { t: "join", code });
+  rooms.handle(a, { t: "setGame", gameId: "imp", opts: {} });
+  rooms.handle(a, { t: "start" });
+  const snap = rooms.snapshot(code);
+  assert.ok(!JSON.stringify(snap).includes("inbox"));
+  const { rooms: again, connect: connect2 } = world();
+  assert.ok(again.restore(snap));
+  const a2 = connect2("Ana");
+  assert.equal(a2.room.code, code);
+  assert.equal(a2.room.hostId, a2.you);
+  assert.ok(a2.room.playing);
+  assert.equal(a2.view.game, a.view.game);
+  assert.deepEqual(a2.room.players.map((p) => p.online), [true, false, false]);
+  const d = connect2("Duki");
+  again.handle(d, { t: "join", code });
+  assert.equal(d.room.players.length, 4);
+  assert.equal(new Set(d.room.players.map((p) => p.id)).size, 4);
 });

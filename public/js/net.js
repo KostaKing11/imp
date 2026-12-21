@@ -1,6 +1,8 @@
 import { useEffect, useState } from "./lib.js";
 import { store, update } from "./store.js";
-import { ROOM_ORIGIN } from "./base.js";
+import { P2P } from "./base.js";
+import { Rooms } from "../shared/rooms.js";
+import { hostLink, guestLink, BROKERS } from "./relay.js";
 
 const listeners = new Set();
 export const net = {
@@ -21,6 +23,69 @@ let queue = [];
 let pendingGame = null;
 let lastSeen = 0;
 let retryTimer = 0;
+let target = null;
+
+const HOST_KEY = "krug.host";
+const HOST_FRESH_MS = 45 * 60_000;
+
+function savedHost() {
+  try {
+    const snap = JSON.parse(localStorage.getItem(HOST_KEY) || "null");
+    return snap && Date.now() - snap.at < HOST_FRESH_MS ? snap : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveHost(snap) {
+  try {
+    if (snap) localStorage.setItem(HOST_KEY, JSON.stringify({ ...snap, at: Date.now() }));
+    else localStorage.removeItem(HOST_KEY);
+  } catch {}
+}
+
+function brokers() {
+  try {
+    return JSON.parse(localStorage.getItem("krug.brokers") || "null") ?? BROKERS;
+  } catch {
+    return BROKERS;
+  }
+}
+
+function resumeTarget() {
+  const code = store.state.lastRoom;
+  if (!code) return null;
+  const snap = savedHost();
+  if (snap?.room?.code === code) return { kind: "host", restore: snap };
+  return { kind: "guest", code, resume: true };
+}
+
+function openLink() {
+  if (!P2P) return new WebSocket(url());
+  if (target.kind === "host") return hostLink({ Rooms, brokers: brokers(), restore: target.restore ?? null, save: saveHost });
+  const link = guestLink({ code: target.code, resume: !!target.resume, brokers: brokers() });
+  link.start(store.state.profile.token);
+  return link;
+}
+
+function dropLink() {
+  const old = ws;
+  ws = null;
+  clearInterval(pingTimer);
+  clearTimeout(retryTimer);
+  if (!old) return;
+  old.onclose = old.onmessage = old.onopen = null;
+  try {
+    old.close();
+  } catch {}
+}
+
+function aim(next) {
+  dropLink();
+  target = next;
+  queue = [];
+  retry = 0;
+}
 
 export function createRoom(game = null) {
   pendingGame = game;
@@ -33,17 +98,22 @@ const emit = () => {
 };
 
 function url() {
-  const room = new URL(ROOM_ORIGIN);
-  return `${room.protocol === "https:" ? "wss" : "ws"}://${room.host}/ws`;
+  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
 }
 
 export function connect() {
   wanted = true;
   if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  if (P2P && !target) target = resumeTarget();
+  if (P2P && !target) {
+    net.status = "open";
+    emit();
+    return;
+  }
   net.status = "connecting";
   emit();
   clearTimeout(retryTimer);
-  ws = new WebSocket(url());
+  ws = openLink();
   ws.onopen = () => {
     retry = 0;
     lastSeen = Date.now();
@@ -70,9 +140,10 @@ export function connect() {
     }
     receive(msg);
   };
-  ws.onclose = () => {
+  ws.onclose = (e) => {
     clearInterval(pingTimer);
     ws = null;
+    if (P2P && linkEnded(e?.reason)) return;
     net.status = wanted ? "reconnecting" : "idle";
     emit();
     if (wanted) {
@@ -83,7 +154,31 @@ export function connect() {
   ws.onerror = () => {};
 }
 
+function linkEnded(reason) {
+  if (reason === "lost") {
+    target = { ...target, resume: true };
+    return false;
+  }
+  if (reason === "offline" && target?.kind === "host" && target.restore) return false;
+  if (reason !== "nohost" && reason !== "offline") return false;
+  const joining = net.pendingJoin;
+  target = null;
+  queue = [];
+  pendingGame = null;
+  net.status = "open";
+  if (reason === "offline") net.error = { msg: "Nema interneta. Proveri vezu pa probaj ponovo.", at: Date.now() };
+  else if (joining) net.error = { msg: "Nema sobe sa tim kodom.", at: Date.now() };
+  else if (net.room || store.state.lastRoom) {
+    saveHost(null);
+    clearRoom("Soba je zatvorena.");
+  }
+  net.pendingJoin = null;
+  emit();
+  return true;
+}
+
 function redial() {
+  if (P2P && target) target = { ...target, resume: true };
   const old = ws;
   if (old) {
     old.onclose = old.onmessage = old.onopen = null;
@@ -99,6 +194,8 @@ function redial() {
 
 function wake() {
   if (!wanted) return;
+  ws?.wake?.();
+  if (P2P && !target) return;
   if (!ws || ws.readyState > 1) {
     retry = 0;
     return connect();
@@ -122,6 +219,9 @@ function receive(msg) {
       if (msg.room) update((s) => (s.lastRoom = msg.room));
       else if (net.pendingJoin) {
         raw({ t: "join", code: net.pendingJoin });
+      } else if (P2P && (target?.resume || target?.restore)) {
+        clearRoom(net.room ? "Soba je zatvorena." : null);
+        setTimeout(release, 0);
       } else if (store.state.lastRoom && net.room) {
         clearRoom("Soba je zatvorena.");
       }
@@ -143,17 +243,22 @@ function receive(msg) {
     case "err":
       pendingGame = null;
       net.error = { msg: msg.msg, at: Date.now() };
-      if (msg.code === "noroom") net.pendingJoin = null;
+      if (msg.code === "noroom") {
+        net.pendingJoin = null;
+        if (P2P) setTimeout(release, 0);
+      }
       break;
     case "note":
       net.note = { msg: msg.msg, at: Date.now() };
       break;
     case "kicked":
       clearRoom("Domaćin te je izbacio iz sobe.");
+      if (P2P) setTimeout(release, 0);
       break;
     case "left":
     case "gone":
       clearRoom(null);
+      if (P2P) setTimeout(release, 0);
       break;
   }
   emit();
@@ -167,12 +272,32 @@ function clearRoom(reason) {
   update((s) => (s.lastRoom = null));
 }
 
+function release() {
+  if (net.room) return;
+  aim(null);
+  if (net.status !== "idle") net.status = "open";
+  emit();
+}
+
 function raw(msg) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
   else queue.push(msg);
 }
 
 export function send(msg) {
+  if (P2P && msg.t === "create") {
+    aim({ kind: "host" });
+    connect();
+    return raw(msg);
+  }
+  if (P2P && msg.t === "join") {
+    if (!(ws?.kind === "guest" && ws.code === msg.code && ws.readyState < 2)) {
+      aim({ kind: "guest", code: msg.code });
+      connect();
+    }
+    return raw(msg);
+  }
+  if (P2P && !target) return;
   if (!ws || ws.readyState > 1) connect();
   raw(msg);
 }
@@ -186,6 +311,18 @@ export function joinRoom(code) {
 export function leaveRoom() {
   send({ t: "leave" });
   clearRoom(null);
+  if (P2P) {
+    const link = ws;
+    ws = null;
+    target = null;
+    queue = [];
+    clearInterval(pingTimer);
+    if (link) {
+      link.onclose = link.onmessage = link.onopen = null;
+      setTimeout(() => link.close(), 300);
+    }
+    net.status = "open";
+  }
   emit();
 }
 
