@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.kosta.krug",
+      "sha256_cert_fingerprints": ["79:DC:50:5F:1E:A1:6E:10:75:B3:01:AF:0F:85:43:20:5B:73:B6:BF:2C:7A:9A:02:AD:7C:00:1A:1B:2A:4D:EC"]
+    }
+  }
+]
