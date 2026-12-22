@@ -50,6 +50,7 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
   const [done, setDone] = useState(false);
   const reel = useRef(null);
   const strip = useRef(null);
+  const roll = useRef(null);
   const base = round.from - SIDE;
   const tiles = Array.from({ length: round.to - round.from + 1 + SIDE * 2 }, (_, k) => base + k);
   const last = round.to - base;
@@ -86,11 +87,21 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
     );
     let raf = 0;
     let passed = 0;
+    let shown = -1;
+    const name = roll.current;
+    const show = (i) => {
+      if (!name || i === shown) return;
+      shown = i;
+      name.textContent = order[wrap(base + SIDE + i, order.length)].name;
+      name.animate([{ transform: "translateY(10px)", opacity: 0.25 }, { transform: "none", opacity: 1 }], { duration: 100, easing: "ease-out" });
+    };
+    show(0);
     let lastTick = 0;
     const watch = () => {
       const x = new DOMMatrix(getComputedStyle(el).transform).m41;
       const i = Math.round((x0 - x) / STEP);
       const now = performance.now();
+      show(i);
       if (i !== passed && now - lastTick > TICK_GAP_MS) {
         passed = i;
         lastTick = now;
@@ -136,7 +147,7 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
     <button class=${`draw-res ${done ? "show" : ""}`} key=${round.n} disabled=${!done} style=${{ "--gc": game.color }} onClick=${() => onOpen(game)}>
       <div class="grow">
         <div class="draw-meta">${describe(game)}</div>
-        <div class="draw-name">${game.name}</div>
+        ${done ? html`<div class="draw-name" key="n">${game.name}</div>` : html`<div class="draw-name rolling" key="r"><span ref=${roll}></span></div>`}
         <div class="draw-tag">${game.tagline}</div>
       </div>
       <span class="draw-go"><${Icon} name="back" size="20" /></span>

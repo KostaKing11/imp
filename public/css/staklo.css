@@ -847,3 +847,21 @@
 .screen:has(> .fab-draw) > .scroll {
   padding-bottom: calc(var(--safe-bottom) + 104px);
 }
+.draw-res {
+  opacity: 1;
+}
+.draw-res:not(.show) .draw-meta,
+.draw-res:not(.show) .draw-tag,
+.draw-res:not(.show) .draw-go {
+  visibility: hidden;
+}
+.draw-name.rolling {
+  opacity: 0.8;
+}
+.draw-name.rolling span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-bottom: 0.12em;
+}
