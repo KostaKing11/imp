@@ -237,6 +237,10 @@ function SearchBox({ search }) {
   </div>`;
 }
 
+const gamesWord = (n) => `${n} ${plural(n, "igra", "igre", "igara")}`;
+
+const sheetLabel = (text, first) => html`<div class="label" style=${{ display: "block", margin: `${first ? "0" : "var(--s5)"} var(--s1) var(--s2)` }}>${text}</div>`;
+
 function Pick({ on, title, note, onClick }) {
   return html`<button class=${`pick ${note ? "" : "one"} ${on ? "on" : ""}`} onClick=${onClick}>
     <div class="grow"><div class="pick-t">${title}</div>${note && html`<div class="pick-n">${note}</div>`}</div>
@@ -258,16 +262,22 @@ export function Home() {
   const favs = s.favs ?? [];
   const isFav = (g) => favs.includes(g.id);
   const favOnly = !!s.favOnly;
-  const cat = CATS.some(([k]) => k === s.homeCat) ? s.homeCat : "all";
+  const cats = CATS.map(([k]) => k).filter((k) => (Array.isArray(s.homeCats) ? s.homeCats : [s.homeCat]).includes(k));
   const sort = SORTS.some(([k]) => k === s.homeSort) ? s.homeSort : "rec";
   const fitOnly = !!s.fitOnly && count != null;
-  const inCat = (g) => cat === "all" || catOf(g.id) === cat;
+  const inCat = (g) => !cats.length || cats.includes(catOf(g.id));
+  const setCats = (list) => update((st) => {
+    st.homeCats = CATS.map(([k]) => k).filter((k) => list.includes(k));
+    st.homeCat = "all";
+  });
+  const flipCat = (k) => setCats(cats.includes(k) ? cats.filter((x) => x !== k) : [...cats, k]);
   const shown = favOnly ? available.filter(isFav) : available;
   const pool = shown.filter((g) => inCat(g) && (!fitOnly || fits(g)));
   const sorted = sortGames(pool, sort, s.plays ?? {});
-  const grouped = cat === "all" && sort === "rec";
+  const grouped = sort === "rec";
   const games = grouped ? sorted : [...sorted.filter(fits), ...sorted.filter((g) => !fits(g))];
   const firstOff = grouped || count == null ? -1 : games.findIndex((g) => !fits(g));
+  const filtered = cats.length > 0 || fitOnly || favOnly;
   const term = search.q.trim();
   const found = term ? searchGames(available, term, fits) : null;
   const drawable = drawPool(available, pool, fits);
@@ -314,33 +324,20 @@ export function Home() {
             </div>
             <${Icon} name="edit" size="20" />
           </button>`}
-      ${drawable.length > 1 &&
-      html`<button class="draw-btn fade-up" onClick=${(e) => setSheet({ kind: "draw", origin: originOf(e) })}>
-        <span class="grow">Šta da igramo?</span>
-        <${Dice} />
-      </button>`}
       <div class="gap-l"></div>
       <div class=${`list-head ${search.live ? "searching" : ""}`}>
-        <div class="sort-label">
-          <b>${multi && room ? (room.hostId === n.you ? "Izaberi igru" : "Predloži igru") : "Igre"}</b>
-          <small>${SORTS.find(([k]) => k === sort)[1]}</small>
-        </div>
         <button class="sq-btn" ref=${search.btn} aria-label="Traži igru" onClick=${search.open}><${Icon} name="search" size="20" /></button>
+        <span class="grow"></span>
         <button class=${`sq-btn ${sort !== "rec" ? "on" : ""}`} aria-label="Poređaj igre" onClick=${() => setSheet({ kind: "sort" })}><${Icon} name="sort" size="20" /></button>
+        <button class=${`sq-btn ${filtered ? "on" : ""}`} aria-label="Filter" onClick=${() => setSheet({ kind: "filter" })}><${Icon} name="filter" size="20" /></button>
         ${search.state !== "off" && html`<${SearchBox} search=${search} />`}
       </div>
-      ${!found &&
-      html`<div class="cat-chips" role="toolbar" aria-label="Vrsta igre">
-        ${count != null &&
-        html`<button class=${`cc flag ${fitOnly ? "on" : ""}`} aria-pressed=${fitOnly} onClick=${() => update((st) => (st.fitOnly = !fitOnly))}><${Icon} name="users" size="16" />Za ${count}</button>`}
-        <button class=${`cc flag ${favOnly ? "on" : ""}`} aria-pressed=${favOnly} onClick=${() => update((st) => (st.favOnly = !favOnly))}><${Icon} name="star" size="16" fill=${favOnly ? "currentColor" : "none"} />Omiljene</button>
-        <span class="cc-sep" aria-hidden="true"></span>
-        ${[["all", "Sve"], ...CATS].map(
-          ([k, label]) => html`<button key=${k} class=${`cc ${cat === k ? "on" : ""}`} aria-pressed=${cat === k} onClick=${(e) => {
-            update((st) => (st.homeCat = k));
-            e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
-          }}>${label}</button>`,
-        )}
+      ${filtered &&
+      !found &&
+      html`<div class="active-filters">
+        ${favOnly && html`<button class="af" onClick=${() => update((st) => (st.favOnly = false))}>Omiljene<${Icon} name="close" size="14" /></button>`}
+        ${cats.map((k) => html`<button class="af" key=${k} onClick=${() => flipCat(k)}>${CATS.find(([x]) => x === k)[1]}<${Icon} name="close" size="14" /></button>`)}
+        ${fitOnly && html`<button class="af" onClick=${() => update((st) => (st.fitOnly = false))}>Za ${count} igrača<${Icon} name="close" size="14" /></button>`}
       </div>`}
       <div class=${`game-list ${search.live ? "searching" : ""}`}>
         ${list.length === 0 && html`<div class="empty">${empty}</div>`}
@@ -351,6 +348,8 @@ export function Home() {
             : games.map((g, i) => [i === firstOff && firstOff > 0 ? offHead() : null, card(g, i)])}
       </div>
     </div></div>
+    ${drawable.length > 1 &&
+    html`<button class="fab-draw" aria-label="Šta da igramo?" onClick=${(e) => setSheet({ kind: "draw", origin: originOf(e) })}><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" fill="none" stroke="currentColor" stroke-width="2.4" /><g fill="currentColor"><circle cx="8.4" cy="8.4" r="1.75" /><circle cx="15.6" cy="8.4" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="8.4" cy="15.6" r="1.75" /><circle cx="15.6" cy="15.6" r="1.75" /></g></svg></button>`}
     ${sheet?.kind === "players" && html`<${PlayersSheet} players=${s.players} onClose=${() => setSheet(null)} />`}
     ${sheet?.kind === "profile" &&
     html`<${ProfileSheet}
@@ -388,15 +387,34 @@ export function Home() {
         }} />`)}
       </div>
     </${Sheet}>`}
+    ${sheet?.kind === "filter" &&
+    html`<${Sheet} title="Filter" onClose=${() => setSheet(null)}>
+      ${sheetLabel("Prikaz", true)}
+      <div class="pick-grid">
+        ${[
+          [false, "Sve igre", available.length],
+          [true, "Omiljene", available.filter(isFav).length],
+        ].map(([v, label, c]) => html`<${Pick} key=${String(v)} on=${favOnly === v} title=${label} note=${gamesWord(c)} onClick=${() => update((st) => (st.favOnly = v))} />`)}
+      </div>
+      ${sheetLabel("Vrsta igre")}
+      <div class="pick-grid">
+        ${[["all", "Sve vrste"], ...CATS].map(([k, label]) => {
+          const c = k === "all" ? shown.length : shown.filter((g) => catOf(g.id) === k).length;
+          return html`<${Pick} key=${k} on=${k === "all" ? !cats.length : cats.includes(k)} title=${label} note=${gamesWord(c)} onClick=${() => (k === "all" ? setCats([]) : flipCat(k))} />`;
+        })}
+      </div>
+      ${count != null &&
+      html`${sheetLabel("Broj igrača")}
+      <div class="pick-grid">
+        ${[
+          [false, "Svi brojevi", shown.filter(inCat).length],
+          [true, `Za ${count} igrača`, shown.filter((g) => inCat(g) && fits(g)).length],
+        ].map(([v, label, c]) => html`<${Pick} key=${String(v)} on=${!!s.fitOnly === v} title=${label} note=${gamesWord(c)} onClick=${() => update((st) => (st.fitOnly = v))} />`)}
+      </div>`}
+      <div class="gap-m"></div>
+      <${Button} onClick=${() => setSheet(null)}>Prikaži ${games.length} ${plural(games.length, "igru", "igre", "igara")}</${Button}>
+    </${Sheet}>`}
   </div>`;
-}
-
-function Dice() {
-  const pip = (x, y) => html`<circle cx=${x} cy=${y} r="5.2" />`;
-  return html`<svg class="draw-dice" viewBox="0 0 120 80" aria-hidden="true">
-    <g class="dd-a"><rect x="8" y="14" width="52" height="52" rx="15" fill="#FFF8EC" /><g fill="#16122a">${pip(22, 28)}${pip(34, 40)}${pip(46, 52)}</g></g>
-    <g class="dd-b"><rect x="60" y="10" width="52" height="52" rx="15" fill="#FFD23F" /><g fill="#16122a">${pip(74, 24)}${pip(98, 24)}${pip(74, 48)}${pip(98, 48)}${pip(86, 36)}</g></g>
-  </svg>`;
 }
 
 const closing = (action, close) => ({ ...action, run: (g) => (close(), action.run(g)) });
