@@ -53,12 +53,33 @@ function unusedOf(items, used, keyOf) {
   return items.filter((x) => !seen.has(keyOf(x)));
 }
 
-export function freshOrder(rng, items, used, keyOf = (x) => x) {
+export function freshOrder(rng, items, used, keyOf = (x) => x, weightOf = null) {
   const fresh = unusedOf(items, used, keyOf);
   const freshKeys = new Set(fresh.map(keyOf));
   const age = new Map(used.map((k, i) => [k, i]));
   const stale = items.filter((x) => !freshKeys.has(keyOf(x))).sort((a, b) => (age.get(keyOf(a)) ?? -1) - (age.get(keyOf(b)) ?? -1));
-  return [...shuffle(rng, fresh), ...stale];
+  return [...(weightOf ? weightedShuffle(rng, fresh, weightOf) : shuffle(rng, fresh)), ...stale];
+}
+
+export function weightedShuffle(rng, list, weightOf) {
+  return list
+    .map((x) => [x, Math.pow(Math.max(rng(), 1e-12), 1 / Math.max(weightOf(x), 1e-6))])
+    .sort((a, b) => b[1] - a[1])
+    .map(([x]) => x);
+}
+
+export const FAVORITE_BOOST = 6;
+
+export function favoriteWeights(categories, enabledNames) {
+  const out = new Map();
+  for (const c of categories) {
+    if (!c.top || (enabledNames && !enabledNames.includes(c.name))) continue;
+    c.items.slice(0, c.top).forEach((x, i) => {
+      const w = 1 + (FAVORITE_BOOST - 1) * (1 - i / c.top);
+      out.set(x, Math.max(out.get(x) ?? 1, w));
+    });
+  }
+  return out;
 }
 
 export function freshItem(rng, items, used, keyOf = (x) => JSON.stringify(x)) {

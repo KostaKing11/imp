@@ -1,7 +1,8 @@
 import { shuffle, makeRng, randInt, must, markUsed, freshOrder } from "./kit.js";
 
-export function makePool(rng, items, memory) {
-  return freshOrder(rng, items, (memory.used ??= []));
+export function makePool(rng, items, memory, weights = null) {
+  const weightOf = weights?.size ? (x) => weights.get(x) ?? 1 : null;
+  return freshOrder(rng, items, (memory.used ??= []), undefined, weightOf);
 }
 
 export function takeDeck(s, size) {

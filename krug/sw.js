@@ -1,4 +1,4 @@
-const CACHE = "krug-v36";
+const CACHE = "krug-v37";
 const BASE = new URL(self.registration.scope).pathname;
 const CORE = ["", "css/app.css", "css/staklo.css", "css/editor.css", "css/blizu.css", "js/app.js", "vendor/preact.mjs", "manifest.webmanifest", "icons/icon-192.png", "fonts/unbounded.woff2", "fonts/onest.woff2"].map((p) => BASE + p);
 
