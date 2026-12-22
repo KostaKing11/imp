@@ -47,6 +47,14 @@ export function TiltGuide({ head, onStart }) {
   `;
 }
 
+const STAMPS = { hit: ["check", "var(--good)"], skip: ["skip", "#ff9f1c"], tabu: ["close", "var(--bad)"] };
+
+export function Stamp({ kind, n }) {
+  if (!kind) return null;
+  const [icon, color] = STAMPS[kind];
+  return html`<div class="stamp" key=${`${kind}${n}`} style=${{ "--sc": color }} aria-hidden="true"><${Icon} name=${icon} /></div>`;
+}
+
 export function TiltFlash({ kind, text }) {
   if (!kind) return null;
   const ok = kind === "hit";

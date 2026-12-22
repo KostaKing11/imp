@@ -1,4 +1,4 @@
-import { html, useEffect, useState } from "../lib.js";
+import { html, useEffect, useRef, useState } from "../lib.js";
 import { gameById, GameError } from "../../shared/runner.js";
 import { useStore } from "../store.js";
 import { startLocal, localView, localAct } from "../local.js";
@@ -38,6 +38,9 @@ export function LocalPlay({ id }) {
   const [, setTick] = useState(0);
   const [askLeave, setAskLeave] = useState(false);
 
+  const alive = useRef(true);
+  useEffect(() => () => (alive.current = false), []);
+
   const over = session.state?.over;
   useEffect(() => {
     setBackGuard(() => {
@@ -54,6 +57,7 @@ export function LocalPlay({ id }) {
 
   const st = session.state;
   const act = (pid) => (action) => {
+    if (!alive.current) return;
     try {
       localAct(session, pid, { ...action, step: st.step });
       setError(null);

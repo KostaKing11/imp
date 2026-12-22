@@ -28,11 +28,17 @@ export function CardFace({ card }) {
   return html`<div class="card-face fade-up" style=${{ "--tc": toneColor(card.tone) }}><${CardBody} card=${card} /></div>`;
 }
 
+const HIDE_MS = 170;
+
 export function FlipCard({ card, onSeen }) {
   const [open, setOpen] = useState(false);
+  const [filled, setFilled] = useState(false);
   const seen = useRef(false);
+  const clear = useRef(0);
   const show = (e) => {
     e.preventDefault();
+    clearTimeout(clear.current);
+    setFilled(true);
     setOpen(true);
     buzz(12);
     if (!seen.current) {
@@ -40,7 +46,23 @@ export function FlipCard({ card, onSeen }) {
       setTimeout(() => onSeen?.(), 350);
     }
   };
-  const hide = () => setOpen(false);
+  const hide = () => {
+    setOpen(false);
+    clearTimeout(clear.current);
+    clear.current = setTimeout(() => setFilled(false), HIDE_MS);
+  };
+  useEffect(() => {
+    const away = () => {
+      if (!document.hidden) return;
+      setOpen(false);
+      setFilled(false);
+    };
+    document.addEventListener("visibilitychange", away);
+    return () => {
+      document.removeEventListener("visibilitychange", away);
+      clearTimeout(clear.current);
+    };
+  }, []);
   return html`<div
     class=${`flip ${open ? "open" : ""}`}
     style=${{ "--tc": toneColor(card.tone) }}
@@ -57,7 +79,7 @@ export function FlipCard({ card, onSeen }) {
         <div class="ring-big"><${Icon} name="eye" /></div>
         <div class="h-l">Drži da vidiš</div>
       </div>
-      <div class="face back">${open ? html`<${CardBody} card=${card} />` : null}</div>
+      <div class="face back">${filled ? html`<${CardBody} card=${card} />` : null}</div>
     </div>
   </div>`;
 }
@@ -69,7 +91,7 @@ export function Meter({ left, right, target, marks = [], band = true, arc = fals
       ${target != null && band && html`<div class="band" style=${{ left: `${Math.max(0, target - 10)}%`, right: `${Math.max(0, 90 - target)}%` }}></div>`}
       ${target != null && html`<div class="target" style=${{ left: `${target}%` }}></div>`}
       ${marks.map(
-        (m, i) => html`<div class="mark" key=${i} style=${{ left: `${m.value}%`, zIndex: 2 + i }}>
+        (m, i) => html`<div class="mark" key=${i} style=${{ left: `${m.value}%`, zIndex: 2 + i, "--i": i }}>
           <i style=${{ "--c": m.color ?? "#fff" }}>${(m.label ?? "")[0] ?? ""}</i>
         </div>`,
       )}
@@ -127,7 +149,7 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
       </defs>
       <path d=${arcD(0, 100)} fill="none" stroke="url(#arcg)" stroke-width="20" stroke-linecap="round" />
       ${target != null &&
-      ZONES.map(([w, , o]) => html`<path d=${arcD(target - w, target + w)} fill="none" stroke="#fff" stroke-opacity=${o} stroke-width="20" />`)}
+      ZONES.map(([w, , o]) => html`<path class="arc-zone" d=${arcD(target - w, target + w)} fill="none" stroke="#fff" stroke-opacity=${o} stroke-width="20" />`)}
       ${target != null &&
       ZONES.flatMap(([w, label]) => {
         const at = w === 4 ? [target] : [target - (w === 10 ? 7 : 14), target + (w === 10 ? 7 : 14)];
@@ -146,7 +168,7 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
       </g>`}
       ${marks.map((m, i) => {
         const [x, y] = polar(m.value, AR);
-        return html`<g key=${i}>
+        return html`<g key=${i} class="arc-dot" style=${{ "--i": i }}>
           <circle cx=${x} cy=${y} r="10.5" fill=${m.color ?? "#fff"} stroke="var(--bg)" stroke-width="3" />
           <text x=${x} y=${y} class="arc-mark" text-anchor="middle" dominant-baseline="central">${(m.label ?? "")[0] ?? ""}</text>
         </g>`;
@@ -159,13 +181,14 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
 export function Timer({ seconds, startAt }) {
   const [running, setRunning] = useState(false);
   const [end, setEnd] = useState(null);
+  const [rest, setRest] = useState(seconds * 1000);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, [running]);
-  const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : seconds;
+  const left = Math.max(0, Math.ceil((end ? end - now : rest) / 1000));
   useEffect(() => {
     if (running && left === 0) {
       setRunning(false);
@@ -174,43 +197,45 @@ export function Timer({ seconds, startAt }) {
   }, [left, running]);
   const toggle = () => {
     if (left === 0) {
+      setRest(seconds * 1000);
       setEnd(null);
       return;
     }
     if (running) {
+      setRest(Math.max(1, end - Date.now()));
       setRunning(false);
       setEnd(null);
       return;
     }
-    setEnd(Date.now() + left * 1000);
+    setEnd(Date.now() + rest);
     setNow(Date.now());
     setRunning(true);
   };
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
-  return html`<button class=${`timer ${left === 0 ? "done" : ""}`} style=${{ "--p": left / seconds }} onClick=${toggle} aria-label="Tajmer">
+  return html`<button class=${`timer ${left === 0 ? "done" : running && left <= 10 ? "low" : ""}`} style=${{ "--p": left / seconds }} onClick=${toggle} aria-label="Tajmer">
     <div class="t">
       ${left === 0 ? "Kraj!" : `${mm}:${ss}`}
-      <small><${Icon} name=${running ? "pause" : "play"} size="20" fill=${running ? "none" : "currentColor"} /></small>
+      <small key=${running ? "on" : "off"}><${Icon} name=${running ? "pause" : "play"} size="20" fill=${running ? "none" : "currentColor"} /></small>
     </div>
   </button>`;
 }
 
-export function Rows({ rows, players, award }) {
+export function Rows({ rows, players, award, delay = 0 }) {
   return html`<div class="list-rows">
     ${rows.map((r, i) => {
       const p = r.pid ? players?.find((x) => x.id === r.pid) : null;
       const color = r.color ?? p?.color;
-      return html`<div class=${`lrow ${r.highlight ? "hi" : ""} ${r.out ? "out" : ""}`} key=${i} style=${{ animationDelay: `${i * 55}ms` }}>
+      return html`<div class=${`lrow ${r.highlight ? "hi" : ""} ${r.out ? "out" : ""}`} key=${i} style=${{ animationDelay: `${delay + i * 55}ms` }}>
         ${color ? html`<${Avatar} name=${r.label} color=${color} />` : null}
         <div class="grow">
           <div class="nm-row">
             <span class="nm">${r.label}</span>
-            ${r.tag && html`<span class="tg" style=${{ "--tgc": r.tagColor ?? "var(--accent)" }}>${r.tag}</span>`}
+            ${r.tag && html`<span class="rtag" style=${{ "--tgc": r.tagColor ?? "var(--accent)" }}>${r.tag}</span>`}
           </div>
           ${r.text && html`<div class="tx">${r.text}</div>`}
         </div>
-        ${award && Object.keys(award).length > 0 && html`<span class=${`aw ${award[r.pid] > 0 ? "" : "none"}`} aria-label=${award[r.pid] > 0 ? `${award[r.pid]} za tabelu` : null}>${award[r.pid] > 0 && html`<${Icon} name="trophy" size="14" />+${award[r.pid]}`}</span>`}
+        ${award && Object.keys(award).length > 0 && html`<span class=${`aw ${award[r.pid] > 0 ? "" : "none"}`} style=${{ animationDelay: `${delay + 320 + i * 90}ms` }} aria-label=${award[r.pid] > 0 ? `${award[r.pid]} za tabelu` : null}>${award[r.pid] > 0 && html`<${Icon} name="trophy" size="14" />+${award[r.pid]}`}</span>`}
       </div>`;
     })}
   </div>`;

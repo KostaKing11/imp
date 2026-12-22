@@ -1,6 +1,7 @@
 import { buzz, HIT, SKIP, END } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button } from "./ui/kit.js";
+import { Avatar, Button, Odo } from "./ui/kit.js";
+import { Stamp } from "./forehead.js";
 import { Icon } from "./ui/icons.js";
 import { tone, useWakeLock, useFit } from "./phases-nacelu.js";
 
@@ -110,11 +111,12 @@ export function TabuPhase({ view, act, players }) {
       <div class="pm-top">
         ${teamTag}
         <span class=${`hd-time ${left <= 10 ? "low" : ""}`}>${mm}:${ss}</span>
-        <span class="hd-score"><${Icon} name="check" />${hits}</span>
-        ${tabus > 0 && html`<span class="hd-score tb-minus"><${Icon} name="close" />${tabus}</span>`}
+        <span class="hd-score"><${Icon} name="check" /><${Odo} value=${hits} /></span>
+        ${tabus > 0 && html`<span class="hd-score tb-minus"><${Icon} name="close" /><${Odo} value=${tabus} /></span>`}
       </div>
-      <div class="pm-bar"><i style=${{ width: `${(left / view.seconds) * 100}%` }}></i></div>
-      <div class=${`pm-card tb-card ${pop ? `tb-${pop}` : ""}`} key=${stage === "end" ? "end" : idx}>
+      <div class="pm-bar"><i style=${{ "--v": left / view.seconds }}></i></div>
+      <${Stamp} kind=${pop} n=${idx} />
+      <div class="pm-card tb-card" key=${stage === "end" ? "end" : idx}>
         ${stage === "end"
           ? html`<div class="pm-word">${left > 0 ? "Kraj!" : "Vreme!"}</div><div class="dim">Pogođeno ${hits}${tabus ? ` · Tabu ${tabus}` : ""}</div>`
           : html`

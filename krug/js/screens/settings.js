@@ -1,7 +1,7 @@
 import { html, useState } from "../lib.js";
 import { useStore, update } from "../store.js";
 import { back, go } from "../nav.js";
-import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented, Toggle, toast } from "../ui/kit.js";
+import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented, Toggle, Odo, toast } from "../ui/kit.js";
 import { useNet } from "../net.js";
 import { Icon } from "../ui/icons.js";
 import { GAMES } from "../../shared/runner.js";
@@ -13,6 +13,7 @@ import { asset } from "../base.js";
 import { setRinging, unfollow } from "../zvono.js";
 import { noteState, enableNotes, disableNotes } from "../notify.js";
 import { enableGeo, disableGeo } from "../blizu.js";
+import { useAuto, wipeTheme } from "../motion.js";
 
 const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"], tabu: ["tabu"], istinaizazov: ["istinaizazov"], spijun: ["spijun"], paranoja: ["paranoja"], kojenapisao: ["kojenapisao"], jednarec: ["jednarec"], pevaj: ["pevaj"], imitacija: ["imitacija"], petsekundi: ["petsekundi"] };
 
@@ -44,7 +45,10 @@ export function Settings() {
         <span class="label">Pozadina</span>
         <div class="opts">
           ${THEMES.map(
-            ([id, name, bg, glow]) => html`<button key=${id} class=${`opt theme-opt ${s.theme === id ? "on" : ""}`} style=${{ minHeight: "84px", background: `radial-gradient(120% 90% at 50% 0%, ${glow}, ${bg} 70%)` }} onClick=${() => update((st) => (st.theme = id))}>
+            ([id, name, bg, glow]) => html`<button key=${id} class=${`opt theme-opt ${s.theme === id ? "on" : ""}`} style=${{ minHeight: "84px", background: `radial-gradient(120% 90% at 50% 0%, ${glow}, ${bg} 70%)` }} onClick=${() => s.theme !== id && wipeTheme(() => {
+              document.documentElement.dataset.theme = id;
+              update((st) => (st.theme = id));
+            })}>
               <span>${name}</span>
             </button>`,
           )}
@@ -53,12 +57,12 @@ export function Settings() {
       <div class="section">
         <span class="label">Svoje reči i pitanja</span>
         <div class="src-grid">
-          ${SOURCES.map(([key, label]) => {
+          ${SOURCES.map(([key, label], i) => {
             const ids = SOURCE_GAMES[key] ?? [];
             const g = GAMES.find((x) => x.id === ids[0]);
             const n = s.custom[key]?.length ?? 0;
             const names = ids.map((id) => GAMES.find((x) => x.id === id)?.name).filter(Boolean);
-            return html`<button class="src-tile" key=${key} onClick=${() => go("custom", { source: key })}>
+            return html`<button class="src-tile" style=${{ "--i": i }} key=${key} onClick=${() => go("custom", { source: key })}>
               <span class="src-art">${g && html`<${Art} id=${g.id} color=${g.color} />`}</span>
               <span class="src-name">${label}</span>
               <span class="src-game">${names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0]}</span>
@@ -141,10 +145,11 @@ export function CustomEditor({ source }) {
   const meta = SOURCES.find(([k]) => k === source);
   const [edit, setEdit] = useState(null);
   const cats = s.custom[source] ?? [];
+  const [list] = useAuto({ size: true });
   return html`<div class="screen">
     <${Topbar} onBack=${back} title=${meta[1]} />
     <div class="scroll"><div class="wrap">
-      <div class="panel">
+      <div class="panel auto" ref=${list}>
         ${cats.length === 0 && html`<div class="empty">Još nemaš svoje kategorije.</div>`}
         ${cats.map(
           (c, i) => html`<button class="item" key=${i} onClick=${() => setEdit({ index: i, name: c.name, items: c.items })}>
@@ -174,7 +179,7 @@ function Board({ rows }) {
           ${place === 1 && html`<div class="pod-crown"><${Icon} name="crown" size="22" /></div>`}
           <${Avatar} name=${r.name} color=${r.color} size="l" />
           <div class="pod-name">${r.name}</div>
-          <div class="pod-col"><span class="pod-pts">${r.points}</span><span class="pod-place">${place}</span></div>
+          <div class="pod-col"><span class="pod-pts"><${Odo} value=${r.points} roll delay=${[260, 140, 360][i]} /></span><span class="pod-place">${place}</span></div>
         </div>`;
       })}
     </div>
@@ -188,7 +193,7 @@ function Board({ rows }) {
             <div class="nm">${r.name}</div>
             <div class="board-bar"><i style=${{ width: `${(r.points / max) * 100}%` }}></i></div>
           </div>
-          <span class="pts">${r.points}</span>
+          <span class="pts"><${Odo} value=${r.points} roll delay=${400 + i * 50} /></span>
         </div>`,
       )}
     </div>`}

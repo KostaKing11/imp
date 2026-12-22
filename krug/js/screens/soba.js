@@ -4,7 +4,7 @@ import { useStore, update, countPlay } from "../store.js";
 import { useNet, send, act, leaveRoom, setRoomPublic } from "../net.js";
 import { P2P, joinLink } from "../base.js";
 import { back, go, home, setBackGuard } from "../nav.js";
-import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, playersWord, toast } from "../ui/kit.js";
+import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, Loader, Odo, playersWord, toast } from "../ui/kit.js";
 import { Icon } from "../ui/icons.js";
 import { Qr } from "../ui/play.js";
 import { PhaseView, WaitScreen, ResultView } from "../phases.js";
@@ -14,6 +14,7 @@ import { PlayHeader, LeaveSheet } from "./play.js";
 import { Options, optionChanges } from "./game.js";
 import { BellButton } from "../ui/bell.js";
 import { PublicSwitch } from "../ui/blizu-ui.js";
+import { useAuto } from "../motion.js";
 
 const qrLink = (code) => (P2P ? joinLink(code) : joinLink(code).toUpperCase());
 
@@ -23,7 +24,7 @@ export function Lobby() {
   useEffect(() => {
     if (!room) home();
   }, [!room]);
-  if (!room) return html`<div class="screen"><${Topbar} onBack=${back} /><div class="empty">Povezujem…</div></div>`;
+  if (!room) return html`<div class="screen"><${Topbar} onBack=${back} /><${Loader} label="Povezujem" /></div>`;
   return room.playing ? html`<${NetPlay} net=${n} />` : html`<${LobbyView} net=${n} />`;
 }
 
@@ -31,6 +32,7 @@ function LobbyView({ net }) {
   const s = useStore();
   const { room, you } = net;
   const [sheet, setSheet] = useState(null);
+  const [people] = useAuto({ size: true });
   const host = room.hostId === you;
   const game = room.gameId ? gameById(room.gameId) : null;
   const online = room.players.filter((p) => p.online);
@@ -57,28 +59,11 @@ function LobbyView({ net }) {
       <div class="lobby-code fade-up">
         <div>
           <div class="label">Kod sobe</div>
-          <div class="digits">${room.code}</div>
+          <div class="digits" aria-label=${room.code}>${[...room.code].map((d, i) => html`<span key=${i} style=${{ "--i": i }} aria-hidden="true">${d}</span>`)}</div>
         </div>
         <button class="icon-btn" style=${{ width: "56px", height: "56px", borderRadius: "18px" }} aria-label="Pozovi u sobu" onClick=${() => setSheet({ kind: "qr" })}><${Icon} name="share" size="24" /></button>
       </div>
       ${host && html`<div class="gap-m"></div><${PublicSwitch} pub=${room.pub !== false} onChange=${setRoomPublic} />`}
-
-      <div class="section">
-        <span class="label">${playersWord(online.length)}</span>
-        <div class="panel">
-          ${room.players.map(
-            (p) => html`<button class="item" key=${p.id} onClick=${() => (p.id === you ? setSheet({ kind: "me" }) : host ? setSheet({ kind: "kick", p }) : null)}>
-              <${Avatar} name=${p.name} color=${p.color} off=${!p.online} />
-              <div class="grow">
-                <div style=${{ fontWeight: 650 }}>${p.name}${p.id === you ? html` <span class="muted">(ti)</span>` : ""}</div>
-                ${!p.online && html`<div class="note">nije povezan</div>`}
-              </div>
-              ${room.scores?.[p.id] ? html`<span class="pill-tag">${room.scores[p.id]} p</span>` : null}
-              ${p.id === room.hostId && html`<span class="pill-tag" style=${{ color: "var(--accent)" }}>domaćin</span>`}
-            </button>`,
-          )}
-        </div>
-      </div>
 
       ${host && room.suggestions?.length > 0 &&
       html`<div class="section">
@@ -101,6 +86,23 @@ function LobbyView({ net }) {
           })}
         </div>
       </div>`}
+
+      <div class="section">
+        <span class="label">${playersWord(online.length)}</span>
+        <div class="panel auto" ref=${people}>
+          ${room.players.map(
+            (p) => html`<button class="item" key=${p.id} onClick=${() => (p.id === you ? setSheet({ kind: "me" }) : host ? setSheet({ kind: "kick", p }) : null)}>
+              <${Avatar} name=${p.name} color=${p.color} off=${!p.online} />
+              <div class="grow">
+                <div style=${{ fontWeight: 650 }}>${p.name}${p.id === you ? html` <span class="muted">(ti)</span>` : ""}</div>
+                ${!p.online && html`<div class="note">nije povezan</div>`}
+              </div>
+              ${room.scores?.[p.id] ? html`<span class="pill-tag"><${Odo} value=${room.scores[p.id]} /> p</span>` : null}
+              ${p.id === room.hostId && html`<span class="pill-tag" style=${{ color: "var(--accent)" }}>domaćin</span>`}
+            </button>`,
+          )}
+        </div>
+      </div>
 
       <div class="section">
         <span class="label">Igra</span>
@@ -216,7 +218,7 @@ function NetPlay({ net }) {
   const err = net.error && Date.now() - net.error.at < 6000 ? net.error.msg : null;
 
   let body;
-  if (!view) body = html`<div class="middle center"><div class="dim">Učitavam…</div></div>`;
+  if (!view) body = html`<div class="middle"><${Loader} /></div>`;
   else if (view.phase === "spectate") {
     body = html`<div class="middle waitbox"><h1 class="h-l">Igra je već počela</h1></div>`;
   } else if (view.phase === "result") {
