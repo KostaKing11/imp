@@ -282,6 +282,10 @@ function fitViewport() {
 }
 
 fitViewport();
+const blockPinch = (e) => e.touches.length > 1 && e.preventDefault();
+document.addEventListener("touchmove", blockPinch, { passive: false });
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+
 render(html`<${App} />`, document.getElementById("app"));
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
