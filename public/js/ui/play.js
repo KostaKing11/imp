@@ -181,13 +181,14 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
 export function Timer({ seconds, startAt }) {
   const [running, setRunning] = useState(false);
   const [end, setEnd] = useState(null);
+  const [rest, setRest] = useState(seconds * 1000);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, [running]);
-  const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : seconds;
+  const left = Math.max(0, Math.ceil((end ? end - now : rest) / 1000));
   useEffect(() => {
     if (running && left === 0) {
       setRunning(false);
@@ -196,15 +197,17 @@ export function Timer({ seconds, startAt }) {
   }, [left, running]);
   const toggle = () => {
     if (left === 0) {
+      setRest(seconds * 1000);
       setEnd(null);
       return;
     }
     if (running) {
+      setRest(Math.max(1, end - Date.now()));
       setRunning(false);
       setEnd(null);
       return;
     }
-    setEnd(Date.now() + left * 1000);
+    setEnd(Date.now() + rest);
     setNow(Date.now());
     setRunning(true);
   };

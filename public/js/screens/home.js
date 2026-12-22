@@ -262,7 +262,8 @@ export function Home() {
   useFollow(page, ":scope > .list-head, :scope > .active-filters, :scope > .game-list");
   const multi = s.mode === "multi";
   const room = n.room;
-  const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length || null;
+  const online = room?.players.filter((p) => p.online).length ?? 0;
+  const count = multi ? (online > 1 ? online : null) : s.players.length || null;
   const available = multi ? GAMES.filter((g) => !g.onePhoneOnly) : GAMES;
   const fits = (g) => count == null || (count >= g.players.min && count <= g.players.max);
   const favs = s.favs ?? [];
@@ -506,6 +507,8 @@ function RoomBar({ room, you }) {
 
 export function JoinSheet({ onClose, initial = "" }) {
   const [code, setCode] = useState(initial);
+  const field = useRef(null);
+  useLayoutEffect(() => field.current?.focus({ preventScroll: true }), []);
   const submit = (c) => {
     if (c.length !== 4) return;
     connect();
@@ -516,7 +519,7 @@ export function JoinSheet({ onClose, initial = "" }) {
     <label class="code-boxes">
       ${[0, 1, 2, 3].map((i) => html`<div class=${`box ${code.length === i ? "cur" : ""} ${code[i] ? "full" : ""}`}>${code[i] != null && html`<span>${code[i]}</span>`}</div>`)}
       <input
-        autofocus
+        ref=${field}
         inputmode="numeric"
         pattern="[0-9]*"
         maxlength="4"
