@@ -858,7 +858,7 @@
 .draw-name.rolling {
   opacity: 0.8;
 }
-.draw-name.rolling span {
+.draw-res .draw-name span {
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -866,24 +866,17 @@
   padding-bottom: 0.12em;
 }
 .draw-res.show .grow > .draw-name {
-  animation: name-lit 0.55s var(--ease-glass) both;
+  animation: name-lit 0.45s ease-out both;
+  transform: none;
 }
 @keyframes name-lit {
-  0% {
+  from {
     opacity: 0.8;
-    color: var(--dim);
-    transform: scale(1);
   }
-  35% {
+  to {
     opacity: 1;
-    color: #fff;
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 .draw-res .draw-name {
-  transform-origin: left center;
+  font-size: clamp(20px, 6vw, 24px);
 }

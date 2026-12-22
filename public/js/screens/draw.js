@@ -68,7 +68,11 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
     recent = [...recent, game.id].slice(-4);
     const at = (i) => (box.clientWidth - TILE) / 2 - i * STEP;
     const land = () => (el.style.transform = `translateX(${at(last)}px)`);
-    const settle = () => roll.current && (roll.current.textContent = game.name);
+    const settle = () => {
+      if (!roll.current) return;
+      roll.current.getAnimations().forEach((a) => a.cancel());
+      roll.current.textContent = game.name;
+    };
     if (reducedMotion()) {
       settle();
       land();
