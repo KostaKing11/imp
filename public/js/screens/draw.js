@@ -68,7 +68,9 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
     recent = [...recent, game.id].slice(-4);
     const at = (i) => (box.clientWidth - TILE) / 2 - i * STEP;
     const land = () => (el.style.transform = `translateX(${at(last)}px)`);
+    const settle = () => roll.current && (roll.current.textContent = game.name);
     if (reducedMotion()) {
+      settle();
       land();
       setDone(true);
       return;
@@ -114,6 +116,7 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
     spin.finished
       .then(() => {
         cancelAnimationFrame(raf);
+        settle();
         land();
         spin.cancel();
         buzz(26);
@@ -147,7 +150,7 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
     <button class=${`draw-res ${done ? "show" : ""}`} key=${round.n} disabled=${!done} style=${{ "--gc": game.color }} onClick=${() => onOpen(game)}>
       <div class="grow">
         <div class="draw-meta">${describe(game)}</div>
-        ${done ? html`<div class="draw-name" key="n">${game.name}</div>` : html`<div class="draw-name rolling" key="r"><span ref=${roll}></span></div>`}
+        <div class=${`draw-name ${done ? "lit" : "rolling"}`}><span ref=${roll}></span></div>
         <div class="draw-tag">${game.tagline}</div>
       </div>
       <span class="draw-go"><${Icon} name="back" size="20" /></span>
