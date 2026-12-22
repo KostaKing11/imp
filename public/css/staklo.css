@@ -7,8 +7,8 @@
   --surface-3: rgba(255, 255, 255, 0.13);
   --line: rgba(255, 255, 255, 0.06);
   --line-strong: rgba(255, 255, 255, 0.12);
-  --glass: rgba(24, 21, 44, 0.56);
-  --glass-strong: rgba(19, 17, 35, 0.93);
+  --glass: rgba(255, 255, 255, 0.085);
+  --glass-strong: rgba(22, 21, 27, 0.94);
   --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   --sheen-strong: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --blur: blur(22px) saturate(160%);
@@ -35,7 +35,7 @@
   --au2: #9b5de5;
   --au3: #ff9f1c;
   --au4: #ff5a5f;
-  --glass-strong: rgba(30, 13, 32, 0.93);
+  --glass-strong: rgba(28, 20, 28, 0.94);
 }
 :root[data-theme="more"] {
   --bg: #030d12;
@@ -44,7 +44,12 @@
   --au2: #4cc9f0;
   --au3: #4da3ff;
   --au4: #3ddc97;
-  --glass-strong: rgba(9, 26, 34, 0.93);
+  --glass-strong: rgba(17, 23, 25, 0.94);
+}
+:root[data-theme] {
+  --surface: rgba(255, 255, 255, 0.055);
+  --surface-2: rgba(255, 255, 255, 0.085);
+  --surface-3: rgba(255, 255, 255, 0.13);
 }
 
 .backdrop {
@@ -379,6 +384,11 @@
   backdrop-filter: var(--blur);
   box-shadow: var(--sheen);
 }
+.sheet .btn.secondary {
+  background: rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 .btn.danger {
   background: color-mix(in srgb, var(--bad) 18%, var(--glass));
   box-shadow: var(--sheen);
@@ -683,7 +693,7 @@
 }
 .field:focus {
   background: var(--surface-3);
-  box-shadow: var(--sheen-strong), inset 0 -2px 0 var(--accent);
+  box-shadow: var(--sheen-strong);
 }
 .chip {
   border: 0;
