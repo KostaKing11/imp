@@ -865,3 +865,25 @@
   text-overflow: ellipsis;
   padding-bottom: 0.12em;
 }
+.draw-res.show .grow > .draw-name {
+  animation: name-lit 0.55s var(--ease-glass) both;
+}
+@keyframes name-lit {
+  0% {
+    opacity: 0.8;
+    color: var(--dim);
+    transform: scale(1);
+  }
+  35% {
+    opacity: 1;
+    color: #fff;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.draw-res .draw-name {
+  transform-origin: left center;
+}
