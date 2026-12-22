@@ -956,3 +956,52 @@ html[data-vt] .backdrop::after,
 .backdrop:has(~ .screen-host .sheet-wrap)::after {
   animation-play-state: paused;
 }
+
+.players-bar .count {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 360px) {
+  .players-bar {
+    gap: var(--s3);
+  }
+  .players-bar .count {
+    font-size: 16.5px;
+  }
+  .tm-p {
+    padding: 0 var(--s1);
+  }
+  .tm-p > svg,
+  .players-bar .faces .avatar:nth-child(n + 5) {
+    display: none;
+  }
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .pm-card.tb-card {
+    gap: var(--s3);
+    padding: var(--s3);
+    min-height: 0;
+  }
+  .tb-card .tb-ban {
+    gap: 5px;
+  }
+  .tb-card .tb-ban li {
+    min-height: 32px;
+    padding: 2px var(--s3);
+    font-size: 15px;
+  }
+  .play .middle.pm {
+    gap: var(--s3);
+    padding-top: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .play .tg > .nod {
+    grid-row: 1 / 3;
+    align-self: end;
+  }
+  .play .tg > :first-child {
+    align-self: start;
+  }
+}
