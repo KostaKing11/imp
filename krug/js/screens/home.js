@@ -3,6 +3,7 @@ import { GAMES, playerProblem, defaultOptions } from "../../shared/runner.js";
 import { useStore, update, countPlay, store } from "../store.js";
 import { noteState, enableNotes } from "../notify.js";
 import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
+import { NearbySection, NearbyRooms, askJoin } from "../ui/blizu-ui.js";
 import { go, reset, openLayer, closeLayer } from "../nav.js";
 import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf, plural, toast } from "../ui/kit.js";
 import { Icon, Ring } from "../ui/icons.js";
@@ -481,6 +482,7 @@ function MultiStart({ profile, status, openSheet, pending }) {
     </div>
     ${pending && html`<div class="dim center">Ulazim u sobu ${pending}…</div>`}
     ${status === "reconnecting" && html`<div class="dim center">Nema veze sa serverom, pokušavam ponovo…</div>`}
+    <${NearbySection} />
   </div>`;
 }
 
@@ -524,5 +526,9 @@ export function JoinSheet({ onClose, initial = "" }) {
     </label>
     <div class="gap-m"></div>
     <${Button} disabled=${code.length !== 4} onClick=${() => submit(code)}>Uđi</${Button}>
+    <${NearbyRooms} limit=${4} onJoin=${(c) => {
+      onClose();
+      askJoin(c);
+    }} />
   </${Sheet}>`;
 }

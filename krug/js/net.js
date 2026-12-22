@@ -91,7 +91,13 @@ function aim(next) {
 
 export function createRoom(game = null) {
   pendingGame = game;
-  send({ t: "create" });
+  send({ t: "create", pub: store.state.roomPub !== false });
+}
+
+export function setRoomPublic(pub) {
+  update((s) => (s.roomPub = pub));
+  send({ t: "setPublic", pub });
+  if (pub && net.room?.hostId === net.you) callFriends(net.room.code);
 }
 
 const emit = () => {
@@ -271,6 +277,8 @@ function receive(msg) {
 }
 
 async function callFriends(code) {
+  await new Promise((r) => setTimeout(r, 3000));
+  if (net.room?.code !== code || net.room.pub === false || net.room.hostId !== net.you) return;
   const sent = await ring(code).catch(() => 0);
   if (!sent) return;
   net.note = { msg: sent === 1 ? "Javljeno jednom drugaru" : `Javljeno drugarima: ${sent}`, at: Date.now() };
@@ -343,6 +351,11 @@ export function leaveRoom() {
 export function act(action) {
   send({ t: "act", action: { ...action, step: net.view?.step } });
 }
+
+export const onNet = (fn) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
 
 export function useNet() {
   const [s, set] = useState({ ...net });

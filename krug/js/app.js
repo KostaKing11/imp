@@ -1,8 +1,8 @@
 import { html, render, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { gameById } from "../shared/runner.js";
 import { BASE, asset } from "./base.js";
-import { useStore, update } from "./store.js";
-import { useNet, connect, send, joinRoom } from "./net.js";
+import { useStore, update, store } from "./store.js";
+import { useNet, connect, send, joinRoom, net } from "./net.js";
 import { useNav, go, reset } from "./nav.js";
 import { ToastHost, toast, Sheet, Button } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
@@ -13,7 +13,9 @@ import { Lobby } from "./screens/soba.js";
 import { Settings, CustomEditor, Scores } from "./screens/settings.js";
 import { ProfileSheet } from "./screens/players.js";
 import { FollowGate } from "./ui/bell.js";
-import { following, myBell } from "./zvono.js";
+import { following, myBell, canPush, inApk } from "./zvono.js";
+import { startBlizu } from "./blizu.js";
+import { RoomPopup, joinBus } from "./ui/blizu-ui.js";
 import { note, clearNotes } from "./notify.js";
 
 const SCREENS = {
@@ -62,6 +64,35 @@ function App() {
     }
     if (s.mode === "multi" || code) connect();
   }, []);
+
+  useEffect(() => {
+    joinBus.fn = (code) => {
+      if (!/^\d{4}$/.test(code)) return;
+      if (store.state.mode !== "multi") update((st) => (st.mode = "multi"));
+      setJoinCode(code);
+    };
+    startBlizu();
+    return () => (joinBus.fn = null);
+  }, []);
+
+  useEffect(() => {
+    const r = n.room;
+    if (!r || r.hostId === n.you) return;
+    const hostP = r.players.find((p) => p.id === r.hostId);
+    const owner = hostP?.bell;
+    if (!owner || owner === myBell() || following(owner) || inApk() || !canPush()) return;
+    if (typeof Notification !== "undefined" && Notification.permission === "denied") return;
+    if ((store.state.zvono?.pitano ?? []).includes(owner)) return;
+    const t = setTimeout(() => {
+      if (!net.room || net.room.code !== r.code) return;
+      update((st) => {
+        st.zvono ??= { prati: [], javi: true };
+        st.zvono.pitano = [...(st.zvono.pitano ?? []).filter((o) => o !== owner), owner].slice(-40);
+      });
+      setFollow({ owner, name: hostP.name });
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [n.room?.code, n.room?.hostId]);
 
   useEffect(() => {
     if (n.error && n.error.at !== lastErr.current) {
@@ -143,6 +174,7 @@ function App() {
     <div key=${screenKey} class=${dir === "back" ? "screen-host back" : "screen-host"} style=${{ display: "contents" }}>
       <${Screen} ...${top.params} />
     </div>
+    <${RoomPopup} current=${n.room?.code ?? null} blocked=${!!n.room || !!joinCode || top.name === "play" || !!n.pendingJoin} />
     ${follow && !joinCode && html`<${FollowGate} owner=${follow.owner} name=${follow.name} onDone=${() => setFollow(null)} />`}
     ${joinCode &&
     html`<${JoinGate} code=${joinCode} profile=${s.profile} onDone=${() => setJoinCode(null)} />`}
