@@ -1331,7 +1331,7 @@ textarea.field {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.lrow .tg {
+.lrow .rtag {
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -2436,7 +2436,7 @@ textarea.field {
   font-size: clamp(16px, 5vmin, 28px);
   color: var(--dim);
 }
-.hd-count {
+.hd-num {
   font-family: "Unbounded", sans-serif;
   font-weight: 800;
   font-size: min(40vw, 46vh);

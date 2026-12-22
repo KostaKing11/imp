@@ -108,6 +108,8 @@ function ghostClose(wrap, from) {
   setTimeout(() => g.remove(), 320);
 }
 
+let openSheets = 0;
+
 export function Sheet({ title, onClose, children, origin }) {
   const wrap = useRef(null);
   const box = useRef(null);
@@ -122,7 +124,13 @@ export function Sheet({ title, onClose, children, origin }) {
   }, [onClose]);
   useLayoutEffect(() => {
     const w = wrap.current;
-    return () => ghostClose(w, drag.current.dy);
+    openSheets += 1;
+    document.getElementById("app").classList.add("sheet-open");
+    return () => {
+      openSheets -= 1;
+      if (openSheets === 0) document.getElementById("app").classList.remove("sheet-open");
+      ghostClose(w, drag.current.dy);
+    };
   }, []);
   useEffect(() => {
     const el = box.current;

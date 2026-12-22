@@ -22,8 +22,6 @@
 .exit .confetti {
   display: none;
 }
-.still,
-.still *,
 .exit > .screen,
 .exit > .screen *,
 .exit > .screen *::before,
@@ -35,32 +33,32 @@
   transition: none !important;
 }
 
-.screen[data-enter="axis"] {
+[data-enter="axis"] > .screen {
   animation: axis-in 0.42s var(--ease-glass) 0.05s both;
 }
-.screen[data-enter="axis-back"] {
+[data-enter="axis-back"] > .screen {
   animation: axis-back 0.4s var(--ease-glass) 0.05s both;
 }
-.screen[data-enter="pull"] {
+[data-enter="pull"] > .screen {
   animation: settle-in 0.42s var(--ease-glass) both;
 }
-.screen[data-enter="unveil"] {
+[data-enter="unveil"] > .screen {
   animation: settle-in 0.5s var(--ease-glass) both;
 }
-.screen[data-enter="push"],
-.screen[data-enter="iris"] {
+[data-enter="push"] > .screen,
+[data-enter="iris"] > .screen {
   animation: none;
 }
-.screen[data-enter="fade"] {
+[data-enter="fade"] > .screen {
   animation: fade 0.18s ease both;
 }
-.screen[data-enter="axis-back"] .game-card,
-.screen[data-enter="pull"] .game-card,
-.screen[data-enter="unveil"] .game-card,
-.screen[data-enter="pull"] .fab-draw,
-.screen[data-enter="axis-back"] .fab-draw,
-.screen[data-enter="axis-back"] .fade-up,
-.screen[data-enter="pull"] .fade-up {
+[data-enter="axis-back"] > .screen .game-card,
+[data-enter="pull"] > .screen .game-card,
+[data-enter="unveil"] > .screen .game-card,
+[data-enter="pull"] > .screen .fab-draw,
+[data-enter="axis-back"] > .screen .fab-draw,
+[data-enter="axis-back"] > .screen .fade-up,
+[data-enter="pull"] > .screen .fade-up {
   animation: none;
 }
 @keyframes axis-in {
@@ -94,10 +92,10 @@
   }
 }
 
-.screen[data-enter="push"] > .topbar {
+[data-enter="push"] > .screen > .topbar {
   animation: fade 0.3s ease both;
 }
-.screen[data-enter="push"] .game-hero {
+[data-enter="push"] > .screen .game-hero {
   animation: hero-in 0.46s var(--ease-glass) both;
 }
 @keyframes hero-in {
@@ -126,7 +124,7 @@
 .screen > .dock > .wrap {
   animation: dock-in 0.5s var(--ease-glass) 0.12s both;
 }
-.screen.landed .gh-ico {
+.gh-ico.landed {
   animation: gh-float 5s ease-in-out 0.5s infinite;
 }
 .flying {
@@ -174,8 +172,8 @@
   width: 100%;
   height: 100%;
 }
-.screen[data-enter="iris"] .play > .wrap,
-.screen[data-enter="iris"] > .topbar {
+[data-enter="iris"] > .screen .play > .wrap,
+[data-enter="iris"] > .screen > .topbar {
   animation: veil-off 0.62s linear both;
 }
 @keyframes veil-off {
@@ -232,8 +230,8 @@
 .sheet {
   background: linear-gradient(var(--glass-strong), var(--glass-strong)), var(--bg-solid);
 }
-#app:has(.screen-host .sheet-wrap) > .backdrop::before,
-#app:has(.screen-host .sheet-wrap) > .backdrop::after {
+.sheet-open .backdrop::before,
+.sheet-open .backdrop::after {
   animation-play-state: paused;
 }
 .dock {
@@ -706,11 +704,11 @@
 }
 
 .kj-count,
-.hd-count {
+.hd-num {
   position: relative;
 }
 .kj-count::before,
-.hd-count::before {
+.hd-num::before {
   content: "";
   position: absolute;
   left: 50%;
@@ -1079,5 +1077,57 @@
   100% {
     opacity: 0;
     transform: translate3d(0, -18px, 0) scale(0.96);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .play {
+    padding-bottom: calc(var(--safe-bottom) + 96px);
+  }
+  .play:has(.result) {
+    padding-bottom: calc(var(--safe-bottom) + 104px);
+  }
+  .dock {
+    padding-bottom: calc(var(--safe-bottom) + var(--s3));
+  }
+  .dock > .wrap:has(> .btn ~ .btn):not(.pm-btns, .kj-btns) {
+    flex-direction: row-reverse;
+    gap: var(--s3);
+  }
+  .play .middle {
+    gap: var(--s2);
+  }
+  .play .avatar.xl {
+    width: 60px;
+    height: 60px;
+    font-size: 26px;
+  }
+  .play .middle .h-xl {
+    font-size: 24px;
+  }
+  .play .center > div:has(> .avatar.xl) {
+    margin: var(--s2) 0 !important;
+  }
+  .topbar {
+    min-height: 52px;
+    padding-bottom: var(--s2);
+  }
+  .play .tg > .nod {
+    height: min(104px, 27vh);
+  }
+  .play .tg {
+    row-gap: var(--s2);
+  }
+  .tg-step {
+    padding: var(--s2) var(--s4);
+  }
+  .play .kj-b {
+    height: 72px;
+  }
+}
+
+@media (max-width: 350px) {
+  .tm-p svg {
+    display: none;
   }
 }

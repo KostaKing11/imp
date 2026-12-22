@@ -172,12 +172,15 @@ function App() {
   const game = top.params?.id ? gameById(top.params.id) : top.name === "lobby" && n.room?.gameId ? gameById(n.room.gameId) : null;
 
   const playing = top.name === "play" ? gameById(top.params?.id) : top.name === "lobby" && n.room?.gameId ? gameById(n.room.gameId) : null;
-  useScreenMotion(exit, { dir, color: playing?.color, art: (old) => old.querySelector(".gh-ico svg") ?? old.querySelector(".game-card.picked .gc-ico > svg") ?? old.querySelector(".reel-tile.lit svg") });
+  const enter = useScreenMotion(exit, {
+    id: `${screenKey}|${top.name === "lobby" && !!n.room?.playing}`,
+    next: top.name === "play" || (top.name === "lobby" && n.room?.playing) ? "play" : top.name,
+    dir, color: playing?.color, art: (old) => old.querySelector(".gh-ico svg") ?? old.querySelector(".game-card.picked .gc-ico > svg") ?? old.querySelector(".reel-tile.lit svg") });
 
   return html`
     <div class="backdrop" style=${game ? { "--accent": game.color } : {}}></div>
     <div class="exit" ref=${exit} aria-hidden="true"></div>
-    <div key=${screenKey} class=${dir === "back" ? "screen-host back" : "screen-host"} style=${{ display: "contents" }}>
+    <div key=${screenKey} data-enter=${enter} class=${dir === "back" ? "screen-host back" : "screen-host"} style=${{ display: "contents" }}>
       <${Screen} ...${top.params} />
     </div>
     <${RoomPopup} current=${n.room?.code ?? null} blocked=${!!n.room || !!joinCode || top.name === "play" || !!n.pendingJoin} />

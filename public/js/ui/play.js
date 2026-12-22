@@ -228,7 +228,7 @@ export function Rows({ rows, players, award, delay = 0 }) {
         <div class="grow">
           <div class="nm-row">
             <span class="nm">${r.label}</span>
-            ${r.tag && html`<span class="tg" style=${{ "--tgc": r.tagColor ?? "var(--accent)" }}>${r.tag}</span>`}
+            ${r.tag && html`<span class="rtag" style=${{ "--tgc": r.tagColor ?? "var(--accent)" }}>${r.tag}</span>`}
           </div>
           ${r.text && html`<div class="tx">${r.text}</div>`}
         </div>

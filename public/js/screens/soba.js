@@ -65,23 +65,6 @@ function LobbyView({ net }) {
       </div>
       ${host && html`<div class="gap-m"></div><${PublicSwitch} pub=${room.pub !== false} onChange=${setRoomPublic} />`}
 
-      <div class="section">
-        <span class="label">${playersWord(online.length)}</span>
-        <div class="panel auto" ref=${people}>
-          ${room.players.map(
-            (p) => html`<button class="item" key=${p.id} onClick=${() => (p.id === you ? setSheet({ kind: "me" }) : host ? setSheet({ kind: "kick", p }) : null)}>
-              <${Avatar} name=${p.name} color=${p.color} off=${!p.online} />
-              <div class="grow">
-                <div style=${{ fontWeight: 650 }}>${p.name}${p.id === you ? html` <span class="muted">(ti)</span>` : ""}</div>
-                ${!p.online && html`<div class="note">nije povezan</div>`}
-              </div>
-              ${room.scores?.[p.id] ? html`<span class="pill-tag"><${Odo} value=${room.scores[p.id]} /> p</span>` : null}
-              ${p.id === room.hostId && html`<span class="pill-tag" style=${{ color: "var(--accent)" }}>domaćin</span>`}
-            </button>`,
-          )}
-        </div>
-      </div>
-
       ${host && room.suggestions?.length > 0 &&
       html`<div class="section">
         <span class="label">Predlozi</span>
@@ -103,6 +86,23 @@ function LobbyView({ net }) {
           })}
         </div>
       </div>`}
+
+      <div class="section">
+        <span class="label">${playersWord(online.length)}</span>
+        <div class="panel auto" ref=${people}>
+          ${room.players.map(
+            (p) => html`<button class="item" key=${p.id} onClick=${() => (p.id === you ? setSheet({ kind: "me" }) : host ? setSheet({ kind: "kick", p }) : null)}>
+              <${Avatar} name=${p.name} color=${p.color} off=${!p.online} />
+              <div class="grow">
+                <div style=${{ fontWeight: 650 }}>${p.name}${p.id === you ? html` <span class="muted">(ti)</span>` : ""}</div>
+                ${!p.online && html`<div class="note">nije povezan</div>`}
+              </div>
+              ${room.scores?.[p.id] ? html`<span class="pill-tag"><${Odo} value=${room.scores[p.id]} /> p</span>` : null}
+              ${p.id === room.hostId && html`<span class="pill-tag" style=${{ color: "var(--accent)" }}>domaćin</span>`}
+            </button>`,
+          )}
+        </div>
+      </div>
 
       <div class="section">
         <span class="label">Igra</span>

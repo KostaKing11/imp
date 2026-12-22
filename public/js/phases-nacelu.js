@@ -212,7 +212,7 @@ export function HeadPhase({ view, act, players }) {
     ${stage === "count" &&
     html`<div class="hd-center">
       <div class="hd-sub">${view.name}</div>
-      <div class="hd-count" key=${count}>${count || "Kreni!"}</div>
+      <div class="hd-num" key=${count}>${count || "Kreni!"}</div>
     </div>`}
     ${stage === "play" &&
     html`

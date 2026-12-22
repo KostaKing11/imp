@@ -62,6 +62,11 @@ function track(ms, undo) {
 function attachOld(layer, old, over) {
   layer.className = over ? "exit over" : "exit";
   old.inert = true;
+  for (const el of old.querySelectorAll(HEAVY)) {
+    if (!el._thin) continue;
+    el.style.height = `${el._thin}px`;
+    el.style.contentVisibility = "hidden";
+  }
   layer.append(old);
   for (const el of old.querySelectorAll(".scroll, .play")) if (el._top) el.scrollTop = el._top;
   return () => {
@@ -72,18 +77,33 @@ function attachOld(layer, old, over) {
 
 const visible = (r) => r.width > 0 && r.bottom > 40 && r.top < innerHeight - 40;
 
-function still(root, read) {
-  root.classList.add("still");
-  const out = read();
-  root.classList.remove("still");
-  return out;
+const HEAVY = ".game-card, .src-tile, .section";
+
+function thinOut(screen) {
+  for (const el of screen.querySelectorAll(HEAVY)) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) el._thin = r.height;
+  }
 }
 
-function flyIcon(next, fromEl, toEl) {
+function spot(el) {
+  let x = 0;
+  let y = 0;
+  for (let e = el; e && !e.classList.contains("screen"); e = e.offsetParent) {
+    x += e.offsetLeft;
+    y += e.offsetTop;
+  }
+  const app = document.getElementById("app");
+  const width = el.offsetWidth;
+  return { left: x + app.offsetLeft, top: y + app.offsetTop - (el.closest(".scroll")?.scrollTop ?? 0), width, height: el.offsetHeight, bottom: y + app.offsetTop - (el.closest(".scroll")?.scrollTop ?? 0) + el.offsetHeight };
+}
+
+function flyIcon(fromEl, toEl) {
   const art = toEl?.querySelector("svg");
   const src = fromEl?.querySelector("svg");
   if (!art || !src) return null;
-  const [a, b] = still(next, () => [src.getBoundingClientRect(), art.getBoundingClientRect()]);
+  const a = spot(fromEl);
+  const b = spot(toEl);
   if (!visible(a) || !visible(b)) return null;
   const big = a.width > b.width ? a : b;
   const el = document.createElement("div");
@@ -107,11 +127,10 @@ const iconOf = (root, id) => root.querySelector(`.game-card[data-id="${CSS.escap
 
 function push(layer, old, next, id) {
   const undo = [attachOld(layer, old, false)];
-  next.dataset.enter = "push";
-  const land = flyIcon(next, iconOf(old, id), next.querySelector(".gh-ico"));
+  const land = flyIcon(iconOf(old, id), next.querySelector(".gh-ico"));
   if (land) {
     undo.push(land);
-    next.classList.add("landed");
+    next.querySelector(".gh-ico").classList.add("landed");
   }
   old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.94)" }], { duration: AXIS_MS, easing: "ease-out", fill: "both" });
   track(PUSH_MS, undo);
@@ -119,25 +138,22 @@ function push(layer, old, next, id) {
 
 function pull(layer, old, next, id) {
   const undo = [attachOld(layer, old, true)];
-  next.dataset.enter = "pull";
-  const land = flyIcon(next, old.querySelector(".gh-ico"), iconOf(next, id));
+  const land = flyIcon(old.querySelector(".gh-ico"), iconOf(next, id));
   if (land) undo.push(land);
   old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translate3d(0, 5%, 0)" }], { duration: 220, easing: "ease-in", fill: "both" });
   track(PUSH_MS, undo);
 }
 
-function axis(layer, old, next, back) {
+function axis(layer, old, back) {
   const undo = [attachOld(layer, old, back)];
-  next.dataset.enter = back ? "axis-back" : "axis";
   old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate3d(${back ? 48 : -36}px, 0, 0)` }], { duration: 150, easing: "ease-in", fill: "both" });
   track(AXIS_MS, undo);
 }
 
-function iris(layer, old, next, color, art) {
+function iris(layer, old, color, art) {
   const { x, y } = touchPoint();
   const r = reach(x, y);
   const undo = [attachOld(layer, old, true)];
-  next.dataset.enter = "iris";
   const disc = document.createElement("div");
   disc.className = "iris";
   disc.setAttribute("aria-hidden", "true");
@@ -170,11 +186,10 @@ function iris(layer, old, next, color, art) {
   track(COVER_MS + HOLD_MS + OPEN_MS, undo);
 }
 
-function unIris(layer, old, next) {
+function unIris(layer, old) {
   const { x, y } = touchPoint();
   const undo = [attachOld(layer, old, true)];
   layer.classList.add("solid");
-  next.dataset.enter = "unveil";
   old.animate([{ clipPath: `circle(${reach(x, y)}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }], { duration: CLOSE_MS, easing: INOUT, fill: "both" });
   track(CLOSE_MS, undo);
 }
@@ -182,25 +197,37 @@ function unIris(layer, old, next) {
 const isPlay = (el) => !!el.querySelector(":scope > .play");
 const isGame = (el) => !!el.querySelector(".gh-ico");
 
-export function useScreenMotion(layer, { dir, color, art }) {
-  const last = useRef(null);
+function pickKind(old, next, back) {
+  if (reduced()) return "fade";
+  if (next === "play" && !isPlay(old)) return "iris";
+  if (next !== "play" && isPlay(old)) return "unveil";
+  if (next === "game" && !back) return "push";
+  if (isGame(old) && back) return "pull";
+  return back ? "axis-back" : "axis";
+}
+
+export function useScreenMotion(layer, { id, next: nextType, dir, color, art }) {
+  const shown = useRef({ id: null, node: null, kind: "first" });
+  const s = shown.current;
+  if (s.id !== id) {
+    const live = s.node?.isConnected ? s.node : null;
+    s.id = id;
+    s.kind = live ? pickKind(live, nextType, dir === "back") : "first";
+    if (live && s.kind !== "fade") thinOut(live);
+  }
   useLayoutEffect(() => {
-    const next = document.querySelector(".screen-host > .screen");
-    const old = last.current;
-    last.current = next;
-    if (!next || !old || old === next || old.isConnected || !layer.current) return;
+    const node = document.querySelector(".screen-host > .screen");
+    const old = s.node;
+    s.node = node;
+    if (!node || !old || old === node || old.isConnected || !layer.current) return;
     stopRunning();
-    if (reduced()) {
-      next.dataset.enter = "fade";
-      return;
-    }
-    const back = dir === "back";
-    if (isPlay(next) && !isPlay(old)) iris(layer.current, old, next, color ?? "#ffcf3f", art?.(old));
-    else if (isPlay(old) && !isPlay(next)) unIris(layer.current, old, next);
-    else if (isGame(next) && !back) push(layer.current, old, next, next.dataset.game);
-    else if (isGame(old) && back) pull(layer.current, old, next, old.dataset.game);
-    else axis(layer.current, old, next, back);
+    if (s.kind === "iris") iris(layer.current, old, color ?? "#ffcf3f", art?.(old));
+    else if (s.kind === "unveil") unIris(layer.current, old);
+    else if (s.kind === "push") push(layer.current, old, node, node.dataset.game);
+    else if (s.kind === "pull") pull(layer.current, old, node, old.dataset.game);
+    else if (s.kind.startsWith("axis")) axis(layer.current, old, s.kind === "axis-back");
   });
+  return s.kind;
 }
 
 const box = (el, host) => {
@@ -224,6 +251,12 @@ function sendOff(host, el, at) {
   setTimeout(() => el.remove(), 210);
 }
 
+function measure(host) {
+  const items = new Map();
+  for (const el of host.children) if (!el._gone) items.set(el, box(el, host));
+  return { items, h: host.offsetHeight };
+}
+
 export function useAuto({ enter = true, size = false, leave = true } = {}) {
   const ref = useRef(null);
   const mem = useRef(null);
@@ -234,14 +267,21 @@ export function useAuto({ enter = true, size = false, leave = true } = {}) {
       mem.current = null;
       return;
     }
-    const items = new Map();
-    for (const el of host.children) if (!el._gone) items.set(el, box(el, host));
     const prev = mem.current;
-    const h = host.offsetHeight;
-    mem.current = { host, items, h };
     const quiet = skip.current;
     skip.current = false;
-    if (!prev || prev.host !== host || quiet || reduced()) return;
+    if (reduced()) return;
+    if (!prev || prev.host !== host) {
+      const first = { host, items: new Map(), h: 0, pending: true };
+      mem.current = first;
+      requestAnimationFrame(() => {
+        if (mem.current === first && host.isConnected) Object.assign(first, measure(host), { pending: false });
+      });
+      return;
+    }
+    const { items, h } = measure(host);
+    mem.current = { host, items, h };
+    if (quiet || prev.pending) return;
     for (const [el, b] of items) {
       const a = prev.items.get(el);
       if (!a) {
@@ -267,10 +307,15 @@ export function useFollow(ref, selector) {
   useLayoutEffect(() => {
     const host = ref.current;
     if (!host) return;
-    const now = [...host.querySelectorAll(selector)].map((el) => [el, el.offsetTop]);
     const prev = tops.current;
+    const read = () => [...host.querySelectorAll(selector)].map((el) => [el, el.offsetTop]);
+    if (reduced()) return;
+    if (!prev) {
+      requestAnimationFrame(() => (tops.current ??= new Map(read())));
+      return;
+    }
+    const now = read();
     tops.current = new Map(now);
-    if (!prev || reduced()) return;
     for (const [el, y] of now) {
       const was = prev.get(el);
       if (was == null || was === y) continue;
