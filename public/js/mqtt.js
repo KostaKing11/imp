@@ -143,13 +143,13 @@ export class Mqtt {
     this.raw(packet(SUBSCRIBE, 2, Uint8Array.from([id >> 8, id & 255, ...str(topic), 0])));
   }
 
-  publish(topic, text) {
+  publish(topic, text, retain = false) {
     const payload = enc.encode(text);
     const head = str(topic);
     const body = new Uint8Array(head.length + payload.length);
     body.set(head, 0);
     body.set(payload, head.length);
-    this.raw(packet(PUBLISH, 0, body));
+    this.raw(packet(PUBLISH, retain ? 1 : 0, body));
   }
 
   close() {

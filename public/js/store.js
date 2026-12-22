@@ -95,3 +95,8 @@ export function addScores(points, players) {
     }
   });
 }
+
+export const onStore = (fn) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};

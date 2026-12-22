@@ -1,7 +1,7 @@
 import { html, useEffect, useState } from "../lib.js";
 import { gameById, playerProblem } from "../../shared/runner.js";
 import { useStore, update, countPlay } from "../store.js";
-import { useNet, send, act, leaveRoom } from "../net.js";
+import { useNet, send, act, leaveRoom, setRoomPublic } from "../net.js";
 import { P2P, joinLink } from "../base.js";
 import { back, go, home, setBackGuard } from "../nav.js";
 import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, playersWord, toast } from "../ui/kit.js";
@@ -13,6 +13,7 @@ import { ProfileSheet } from "./players.js";
 import { PlayHeader, LeaveSheet } from "./play.js";
 import { Options, optionChanges } from "./game.js";
 import { BellButton } from "../ui/bell.js";
+import { PublicSwitch } from "../ui/blizu-ui.js";
 
 const qrLink = (code) => (P2P ? joinLink(code) : joinLink(code).toUpperCase());
 
@@ -60,6 +61,7 @@ function LobbyView({ net }) {
         </div>
         <button class="icon-btn" style=${{ width: "56px", height: "56px", borderRadius: "18px" }} aria-label="Pozovi u sobu" onClick=${() => setSheet({ kind: "qr" })}><${Icon} name="share" size="24" /></button>
       </div>
+      ${host && html`<div class="gap-m"></div><${PublicSwitch} pub=${room.pub !== false} onChange=${setRoomPublic} />`}
 
       <div class="section">
         <span class="label">${playersWord(online.length)}</span>

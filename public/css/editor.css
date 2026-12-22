@@ -1,0 +1,266 @@
+.ce {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.ce-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.ce-card {
+  --ro: 20px;
+  --rp: var(--s2);
+  --rb: 0px;
+  --ri: max(calc(var(--ro) - var(--rp)), var(--r-min));
+  position: relative;
+  border-radius: var(--ro);
+  padding: var(--rp);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: var(--sheen, none);
+  transition: opacity 0.2s, background 0.2s;
+  animation: ce-in 0.28s var(--ease-out, ease) both;
+}
+@keyframes ce-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.ce-card.off {
+  opacity: 0.5;
+}
+.ce-card.off:focus-within {
+  opacity: 0.85;
+}
+.ce-newcard {
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: none;
+  animation: none;
+}
+.ce-in {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: none;
+  border-radius: var(--ri, 12px);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 550;
+  padding: 0 var(--s3);
+  transition: background 0.2s;
+}
+.ce-in.boxed {
+  background: rgba(255, 255, 255, 0.06);
+}
+.ce-in:focus {
+  background: rgba(255, 255, 255, 0.11);
+}
+.ce-in::placeholder {
+  color: var(--muted);
+  font-weight: 500;
+}
+.ce-act {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ri, 12px);
+  color: var(--muted);
+  transition: background 0.2s, color 0.2s, transform 0.15s var(--ease-out, ease);
+}
+.ce-act:active {
+  transform: scale(0.9);
+  background: rgba(255, 255, 255, 0.08);
+}
+.ce-plus {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--dim);
+}
+.ce-plus.on {
+  background: var(--accent);
+  color: var(--brand-ink);
+}
+
+.ce-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.ce-head {
+  font-weight: 700;
+  font-size: 17px;
+}
+.ce-n {
+  flex: none;
+  min-width: 36px;
+  text-align: right;
+  font-size: var(--fs-s);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ce-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s1);
+}
+.ce-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 44px;
+  padding-left: var(--s3);
+  border-radius: var(--ri, 12px);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 15px;
+  font-weight: 600;
+  animation: ce-pop 0.24s var(--ease-spring, ease) both;
+}
+@keyframes ce-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+.ce-chip-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ce-chip-x {
+  width: 36px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  border-radius: var(--ri, 12px);
+}
+.ce-chip-x:active {
+  color: var(--text);
+}
+.ce-chip-add {
+  flex: 1 1 150px;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+.ce-chip-add .ce-in {
+  background: rgba(255, 255, 255, 0.035);
+}
+.ce-chip-add .ce-in:focus {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ce-new {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  margin-top: var(--s1);
+}
+.ce-new .field {
+  flex: 1;
+  min-width: 0;
+}
+.ce-new .ce-act {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+}
+
+.ce-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s1);
+  --rp: var(--s1);
+}
+
+.ce-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  gap: var(--s2);
+  align-items: center;
+}
+.ce-pair.stacked {
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+.ce-pair.stacked .ce-a {
+  grid-column: 1 / -1;
+}
+@media (max-width: 359px) {
+  .ce-pair {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .ce-pair .ce-a {
+    grid-column: 1 / -1;
+  }
+}
+
+.ce-number {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) 44px;
+  gap: var(--s2);
+  align-items: center;
+}
+.ce-number .ce-q {
+  grid-column: 1 / -1;
+}
+.ce-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ce-truth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: var(--s2);
+  align-items: center;
+}
+.ce-truth .seg {
+  grid-column: 1 / -1;
+  --ro: 12px;
+  --rp: var(--s1);
+  --ri: 8px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ce-truth .seg button {
+  font-size: 14px;
+}
+
+.ce .field.marked {
+  background: color-mix(in srgb, var(--bad) 22%, transparent);
+  color: #ffc2c8;
+}
+
+.ce-text.field {
+  min-height: 260px;
+  font-size: 16px;
+}
+
+.ce-foot {
+  position: sticky;
+  bottom: calc(-1 * (var(--safe-bottom) + var(--s5)));
+  margin: 0 calc(-1 * var(--pad)) calc(-1 * (var(--safe-bottom) + var(--s5)));
+  padding: var(--s3) var(--pad) calc(var(--safe-bottom) + var(--s5));
+  background: linear-gradient(to bottom, transparent 0, var(--glass-strong, var(--surface)) var(--s3));
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-card,
+  .ce-chip {
+    animation: none;
+  }
+}

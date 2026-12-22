@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { Rooms } from "../shared/rooms.js";
 import { Zvono } from "./zvono.js";
+import { Mreza } from "./mreza.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.PORT || 7696);
@@ -66,7 +67,10 @@ async function serveFile(req, res) {
 
 const zvono = await new Zvono({ file: process.env.ZVONO_FILE || path.join(ROOT, "data", "zvono.json") }).load();
 
+const mreza = new Mreza({ secret: zvono.data.vapid.privateKey });
+
 const server = http.createServer((req, res) => {
+  if (mreza.handle(req, res)) return;
   zvono
     .handle(req, res)
     .then((done) => done || serveFile(req, res))

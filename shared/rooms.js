@@ -48,7 +48,7 @@ export class Rooms {
     const where = this.byToken.get(conn.token);
     switch (msg.t) {
       case "create":
-        return this.create(conn);
+        return this.create(conn, msg);
       case "join":
         return this.join(conn, String(msg.code ?? ""));
       case "profile":
@@ -73,6 +73,11 @@ export class Rooms {
         if (!target || target.id === me.id) return;
         for (const c of target.conns) this.send(c, { t: "kicked" });
         return this.leave(room, target);
+      }
+      case "setPublic": {
+        needHost();
+        room.pub = msg.pub === true;
+        return this.broadcastRoom(room);
       }
       case "setGame": {
         needHost();
@@ -178,10 +183,10 @@ export class Rooms {
     this.broadcastRoom(room);
   }
 
-  create(conn) {
+  create(conn, msg = {}) {
     this.detach(conn);
     const code = this.newCode();
-    const room = { code, players: [], hostId: null, gameId: null, opts: {}, custom: {}, state: null, inGame: [], memory: {}, scores: {}, lastActive: this.now() };
+    const room = { code, pub: msg.pub !== false, players: [], hostId: null, gameId: null, opts: {}, custom: {}, state: null, inGame: [], memory: {}, scores: {}, lastActive: this.now() };
     this.rooms.set(code, room);
     const me = this.addPlayer(room, conn);
     room.hostId = me.id;
@@ -347,6 +352,7 @@ export class Rooms {
     }
     return {
       code: room.code,
+      pub: room.pub !== false,
       hostId: room.hostId,
       gameId: room.gameId,
       opts: room.opts,
