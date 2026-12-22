@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { onForehead, gravity } from "../public/js/tilt.js";
 import { createGame, viewFor, applyAction, GAMES } from "../shared/runner.js";
 import { CONTENT } from "../shared/content/index.js";
+import { favoriteWeights } from "../shared/kit.js";
 
 const players = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Igrač ${i + 1}`, color: "#fff" }));
 
@@ -85,4 +86,24 @@ test("5 sekundi: odluka mora biti da ili ne, samo domaćin", () => {
 
 test("nove igre su samo za jedan telefon", () => {
   for (const id of ["pevaj", "imitacija", "petsekundi"]) assert.ok(GAMES.find((g) => g.id === id).onePhoneOnly, id);
+});
+
+test("pevaj: W playlist ima najslušanije na početku i one češće dolaze prve", () => {
+  const w = CONTENT.pevaj.find((c) => c.name === "W playlist");
+  assert.ok(w && w.top > 0 && w.items.length > w.top);
+  const top = new Set(w.items.slice(0, w.top));
+  let firstTop = 0;
+  const runs = 40;
+  for (let seed = 1; seed <= runs; seed++) {
+    const s = createGame("pevaj", { players: players(2), opts: { cats: ["W playlist"] }, content: CONTENT, memory: {}, mode: "one", seed });
+    const share = s.pool.slice(0, 20).filter((x) => top.has(x)).length / 20;
+    firstTop += share;
+  }
+  assert.ok(firstTop / runs > (w.top / w.items.length) * 2.5, String(firstTop / runs));
+});
+
+test("pevaj: bez W playliste nema prednosti ni za jednu pesmu", () => {
+  const cats = CONTENT.pevaj.filter((c) => c.name !== "W playlist").map((c) => c.name);
+  assert.equal(favoriteWeights(CONTENT.pevaj, cats).size, 0);
+  assert.ok(favoriteWeights(CONTENT.pevaj, null).size > 0);
 });

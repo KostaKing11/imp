@@ -1,4 +1,4 @@
-import { baseState, startPhase, nameOf, addPoints, enabledItems, shuffle, makeRng, randInt, must } from "./kit.js";
+import { baseState, startPhase, nameOf, addPoints, enabledItems, favoriteWeights, shuffle, makeRng, randInt, must } from "./kit.js";
 import { makePool, takeDeck, spendDeck, readResults, makeTeams, teamsView, teamsAct, teamsReady, fixTeams, teamTurns, hitsText } from "./redom.js";
 
 const TEAMS = [
@@ -25,12 +25,13 @@ export function headGame({ id, name, tagline, color, rules, players = { min: 2, 
     setup(ctx) {
       const s = baseState(ctx);
       const { rng } = ctx;
-      const items = [...new Set(enabledItems(ctx.content[id] ?? [], ctx.opts.cats))];
+      const cats = ctx.content[id] ?? [];
+      const items = [...new Set(enabledItems(cats, ctx.opts.cats))];
       must(items.length >= 5, "Uključi još kategorija.");
       s.seconds = ctx.opts.seconds ?? 60;
       s.rounds = ctx.opts.rounds ?? 1;
       s.deckSize = Math.ceil(s.seconds / perCard) + 10;
-      s.pool = makePool(rng, items, ctx.memory);
+      s.pool = makePool(rng, items, ctx.memory, favoriteWeights(cats, ctx.opts.cats));
       s.cursor = 0;
       s.seed = randInt(rng, 1e9) + 1;
       s.index = 0;

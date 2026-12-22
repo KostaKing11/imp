@@ -1,4 +1,7 @@
+import wPlaylist from "./pevaj-w.js";
+
 export default [
+  wPlaylist,
   {
     name: "Domaći hitovi",
     items: [
