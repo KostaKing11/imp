@@ -230,6 +230,7 @@ html[data-vt="theme"]::view-transition-new(root) {
   animation: none;
 }
 .sheet {
+  background: linear-gradient(var(--glass-strong), var(--glass-strong)), color-mix(in srgb, var(--bg-solid) 78%, transparent);
   animation: sheet-rise 0.48s var(--slide) both;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

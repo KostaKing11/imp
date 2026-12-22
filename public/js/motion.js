@@ -71,7 +71,8 @@ let flooding = false;
 
 const centerOf = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-export function flood({ from, color, icon, change, still = () => true }) {
+export function flood({ from, color, icon, change, still = () => true, must = false }) {
+  if (flooding && !must) return;
   if (calm() || document.hidden || flooding || typeof Element.prototype.animate !== "function") return change();
   flooding = true;
   const start = from ? centerOf(from) : { x: innerWidth / 2, y: innerHeight };

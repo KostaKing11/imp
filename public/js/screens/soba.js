@@ -33,7 +33,7 @@ export function Lobby() {
     const flip = () => setPlaying(want.current);
     if (!live) return morph("pop", flip);
     const go = document.querySelector(".dock .btn.primary");
-    flood({ from: go?.getBoundingClientRect(), color: (room.gameId && gameById(room.gameId)?.color) || "#ffd23f", icon: document.querySelector(".game-card.wide .gc-ico"), change: flip });
+    flood({ from: go?.getBoundingClientRect(), color: (room.gameId && gameById(room.gameId)?.color) || "#ffd23f", icon: document.querySelector(".game-card.wide .gc-ico"), change: flip, must: true });
   }, [live]);
   if (!room) return html`<div class="screen"><${Topbar} onBack=${back} /><div class="empty">Povezujem…</div></div>`;
   return playing ? html`<${NetPlay} net=${n} />` : html`<${LobbyView} net=${n} />`;

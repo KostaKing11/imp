@@ -63,7 +63,10 @@ function dropDead() {
   history.go(-k);
 }
 
+const same = (a, name, params) => a.name === name && JSON.stringify(a.params) === JSON.stringify(params);
+
 export function go(name, params = {}) {
+  if (same(stack[stack.length - 1], name, params)) return;
   stack.push({ name, params });
   lastDir = "fwd";
   push({ type: "screen" });
