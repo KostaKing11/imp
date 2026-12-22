@@ -5,6 +5,7 @@ import { gameById } from "../../shared/runner.js";
 import { Avatar, toast, plural } from "./kit.js";
 import { Icon } from "./icons.js";
 import { buzz } from "../haptic.js";
+import { useAuto } from "../motion.js";
 
 export const joinBus = { fn: null };
 export const askJoin = (code) => joinBus.fn?.(code);
@@ -38,8 +39,9 @@ function roomLine(r) {
 export function NearbyRooms({ onJoin = askJoin, limit = 6 }) {
   const b = useBlizu();
   const rooms = b.rooms.slice(0, limit);
+  const [list] = useAuto({ enter: false });
   if (!rooms.length) return null;
-  return html`<div class="near-list">
+  return html`<div class="near-list auto" ref=${list}>
     ${rooms.map(
       (r, i) => html`<button class="near-row fade-up" key=${r.code} style=${{ animationDelay: `${i * 40}ms` }} onClick=${() => onJoin(r.code)}>
         <${Avatar} name=${r.name} color=${r.color} />
@@ -159,7 +161,7 @@ export function RoomPopup({ blocked, current = null, onJoin = askJoin }) {
 }
 
 export function PublicSwitch({ pub, onChange }) {
-  return html`<div class="pub-switch" role="radiogroup" aria-label="Ko može da uđe">
+  return html`<div class=${`pub-switch ${pub ? "" : "right"}`} role="radiogroup" aria-label="Ko može da uđe">
     ${[
       [true, "globe", "Javna"],
       [false, "lock", "Privatna"],

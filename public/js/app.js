@@ -17,6 +17,7 @@ import { following, myBell, canPush, inApk } from "./zvono.js";
 import { startBlizu } from "./blizu.js";
 import { RoomPopup, joinBus } from "./ui/blizu-ui.js";
 import { note, clearNotes } from "./notify.js";
+import { isLeaving, useScreenMotion } from "./motion.js";
 
 const SCREENS = {
   home: Home,
@@ -154,7 +155,7 @@ function App() {
   useEffect(() => {
     const onScroll = (e) => {
       const t = e.target;
-      if (t.classList?.contains("scroll") && t.closest(".screen")) topRef.current.scrollY = t.scrollTop;
+      if (t.classList?.contains("scroll") && t.closest(".screen") && !isLeaving(t)) topRef.current.scrollY = t.scrollTop;
     };
     document.addEventListener("scroll", onScroll, true);
     return () => document.removeEventListener("scroll", onScroll, true);
@@ -162,15 +163,20 @@ function App() {
   useLayoutEffect(() => {
     const y = top.scrollY;
     if (!y || dir !== "back") return;
-    const box = document.querySelector(".screen .scroll");
+    const box = document.querySelector(".screen-host .scroll");
     if (box) box.scrollTop = y;
   }, [screenKey]);
+  const exit = useRef(null);
 
   const Screen = SCREENS[top.name] ?? Home;
   const game = top.params?.id ? gameById(top.params.id) : top.name === "lobby" && n.room?.gameId ? gameById(n.room.gameId) : null;
 
+  const playing = top.name === "play" ? gameById(top.params?.id) : top.name === "lobby" && n.room?.gameId ? gameById(n.room.gameId) : null;
+  useScreenMotion(exit, { dir, color: playing?.color, art: (old) => old.querySelector(".gh-ico svg") ?? old.querySelector(".game-card.picked .gc-ico > svg") ?? old.querySelector(".reel-tile.lit svg") });
+
   return html`
     <div class="backdrop" style=${game ? { "--accent": game.color } : {}}></div>
+    <div class="exit" ref=${exit} aria-hidden="true"></div>
     <div key=${screenKey} class=${dir === "back" ? "screen-host back" : "screen-host"} style=${{ display: "contents" }}>
       <${Screen} ...${top.params} />
     </div>
@@ -191,7 +197,7 @@ function ScrollTop({ screen }) {
   useEffect(() => {
     const onScroll = (e) => {
       const t = e.target;
-      if (!t.classList?.contains("scroll")) return;
+      if (!t.classList?.contains("scroll") || isLeaving(t)) return;
       const y = t.scrollTop;
       const prev = last.current.get(t) ?? y;
       last.current.set(t, y);

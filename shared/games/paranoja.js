@@ -53,8 +53,8 @@ export default {
       return { ...base, phase: "info", title: `${nameOf(s, r.reader)} kaže`, starter: r.chosen, big: nameOf(s, r.chosen), next: "Baci novčić" };
     }
     if (s.phase === "flip") {
-      if (r.reveal) return { ...base, phase: "info", title: "Novčić: pismo", starter: r.chosen, big: r.question, next: nextLabel(s) };
-      return { ...base, phase: "info", title: "Novčić: glava", big: "Pitanje ostaje tajna", next: nextLabel(s) };
+      if (r.reveal) return { ...base, phase: "info", coin: "pismo", title: "Novčić: pismo", starter: r.chosen, big: r.question, next: nextLabel(s) };
+      return { ...base, phase: "info", coin: "glava", title: "Novčić: glava", big: "Pitanje ostaje tajna", next: nextLabel(s) };
     }
     if (s.phase === "result") return { ...base, ...s.result };
     return base;

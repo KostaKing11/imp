@@ -1,8 +1,9 @@
 import { buzz } from "../haptic.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib.js";
-import { Icon } from "./icons.js";
+import { Icon, Ring } from "./icons.js";
 import { PALETTE } from "../../shared/palette.js";
 import { useLayer } from "../nav.js";
+import { reduced } from "../motion.js";
 
 export function Avatar({ name = "?", color = "#888", size = "", off = false }) {
   return html`<div class=${`avatar ${size} ${off ? "off" : ""}`} style=${{ "--c": color }}>${[...name.trim()][0] ?? "?"}</div>`;
@@ -38,10 +39,31 @@ export function Toggle({ on, onChange, label }) {
   ></button>`;
 }
 
+export function Odo({ value, roll = false, delay = 0 }) {
+  const [shown, setShown] = useState(roll && !reduced() ? 0 : value);
+  useEffect(() => {
+    if (shown === value) return;
+    const id = setTimeout(() => setShown(value), roll ? delay + 30 : 0);
+    return () => clearTimeout(id);
+  }, [value]);
+  const digits = [...String(Math.abs(Math.round(Number(shown) || 0)))];
+  const width = Math.max(digits.length, roll ? String(value).length : 0);
+  while (digits.length < width) digits.unshift("0");
+  return html`<span class="odo" role="text" aria-label=${value}>
+    ${digits.map((d, i) => html`<span class="odo-col" key=${width - i} aria-hidden="true" style=${{ transform: `translateY(${-10 * Number(d)}%)`, transitionDelay: `${(width - i - 1) * 40}ms` }}>
+      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => html`<span key=${n}>${n}</span>`)}
+    </span>`)}
+  </span>`;
+}
+
+export function Loader({ label = "Učitavam" }) {
+  return html`<div class="loader" role="status" aria-label=${label}><${Ring} size=${56} /></div>`;
+}
+
 export function Stepper({ value, min, max, onChange }) {
   return html`<div class="stepper">
     <button aria-label="Manje" disabled=${value <= min} onClick=${() => onChange(Math.max(min, value - 1))}>−</button>
-    <div class="v">${value}</div>
+    <div class="v"><${Odo} value=${value} /></div>
     <button aria-label="Više" disabled=${value >= max} onClick=${() => onChange(Math.min(max, value + 1))}>+</button>
   </div>`;
 }
@@ -66,6 +88,8 @@ function ghostClose(wrap, from) {
   if (!wrap || !wrap.isConnected) return;
   const r = wrap.getBoundingClientRect();
   const g = wrap.cloneNode(true);
+  const typed = wrap.querySelectorAll("input, textarea");
+  g.querySelectorAll("input, textarea").forEach((el, i) => (el.value = typed[i].value));
   g.classList.add("sheet-ghost");
   Object.assign(g.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, right: "auto", bottom: "auto" });
   g.setAttribute("aria-hidden", "true");
@@ -104,7 +128,12 @@ export function Sheet({ title, onClose, children, origin }) {
     const el = box.current;
     if (!el) return;
     const d = drag.current;
-    el.addEventListener("animationend", () => (el.style.animation = "none"), { once: true });
+    const settled = (e) => {
+      if (e.target !== el) return;
+      el.style.animation = "none";
+      el.removeEventListener("animationend", settled);
+    };
+    el.addEventListener("animationend", settled);
     const set = (y) => {
       el.style.transform = y ? `translateY(${y}px)` : "";
       const sc = wrap.current?.querySelector(".scrim");
@@ -258,21 +287,83 @@ export function ToastHost() {
   return t ? html`<div class="toast" key=${t.at} role="status">${t.msg}</div>` : null;
 }
 
-export function Confetti({ colors }) {
-  const bits = Array.from({ length: 70 }, (_, i) => {
-    const c = colors[i % colors.length];
-    return html`<i
-      style=${{
-        left: `${Math.random() * 100}%`,
-        background: c,
-        "--dx": `${(Math.random() - 0.5) * 160}px`,
-        "--rot": `${Math.random() * 720 - 360}deg`,
-        animationDelay: `${Math.random() * 0.5}s`,
-        animationDuration: `${1.5 + Math.random() * 1.2}s`,
-      }}
-    ></i>`;
+const CONFETTI_MS = 2600;
+
+function burst(colors, w, h) {
+  const n = Math.min(120, Math.round(w / 4) + 40);
+  return Array.from({ length: n }, (_, i) => {
+    const left = i % 2 === 0;
+    const angle = ((left ? -68 : -112) + (Math.random() - 0.5) * 44) * (Math.PI / 180);
+    const speed = h * (0.95 + Math.random() * 0.75);
+    return {
+      x: left ? -8 : w + 8,
+      y: h * 0.72,
+      vx: Math.cos(angle) * speed * 0.62,
+      vy: Math.sin(angle) * speed,
+      a: Math.random() * Math.PI * 2,
+      va: (Math.random() - 0.5) * 14,
+      tip: Math.random() * Math.PI * 2,
+      s: 7 + Math.random() * 6,
+      round: i % 5 === 0,
+      wait: Math.random() * 0.22 + (i % 3 === 0 ? 0.28 : 0),
+      c: colors[i % colors.length],
+    };
   });
-  return html`<div class="confetti" aria-hidden="true">${bits}</div>`;
+}
+
+export function Confetti({ colors }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const cv = ref.current;
+    const g = cv?.getContext("2d");
+    if (!g || reduced()) return;
+    const w = innerWidth;
+    const h = innerHeight;
+    const k = Math.min(2, devicePixelRatio || 1);
+    cv.width = w * k;
+    cv.height = h * k;
+    g.scale(k, k);
+    const bits = burst(colors, w, h);
+    let raf = 0;
+    let t0 = 0;
+    let last = 0;
+    const draw = (now) => {
+      t0 ||= now;
+      const t = (now - t0) / 1000;
+      const dt = Math.min(0.034, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      g.clearRect(0, 0, w, h);
+      g.globalAlpha = Math.min(1, Math.max(0, (CONFETTI_MS / 1000 - t) / 0.5));
+      for (const b of bits) {
+        if (t < b.wait) continue;
+        b.vy += h * 2.1 * dt;
+        b.vx *= 1 - 1.5 * dt;
+        b.vy *= 1 - 0.9 * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.a += b.va * dt;
+        b.tip += 9 * dt;
+        g.save();
+        g.translate(b.x, b.y);
+        g.rotate(b.a);
+        g.scale(1, Math.cos(b.tip));
+        g.fillStyle = b.c;
+        g.beginPath();
+        if (b.round) g.arc(0, 0, b.s * 0.55, 0, 7);
+        else g.rect(-b.s / 2, -b.s * 0.75, b.s, b.s * 1.5);
+        g.fill();
+        g.restore();
+      }
+      if (t * 1000 < CONFETTI_MS) raf = requestAnimationFrame(draw);
+      else g.clearRect(0, 0, w, h);
+    };
+    const start = setTimeout(() => (raf = requestAnimationFrame(draw)), 420);
+    return () => {
+      clearTimeout(start);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+  return html`<div class="confetti" aria-hidden="true"><canvas ref=${ref}></canvas></div>`;
 }
 
 export function Topbar({ title, onBack, right }) {

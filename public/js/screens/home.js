@@ -5,19 +5,21 @@ import { noteState, enableNotes } from "../notify.js";
 import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
 import { NearbySection, NearbyRooms, askJoin } from "../ui/blizu-ui.js";
 import { go, reset, openLayer, closeLayer } from "../nav.js";
-import { Segmented, IconButton, Faces, Avatar, Button, Sheet, playersWord, originOf, plural, toast } from "../ui/kit.js";
+import { Segmented, IconButton, Faces, Avatar, Button, Sheet, Loader, playersWord, originOf, plural, toast } from "../ui/kit.js";
 import { Icon, Ring } from "../ui/icons.js";
 import { GameIcon, TILE } from "../ui/art.js";
 import { PlayersSheet, ProfileSheet } from "./players.js";
 import { DrawSheet } from "./draw.js";
 import { emptyCategories } from "./game.js";
 import { drawPool, rangeOf } from "../draw.js";
+import { useAuto, useFollow } from "../motion.js";
 
 export function GameCard({ game, count, picked, fav, onClick, index = 0, wide = false }) {
   const fits = count == null || (count >= game.players.min && count <= game.players.max);
   const range = rangeOf(game);
   const [c1, c2] = TILE[game.id] ?? [game.color, game.color];
   return html`<button
+    data-id=${game.id}
     class=${`game-card ${wide ? "wide" : ""} ${fits ? "" : "off"} ${picked ? "picked" : ""}`}
     style=${{ "--gc": c1, "--gc2": c2, animationDelay: `${40 + Math.min(index, 12) * 35}ms` }}
     onClick=${onClick}
@@ -255,6 +257,9 @@ export function Home() {
   const n = useNet();
   const [sheet, setSheet] = useState(null);
   const search = useSearch();
+  const [cards] = useAuto({ enter: false });
+  const page = useRef(null);
+  useFollow(page, ":scope > .list-head, :scope > .active-filters, :scope > .game-list");
   const multi = s.mode === "multi";
   const room = n.room;
   const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length || null;
@@ -310,7 +315,7 @@ export function Home() {
       ${hasScores && html`<${IconButton} icon="trophy" label="Tabela" onClick=${() => go("scores")} />`}
       <${IconButton} icon="gear" label="Podešavanja" onClick=${() => go("settings")} />
     </header>
-    <div class="scroll"><div class="wrap">
+    <div class="scroll"><div class="wrap" ref=${page}>
       <${Segmented} value=${s.mode} onChange=${setMode} options=${[["one", "Jedan telefon"], ["multi", "Svako svoj"]]} />
       <div class="gap-m"></div>
       ${multi
@@ -340,7 +345,7 @@ export function Home() {
         ${cats.map((k) => html`<button class="af" key=${k} onClick=${() => flipCat(k)}>${CATS.find(([x]) => x === k)[1]}<${Icon} name="close" size="14" /></button>`)}
         ${fitOnly && html`<button class="af" onClick=${() => update((st) => (st.fitOnly = false))}>Za ${count} igrača<${Icon} name="close" size="14" /></button>`}
       </div>`}
-      <div class=${`game-list ${search.live ? "searching" : ""}`}>
+      <div ref=${cards} class=${`game-list auto ${search.live ? "searching" : ""}`}>
         ${list.length === 0 && html`<div class="empty">${empty}</div>`}
         ${found
           ? found.map(card)
@@ -480,7 +485,7 @@ function MultiStart({ profile, status, openSheet, pending }) {
       <${Button} onClick=${create} busy=${status === "connecting"}>Napravi sobu</${Button}>
       <${Button} kind="secondary" onClick=${join}>Uđi u sobu</${Button}>
     </div>
-    ${pending && html`<div class="dim center">Ulazim u sobu ${pending}…</div>`}
+    ${pending && html`<${Loader} label=${`Ulazim u sobu ${pending}`} />`}
     ${status === "reconnecting" && html`<div class="dim center">Nema veze sa serverom, pokušavam ponovo…</div>`}
     <${NearbySection} />
   </div>`;
@@ -495,7 +500,7 @@ function RoomBar({ room, you }) {
       <div class="count">Soba ${room.code}</div>
       <div class="dim" style=${{ fontSize: "13px" }}>${playersWord(online.length)} · ${room.playing ? "igra je u toku" : host && room.suggestions?.length ? `${room.suggestions.length} ${room.suggestions.length === 1 ? "predlog" : "predloga"}` : host ? "ti si domaćin" : "u čekaonici"}</div>
     </div>
-    <${Icon} name="back" size="20" />
+    <span class="go-right"><${Icon} name="back" size="20" /></span>
   </button>`;
 }
 
@@ -509,7 +514,7 @@ export function JoinSheet({ onClose, initial = "" }) {
   };
   return html`<${Sheet} title="Uđi u sobu" onClose=${onClose}>
     <label class="code-boxes">
-      ${[0, 1, 2, 3].map((i) => html`<div class=${`box ${code.length === i ? "cur" : ""} ${code[i] ? "full" : ""}`}>${code[i] ?? ""}</div>`)}
+      ${[0, 1, 2, 3].map((i) => html`<div class=${`box ${code.length === i ? "cur" : ""} ${code[i] ? "full" : ""}`}>${code[i] != null && html`<span>${code[i]}</span>`}</div>`)}
       <input
         autofocus
         inputmode="numeric"

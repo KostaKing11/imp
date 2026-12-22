@@ -5,7 +5,7 @@ import { awardRule } from "../../shared/scoring.js";
 import { useStore, update, countPlay, toggleFav } from "../store.js";
 import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
-import { Topbar, Button, Toggle, Stepper, toast } from "../ui/kit.js";
+import { Topbar, Button, Toggle, Stepper, Odo, toast } from "../ui/kit.js";
 import { GameIcon, TILE } from "../ui/art.js";
 import { catLabel } from "./home.js";
 import { rangeOf } from "../draw.js";
@@ -32,7 +32,7 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
             set(o.key, next.length === names.length ? null : next);
           };
           return html`<div class="item" style=${{ flexDirection: "column", alignItems: "stretch", padding: "var(--s4) var(--s4)", gap: "var(--s3)" }} key=${o.key}>
-            <div class="row"><div class="grow" style=${{ fontWeight: 650 }}>${o.label}</div><span class="muted" style=${{ fontSize: "13px" }}>${on.length} od ${names.length}</span></div>
+            <div class="row"><div class="grow" style=${{ fontWeight: 650 }}>${o.label}</div><span class="muted" style=${{ fontSize: "13px" }}><${Odo} value=${on.length} /> od ${names.length}</span></div>
             <div class="chips">
               ${names.map((name) => html`<button class=${`chip ${on.includes(name) ? "on" : ""}`} key=${name} disabled=${readOnly} onClick=${() => flip(name)}><span class="dot"></span>${name}</button>`)}
             </div>
@@ -163,7 +163,7 @@ export function GamePage({ id }) {
     }}>${same ? "Predloži ova podešavanja" : "Predloži ovu igru"}</${Button}>`;
   }
 
-  return html`<div class="screen" style=${{ "--accent": game.color, "--brand-ink": "#0c0b16" }}>
+  return html`<div class="screen" data-game=${game.id} style=${{ "--accent": game.color, "--brand-ink": "#0c0b16" }}>
     <${Topbar} onBack=${back} right=${html`<${FavButton} on=${(s.favs ?? []).includes(id)} onToggle=${() => toggleFav(id)} />`} />
     <div class="scroll"><div class="wrap">
       <div class="hero game-hero" style=${{ "--gc": (TILE[game.id] ?? [game.color])[0], "--gc2": (TILE[game.id] ?? [game.color, game.color])[1] }}>

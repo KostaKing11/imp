@@ -1,6 +1,7 @@
 import { buzz } from "./haptic.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button } from "./ui/kit.js";
+import { Avatar, Button, Odo } from "./ui/kit.js";
+import { useAuto } from "./motion.js";
 import { Icon } from "./ui/icons.js";
 import { wantLandscape, leaveLandscape, useLandscape, useTilt, useForehead, isLandscape, RotateGate, askMotion } from "./orient.js";
 import { HIT, SKIP, END } from "./haptic.js";
@@ -217,7 +218,7 @@ export function HeadPhase({ view, act, players }) {
     html`
       <div class="hd-top">
         <span class=${`hd-time ${left <= 10 ? "low" : ""}`}>${mm}:${ss}</span>
-        <span class="hd-score"><${Icon} name="check" />${hits}</span>
+        <span class="hd-score"><${Icon} name="check" /><${Odo} value=${hits} /></span>
       </div>
       <div class="hd-center">
         ${!flash && html`<div class="hd-word" key=${idx} ref=${fit}>${word}</div>`}
@@ -238,6 +239,14 @@ export function HeadPhase({ view, act, players }) {
   </div>`;
 }
 
+function TeamCol({ team, children }) {
+  const [list] = useAuto({ leave: false });
+  return html`<div class="tm-col auto" ref=${list} style=${{ "--tc": team.color }}>
+    <div class="tm-head"><b>${team.name}</b><span>${team.members.length}</span></div>
+    ${children}
+  </div>`;
+}
+
 export function TeamsPhase({ view, act, host, players, error }) {
   const ok = view.teams.every((t) => t.members.length >= view.min);
   return html`
@@ -245,8 +254,7 @@ export function TeamsPhase({ view, act, host, players, error }) {
       <div class="label center">Timovi</div>
       <div class="tm-cols">
         ${view.teams.map(
-          (t, ti) => html`<div class="tm-col" key=${t.name} style=${{ "--tc": t.color }}>
-            <div class="tm-head"><b>${t.name}</b><span>${t.members.length}</span></div>
+          (t, ti) => html`<${TeamCol} key=${t.name} team=${t}>
             ${t.members.map((pid) => {
               const p = players.find((x) => x.id === pid);
               return html`<button class=${`tm-p ${ti ? "tm-r" : ""}`} key=${pid} disabled=${!host} onClick=${() => act({ type: "move", pid })} aria-label=${`Prebaci ${p?.name ?? ""}`}>
@@ -255,7 +263,7 @@ export function TeamsPhase({ view, act, host, players, error }) {
                 <${Icon} name="back" />
               </button>`;
             })}
-          </div>`,
+          </${TeamCol}>`,
         )}
       </div>
     </div>

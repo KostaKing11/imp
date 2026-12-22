@@ -1,6 +1,6 @@
 import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button } from "./ui/kit.js";
+import { Avatar, Button, Odo } from "./ui/kit.js";
 import { wantLandscape, leaveLandscape, useLandscape, useTilt, useForehead, isLandscape, RotateGate, askMotion } from "./orient.js";
 import { HIT, SKIP, END } from "./haptic.js";
 import { TiltGuide, TiltFlash } from "./forehead.js";
@@ -155,8 +155,8 @@ export function ForeheadPhase({ view, act, players }) {
     <div class="kj-bar"><i style=${{ transform: `scaleX(${live ? left / view.seconds : 1})` }}></i></div>
     <div class="kj-top">
       <span>${view.name}</span>
-      <span class="kj-clock">${mm}:${ss}</span>
-      <span class="kj-score">${view.hits}</span>
+      <span class=${`kj-clock ${live && left > 0 && left <= 10 ? "low" : ""}`}>${mm}:${ss}</span>
+      <span class="kj-score"><${Odo} value=${view.hits} /></span>
     </div>
     <div class="kj-stage">
       ${!live
