@@ -1,6 +1,6 @@
 import { buzz } from "./haptic.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button, Confetti, Faces } from "./ui/kit.js";
+import { Avatar, Button, Confetti, Roll } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
 import { CardFace, FlipCard, Meter, Arc, Timer, Rows, toneColor } from "./ui/play.js";
 import { BombArt } from "./ui/art.js";
@@ -104,7 +104,7 @@ export function PickPhase({ view, act, host, error }) {
           (o, i) => html`<button
             key=${o.id}
             class=${`opt ${choice === o.id ? "on" : ""}`}
-            style=${{ "--oc": o.color ?? "var(--accent)", animation: `fade-up .4s var(--ease-out) ${i * 40}ms both` }}
+            style=${{ "--oc": o.color ?? "var(--accent)", "--i": Math.min(i, 12) }}
             disabled=${o.disabled || !canAct}
             onClick=${() => setChoice(o.id)}
           >
@@ -149,7 +149,7 @@ export function InfoPhase({ view, act, host, players, error }) {
     <div class="middle" style=${{ justifyContent: view.list?.length > 3 ? "flex-start" : "center" }}>
       <div class=${view.list?.length > 3 ? "" : "center"}>
         ${view.title && html`<div class="label">${view.title}</div>`}
-        ${starter && html`<div style=${{ margin: "var(--s4) 0 var(--s2)", display: "flex", justifyContent: "center" }}><${Avatar} name=${starter.name} color=${starter.color} size="xl" /></div>`}
+        ${starter && html`<div style=${{ margin: "var(--s4) 0", display: "flex", justifyContent: "center" }}><${Avatar} name=${starter.name} color=${starter.color} size="xl" /></div>`}
         ${view.big && html`<h1 class="h-xl" style=${{ marginTop: "var(--s2)" }}>${view.big}</h1>`}
         ${view.sub && html`<p class="dim" style=${{ margin: "var(--s2) 0 0" }}>${view.sub}</p>`}
       </div>
@@ -167,6 +167,9 @@ export function InfoPhase({ view, act, host, players, error }) {
 export function ResultView({ view, players, children }) {
   const tc = toneColor(view.tone === "win" ? "good" : view.tone === "lose" ? "bad" : view.tone);
   useLayoutEffect(toTop, []);
+  useEffect(() => {
+    if (view.tone === "win") buzz([18, 70, 34]);
+  }, []);
   const award = view.award ?? {};
   const awardRows = Object.keys(award).length > 0 && !view.list?.some((r) => r.pid);
   return html`
@@ -177,9 +180,9 @@ export function ResultView({ view, players, children }) {
         ${view.sub && html`<p class="dim" style=${{ margin: 0 }}>${view.sub}</p>`}
       </div>
       ${view.big &&
-      html`<div class="reveal-word fade-up">
+      html`<div class="reveal-word">
         ${view.bigLabel && html`<div class="label">${view.bigLabel}</div>`}
-        <div class="h-l" style=${{ marginTop: "var(--s2)", fontSize: view.big.length > 24 ? "16px" : "22px" }}>${view.big}</div>
+        <div class="h-l" style=${{ margin: view.bigLabel ? "var(--s2) 0 0" : 0, fontSize: view.big.length > 24 ? "16px" : "22px" }}>${view.big}</div>
       </div>`}
       ${view.meter && html`<${Meter} ...${view.meter} />`}
       ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "var(--s1)" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
@@ -197,6 +200,7 @@ export function BombPhase({ view, act, host }) {
   useEffect(() => {
     const end = Date.now() + view.fuseMs;
     let lastTick = 0;
+    let after = 0;
     const id = setInterval(() => {
       const l = end - Date.now();
       setLeft(l);
@@ -210,15 +214,18 @@ export function BombPhase({ view, act, host }) {
         setBoom(true);
         beep(audio, 80, 0.6, "sawtooth");
         buzz([400, 80, 400]);
-        setTimeout(() => act({ type: "boom" }), 1200);
+        after = setTimeout(() => act({ type: "boom" }), 1200);
       }
     }, 60);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      clearTimeout(after);
+    };
   }, [view.step]);
   const speed = left < 5000 ? "faster" : left < 12000 ? "fast" : "";
   return html`
     ${boom && html`<div class="boom-flash"></div>`}
-    <div class=${`bomb ${speed}`}>
+    <div class=${`bomb ${speed} ${boom ? "boom" : ""}`}>
       <div class="label">Runda ${view.round} od ${view.rounds}</div>
       <h1 class="h-xl">${view.prompt}</h1>
       <${BombArt} />
@@ -254,7 +261,7 @@ export function WaitScreen({ view, players, me }) {
   return html`<div class="middle wait">
     <div class="wait-head">
       <div>
-        <div class="label">${done} od ${total} gotovo</div>
+        <div class="label"><${Roll} value=${done} /> od ${total} gotovo</div>
         <h1 class="h-l">${meDone ? view.waitText ?? (left === 1 ? "Čekamo još jednog" : `Čekamo još ${left}`) : "Sačekaj"}</h1>
       </div>
     </div>
@@ -262,7 +269,7 @@ export function WaitScreen({ view, players, me }) {
     <div class="wait-grid">
       ${players.map((p, i) => {
         const ready = !waiting.has(p.id);
-        return html`<div class=${`wait-p ${ready ? "ready" : ""}`} key=${p.id} style=${{ "--c": p.color, animationDelay: `${i * 40}ms` }}>
+        return html`<div class=${`wait-p ${ready ? "ready" : ""}`} key=${p.id} style=${{ "--c": p.color, "--i": Math.min(i, 12) }}>
           <div class="wait-av">
             <${Avatar} name=${p.name} color=${p.color} size="l" />
             ${ready && html`<span class="wait-check"><${Icon} name="check" /></span>`}

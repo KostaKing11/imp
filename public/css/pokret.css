@@ -1,0 +1,957 @@
+:root {
+  --glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --slide: cubic-bezier(0.32, 0.72, 0, 1);
+  --bounce: cubic-bezier(0.34, 1.45, 0.5, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --bounce: linear(0, 0.012 1%, 0.049 2.1%, 0.19 4.6%, 0.617 10.8%, 0.811 14.2%, 0.958 17.8%, 1.015 19.8%, 1.058 21.9%, 1.087 24.2%, 1.103 26.7%, 1.107 29.5%, 1.1 32.8%, 1.038 44.4%, 1.011 51.2%, 0.996 58.9%, 0.991 68.2%, 1);
+  }
+}
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+html:not(.booted) #app *,
+html:not(.booted) #app *::before,
+html:not(.booted) #app *::after {
+  animation-play-state: paused !important;
+}
+
+.morphs .screen {
+  animation: none;
+}
+.back .game-card,
+.back .fab-draw,
+.game-list.still .game-card {
+  animation: none;
+}
+.screen-host:not(.back) .scroll > .wrap > .section {
+  animation: rise 0.5s var(--glide) 0.08s backwards;
+}
+.screen-host:not(.back) .scroll > .wrap > .section ~ .section {
+  animation-delay: 0.14s;
+}
+.screen-host:not(.back) .scroll > .wrap > .section ~ .section ~ .section {
+  animation-delay: 0.2s;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+html[data-vt]:not([data-vt="theme"]) .screen {
+  view-transition-name: screen;
+}
+::view-transition-group(root) {
+  animation-duration: 0.36s;
+}
+::view-transition-old(screen),
+::view-transition-new(screen) {
+  mix-blend-mode: normal;
+}
+::view-transition-old(screen) {
+  animation: vt-out 0.2s var(--ease-in) both;
+}
+::view-transition-new(screen) {
+  animation: vt-in 0.42s var(--slide) 0.04s both;
+}
+html[data-vt="pop"]::view-transition-old(screen) {
+  animation: vt-out-back 0.22s var(--ease-in) both;
+}
+html[data-vt="pop"]::view-transition-new(screen) {
+  animation: vt-in-back 0.42s var(--slide) 0.04s both;
+}
+html[data-vt="open"]::view-transition-old(screen),
+html[data-vt="close"]::view-transition-old(screen) {
+  animation: vt-fade-out 0.18s ease-in both;
+}
+html[data-vt="open"]::view-transition-new(screen),
+html[data-vt="close"]::view-transition-new(screen) {
+  animation: vt-fade-in 0.34s ease-out 0.12s both;
+}
+::view-transition-group(gcard) {
+  animation-duration: 0.46s;
+  animation-timing-function: var(--slide);
+  border-radius: 28px;
+  overflow: clip;
+}
+::view-transition-old(gcard),
+::view-transition-new(gcard) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: top;
+  mix-blend-mode: normal;
+}
+::view-transition-old(gcard) {
+  animation: vt-fade-out 0.18s ease-in both;
+}
+::view-transition-new(gcard) {
+  animation: vt-fade-in 0.3s ease-out 0.1s both;
+}
+::view-transition-group(gicon) {
+  animation-duration: 0.56s;
+  animation-timing-function: var(--bounce);
+}
+html[data-vt="close"]::view-transition-group(gicon) {
+  animation-duration: 0.46s;
+  animation-timing-function: var(--slide);
+}
+::view-transition-old(gicon) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(gicon) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-vt="theme"]::view-transition-old(root) {
+  animation: none;
+}
+html[data-vt="theme"]::view-transition-new(root) {
+  animation: vt-wipe 0.62s var(--ease-io, cubic-bezier(0.65, 0, 0.35, 1)) both;
+  mix-blend-mode: normal;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateX(-9%);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateX(22%);
+  }
+}
+@keyframes vt-out-back {
+  to {
+    opacity: 0;
+    transform: translateX(16%);
+  }
+}
+@keyframes vt-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-11%);
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-wipe {
+  from {
+    clip-path: circle(0 at var(--vx, 50%) var(--vy, 50%));
+  }
+  to {
+    clip-path: circle(var(--vr, 150%) at var(--vx, 50%) var(--vy, 50%));
+  }
+}
+.game-hero.morphed {
+  animation: none;
+}
+.game-hero.morphed .gh-ico {
+  animation: gh-float 5s ease-in-out 0.9s infinite;
+}
+.game-hero.morphed > :not(.gh-ico) {
+  animation: rise 0.46s var(--glide) 0.1s backwards;
+}
+.game-hero.morphed > p {
+  animation-delay: 0.15s;
+}
+.game-hero.morphed > .gh-meta {
+  animation-delay: 0.2s;
+}
+
+.ink {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  contain: strict;
+  background: radial-gradient(90% 60% at 50% 42%, color-mix(in srgb, var(--ink) 84%, white), var(--ink) 60%, color-mix(in srgb, var(--ink) 82%, black));
+  will-change: clip-path;
+}
+.ink-art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 152px;
+  height: 152px;
+  margin: -76px 0 0 -76px;
+  filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.32));
+}
+
+.topbar,
+.scroll {
+  will-change: transform;
+  transition: transform 0.46s var(--slide);
+}
+.topbar {
+  transform-origin: 50% 0;
+}
+.scroll {
+  transform-origin: 50% 0;
+}
+.screen:has(> .sheet-wrap) > .topbar,
+.screen:has(> .sheet-wrap) > .scroll {
+  transform: scale(0.955);
+}
+.sheet-wrap .scrim {
+  animation: show 0.32s ease both;
+}
+.sheet-wrap.swap .scrim {
+  animation: none;
+}
+.sheet {
+  animation: sheet-rise 0.48s var(--slide) both;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@keyframes sheet-rise {
+  from {
+    transform: translateY(102%);
+  }
+}
+.sheet > :not(.grab, .draw-res, .reel) {
+  animation: rise 0.44s var(--glide) 0.1s backwards;
+}
+.sheet > :not(.grab, .draw-res, .reel) ~ :not(.grab, .draw-res, .reel) {
+  animation-delay: 0.14s;
+}
+.sheet > :not(.grab, .draw-res, .reel) ~ :not(.grab, .draw-res, .reel) ~ :not(.grab, .draw-res, .reel) {
+  animation-delay: 0.18s;
+}
+.sheet-ghost .sheet *,
+.sheet-ghost .sheet *::before,
+.sheet-ghost .sheet *::after {
+  animation: none !important;
+}
+.sheet-ghost .sheet {
+  animation: sheet-out 0.3s cubic-bezier(0.4, 0, 0.9, 0.6) forwards;
+}
+.sheet .grab {
+  transition: width 0.25s var(--glide), background 0.25s;
+}
+.sheet.dragging .grab {
+  width: 56px;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.icon-btn,
+.seg,
+.sq-btn,
+.btn.secondary,
+.pass-card,
+.flip .front {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.icon-btn {
+  transition: transform 0.3s var(--bounce), background 0.2s;
+}
+.icon-btn:active {
+  transform: scale(0.86);
+  transition-duration: 0.1s;
+}
+.sq-btn {
+  transition: transform 0.3s var(--bounce), background 0.25s, color 0.25s;
+}
+.sq-btn:active {
+  transform: scale(0.86);
+  transition-duration: 0.1s;
+}
+.sq-btn.on::after {
+  animation: bloom 0.4s var(--bounce) backwards;
+}
+.btn {
+  transition: transform 0.34s var(--bounce), background 0.2s, opacity 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.955);
+  transition-duration: 0.09s;
+}
+.btn.woke:not(:active) {
+  animation: wake 0.46s var(--glide);
+}
+@keyframes wake {
+  0% {
+    transform: scale(0.97);
+  }
+  45% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.btn > svg {
+  transition: transform 0.34s var(--bounce);
+}
+.btn:active:not(:disabled) > svg {
+  transform: scale(1.18);
+}
+.players-bar,
+.game-card,
+.pick,
+.src-tile,
+.near-row {
+  transition: transform 0.36s var(--bounce), background 0.25s, color 0.25s, opacity 0.3s, box-shadow 0.25s;
+}
+.players-bar:active,
+.game-card:active,
+.pick:active,
+.src-tile:active,
+.near-row:active {
+  transform: scale(0.965);
+  transition-duration: 0.1s;
+}
+.src-art svg {
+  transition: transform 0.45s var(--bounce);
+}
+.src-tile:active .src-art svg {
+  transform: rotate(-7deg) scale(1.08);
+}
+.go-ico {
+  display: grid;
+  place-items: center;
+  transform: rotate(180deg);
+}
+.panel .item {
+  transition: background 0.25s;
+}
+.panel button.item:active:not(:disabled),
+.panel a.item:active {
+  background: rgba(255, 255, 255, 0.07);
+  transition-duration: 0.05s;
+}
+.panel .item > svg {
+  transition: transform 0.3s var(--bounce);
+}
+.panel button.item:active > svg {
+  transform: scale(1.2);
+}
+.sug {
+  transition: transform 0.34s var(--bounce);
+}
+.sug:active {
+  transform: scale(0.97);
+}
+
+.chip {
+  transition: background 0.25s, color 0.25s, transform 0.34s var(--bounce);
+}
+.chip:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 0.09s;
+}
+.chip .dot {
+  transition: transform 0.4s var(--bounce), background 0.25s, opacity 0.25s;
+}
+.chip.on .dot {
+  transform: scale(1.35);
+}
+.af {
+  animation: bloom 0.36s var(--bounce) backwards;
+  transition: transform 0.3s var(--bounce);
+}
+.af:active {
+  transform: scale(0.92);
+}
+.toggle {
+  transition: background 0.3s;
+}
+.toggle::after {
+  transition: left 0.38s var(--bounce), width 0.3s var(--glide);
+}
+.avatar {
+  transition: background 0.35s;
+}
+.swatch {
+  transition: transform 0.36s var(--bounce);
+}
+.swatch:active {
+  transform: scale(0.88);
+}
+.cat-n {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.roll {
+  display: inline-grid;
+  overflow: clip;
+  overflow-clip-margin: 2px;
+  vertical-align: bottom;
+}
+.btn .roll,
+.roll > span {
+  display: inline-block;
+}
+.roll > .up {
+  animation: roll-up 0.34s var(--bounce);
+}
+.roll > .down {
+  animation: roll-down 0.34s var(--bounce);
+}
+@keyframes roll-up {
+  from {
+    transform: translateY(70%);
+    opacity: 0;
+  }
+}
+@keyframes roll-down {
+  from {
+    transform: translateY(-70%);
+    opacity: 0;
+  }
+}
+.add-btn {
+  opacity: 0.55;
+  transition: transform 0.4s var(--bounce), opacity 0.2s;
+}
+.add-btn.ready {
+  opacity: 1;
+}
+.add-btn svg {
+  transition: transform 0.5s var(--bounce);
+}
+.add-btn.ready svg {
+  transform: rotate(90deg);
+}
+
+.code-boxes .box > span {
+  animation: roll-up 0.3s var(--bounce);
+}
+.code-boxes .box.cur {
+  animation: caret 1.1s ease-in-out infinite;
+}
+.code-boxes .box.sent {
+  animation: hop 0.34s var(--glide) calc(var(--i) * 34ms);
+}
+@keyframes caret {
+  50% {
+    background: var(--surface-3);
+  }
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-9px) scale(1.06);
+  }
+}
+
+.lobby-code .digits {
+  display: flex;
+}
+.lobby-code .digits span {
+  animation: digit-in 0.62s var(--bounce) calc(var(--i) * 70ms + 0.16s) backwards;
+}
+.back .lobby-code .digits span {
+  animation: none;
+}
+@keyframes digit-in {
+  from {
+    opacity: 0;
+    transform: translateY(60%) rotate(-12deg) scale(0.6);
+  }
+}
+.pub-switch {
+  position: relative;
+}
+.pub-switch::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 6px);
+  border-radius: calc(var(--r-m) - 4px);
+  background: var(--surface-3);
+  box-shadow: var(--sheen);
+  transition: transform 0.42s var(--glide);
+}
+.pub-switch.right::before {
+  transform: translateX(calc(100% + 4px));
+}
+.pub-opt {
+  position: relative;
+}
+.pub-opt.on {
+  background: none;
+  box-shadow: none;
+}
+.pub-opt svg {
+  transition: transform 0.4s var(--bounce), color 0.25s;
+}
+.pub-opt.on svg {
+  transform: scale(1.12);
+}
+.qr-box {
+  animation: qr-in 0.6s var(--bounce) 0.12s backwards !important;
+}
+@keyframes qr-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72) rotate(-5deg);
+  }
+}
+
+.play .middle > :not(.tflash, .timer, .flip, .list-rows, .opts, .kj-grid, .wait-grid) {
+  animation: rise 0.46s var(--glide) backwards;
+}
+.play .middle > :nth-child(2):not(.tflash, .timer, .flip, .list-rows, .opts, .kj-grid, .wait-grid) {
+  animation-delay: 0.06s;
+}
+.play .middle > :nth-child(n + 3):not(.tflash, .timer, .flip, .list-rows, .opts, .kj-grid, .wait-grid) {
+  animation-delay: 0.12s;
+}
+.play .middle > .pass-card {
+  animation: pass-in 0.62s var(--bounce) backwards;
+}
+.play .middle > .timer:not(.done) {
+  animation: bloom 0.5s var(--bounce) backwards;
+}
+.play .middle > .flip {
+  animation: deal 0.62s var(--bounce) backwards;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(70px) rotate(4deg) scale(0.88);
+  }
+}
+.play .center > div > .avatar.xl {
+  animation: bloom 0.6s var(--bounce) 0.08s backwards;
+}
+.flip .inner {
+  transition: transform 0.52s var(--slide);
+}
+.flip.open .back > * {
+  animation: rise 0.36s var(--glide) 0.14s backwards;
+}
+.flip.open .back > .card-big {
+  animation: bloom 0.46s var(--bounce) 0.12s backwards;
+}
+.pass-card {
+  transition: transform 0.36s var(--bounce);
+}
+.pass-card:active {
+  transform: scale(0.955);
+  transition-duration: 0.1s;
+}
+
+.opts > .opt {
+  animation: rise 0.44s var(--glide) calc(var(--i, 0) * 38ms + 60ms) backwards;
+  transition: transform 0.34s var(--bounce), background 0.25s, color 0.25s;
+}
+.opts > .opt.on {
+  animation: rise 0.44s var(--glide) calc(var(--i, 0) * 38ms + 60ms) backwards, opt-pick 0.42s var(--glide);
+}
+.opt:active:not(:disabled) {
+  transform: scale(0.955);
+  transition-duration: 0.1s;
+}
+.dg-opt {
+  animation: rise 0.5s var(--glide) calc(var(--i, 0) * 90ms + 60ms) backwards;
+  transition: transform 0.36s var(--bounce), background 0.25s, border-color 0.25s, opacity 0.25s, color 0.25s;
+}
+.dg-opt.on {
+  transform: scale(1.02);
+}
+.dg-opt.off {
+  transform: scale(0.97);
+}
+.dg-opt:active {
+  transform: scale(0.95);
+  transition-duration: 0.1s;
+}
+.dg-or span {
+  animation: bloom 0.5s var(--bounce) 0.24s backwards;
+}
+.dg-chip {
+  transition: background 0.25s, color 0.25s, transform 0.34s var(--bounce);
+}
+.kj-tile {
+  animation: rise 0.46s var(--glide) calc(var(--i, 0) * 45ms) backwards;
+}
+.kj-place {
+  animation: bloom 0.5s var(--bounce) backwards;
+}
+.tm-p {
+  transition: transform 0.34s var(--bounce);
+}
+
+.lrow {
+  animation: row-in 0.5s var(--glide) calc(var(--i, 0) * 60ms + 0.1s) backwards;
+}
+.board-row {
+  animation-delay: var(--d, 0s);
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.965);
+  }
+}
+.lrow .tg {
+  animation: bloom 0.42s var(--bounce) calc(var(--i, 0) * 60ms + 0.3s) backwards;
+}
+.lrow .aw:not(.none) {
+  animation: award 0.6s var(--bounce) calc(var(--i, 0) * 80ms + 0.46s) backwards;
+}
+.lrow .aw svg {
+  animation: tip 0.7s var(--glide) calc(var(--i, 0) * 80ms + 0.62s) backwards;
+}
+@keyframes award {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-14deg);
+  }
+}
+@keyframes tip {
+  30% {
+    transform: rotate(-18deg) scale(1.2);
+  }
+  60% {
+    transform: rotate(12deg);
+  }
+}
+.play .middle > .result-head {
+  animation: none;
+}
+.result-head .h-xl {
+  animation: headline 0.66s var(--bounce) backwards;
+}
+.result-head p {
+  animation: rise 0.46s var(--glide) 0.12s backwards;
+}
+@keyframes headline {
+  from {
+    opacity: 0;
+    transform: scale(0.72) translateY(10px);
+  }
+}
+.play .middle > .reveal-word {
+  position: relative;
+  overflow: hidden;
+  animation: bloom 0.56s var(--bounce) 0.1s backwards;
+}
+.reveal-word::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.2) 50%, transparent 62%);
+  transform: translateX(-100%);
+  animation: gleam 0.9s var(--glide) 0.5s both;
+  pointer-events: none;
+}
+@keyframes gleam {
+  to {
+    transform: translateX(100%);
+  }
+}
+canvas.confetti {
+  width: 100%;
+  height: 100%;
+}
+
+.arc-zone {
+  animation: zone-in 0.5s var(--glide) calc(var(--i) * 110ms + 0.28s) backwards;
+}
+@keyframes zone-in {
+  from {
+    opacity: 0;
+    stroke-width: 0;
+  }
+}
+.arc-n {
+  animation: show 0.3s ease 0.74s backwards;
+}
+.arc-pin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pin-drop 0.56s var(--bounce) calc(var(--i) * 90ms + 0.6s) backwards;
+}
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.4);
+  }
+}
+.meter .mark i {
+  animation: pin-drop 0.56s var(--bounce) calc(var(--i, 0) * 90ms + 0.4s) backwards;
+}
+.meter .target {
+  animation: bloom 0.5s var(--bounce) 0.3s backwards;
+}
+
+.timer {
+  transition: transform 0.34s var(--bounce), --p 0.95s linear;
+}
+.timer[role="timer"] {
+  transition: --p 0.08s linear;
+}
+button.timer:active {
+  transform: scale(0.95);
+}
+.kj-bar i {
+  transition: transform 1s linear;
+}
+.pm-bar i {
+  width: 100%;
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+.hd-time.low {
+  animation: beat 1s ease-in-out infinite;
+}
+@keyframes beat {
+  12% {
+    transform: scale(1.14);
+  }
+  40% {
+    transform: scale(1);
+  }
+}
+.fly {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  pointer-events: none;
+  animation: none !important;
+}
+.fly * {
+  animation: none !important;
+}
+.fly-hit {
+  background: color-mix(in srgb, var(--good) 62%, #10121c) !important;
+}
+.fly-skip {
+  background: color-mix(in srgb, #ff9f1c 58%, #14100c) !important;
+}
+.fly-tabu {
+  background: color-mix(in srgb, var(--bad) 58%, #160c10) !important;
+}
+.play .middle > .pm-card {
+  animation: next-card 0.42s var(--bounce) backwards;
+}
+@keyframes next-card {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(14px);
+  }
+}
+
+.bomb.boom {
+  animation: quake 0.6s linear;
+}
+.bomb.boom svg {
+  animation: blast 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes blast {
+  20% {
+    transform: scale(0.82);
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+@keyframes quake {
+  10% {
+    transform: translate(-10px, 6px);
+  }
+  25% {
+    transform: translate(9px, -7px);
+  }
+  40% {
+    transform: translate(-7px, 5px);
+  }
+  55% {
+    transform: translate(5px, -4px);
+  }
+  75% {
+    transform: translate(-3px, 2px);
+  }
+}
+
+.wait-p {
+  animation: rise 0.46s var(--glide) calc(var(--i, 0) * 45ms) backwards;
+  transition: background 0.4s;
+}
+.wait-p.ready {
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+}
+.wait-p .avatar {
+  transition: opacity 0.4s, filter 0.4s;
+}
+.wait-p:not(.ready) .avatar {
+  animation: idle 1.7s ease-in-out calc(var(--i, 0) * 160ms) infinite;
+}
+@keyframes idle {
+  50% {
+    opacity: 0.62;
+    transform: translateY(-3px);
+  }
+}
+.wait-check {
+  animation: bloom 0.5s var(--bounce) backwards;
+}
+.load-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.load-dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: dot-hop 1s ease-in-out infinite;
+}
+.load-dots i:nth-child(2) {
+  animation-delay: 0.13s;
+}
+.load-dots i:nth-child(3) {
+  animation-delay: 0.26s;
+}
+@keyframes dot-hop {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-9px);
+    opacity: 1;
+  }
+}
+
+.pod {
+  animation: rise 0.5s var(--glide) var(--d, 0s) backwards;
+}
+.pod-col {
+  overflow: hidden;
+  animation: column 0.72s var(--glide) var(--d, 0s) backwards;
+}
+@keyframes column {
+  from {
+    clip-path: inset(100% 0 0 0 round 18px);
+    transform: translateY(12px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 18px 18px 8px 8px);
+  }
+}
+.pod-crown {
+  animation: crown 0.7s var(--bounce) 0.92s backwards;
+}
+@keyframes crown {
+  from {
+    opacity: 0;
+    transform: translateY(-34px) rotate(-24deg);
+  }
+}
+.board-bar i {
+  transform-origin: left;
+  animation: stretch 0.7s var(--glide) calc(var(--d, 0s) + 0.12s) backwards;
+}
+@keyframes stretch {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.hold.holding .fill {
+  transition: transform var(--hold, 0.9s) linear;
+}
+.hold.holding {
+  animation: tense 0.16s linear infinite;
+}
+@keyframes tense {
+  25% {
+    transform: translateX(-1px);
+  }
+  75% {
+    transform: translateX(1px);
+  }
+}
+
+.toast {
+  animation: toast-drop 2.8s linear both;
+}
+@keyframes toast-drop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -140%) scale(0.9);
+    animation-timing-function: cubic-bezier(0.2, 1.1, 0.3, 1);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  90% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -120%) scale(0.94);
+  }
+}
+.dock {
+  background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 96%, transparent) 46%, color-mix(in srgb, var(--bg) 70%, transparent) 74%, transparent 100%);
+}
+.ce-card {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+  }
+  .screen:has(> .sheet-wrap) > .topbar,
+  .screen:has(> .sheet-wrap) > .scroll {
+    transform: none;
+  }
+  .reveal-word::after {
+    display: none;
+  }
+}
+
+html[data-vt] .backdrop::before,
+html[data-vt] .backdrop::after,
+.backdrop:has(~ .screen-host .sheet-wrap)::before,
+.backdrop:has(~ .screen-host .sheet-wrap)::after {
+  animation-play-state: paused;
+}

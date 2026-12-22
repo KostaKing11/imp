@@ -1,6 +1,6 @@
 import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button } from "./ui/kit.js";
+import { Avatar, Button, Roll } from "./ui/kit.js";
 import { wantLandscape, leaveLandscape, useLandscape, useTilt, useForehead, isLandscape, RotateGate, askMotion } from "./orient.js";
 import { HIT, SKIP, END } from "./haptic.js";
 import { TiltGuide, TiltFlash } from "./forehead.js";
@@ -31,7 +31,7 @@ export function KosamjaPhase({ view, act, host, players, error }) {
       </div>
       <div class="kj-grid">
         ${view.cards.map(
-          (c, i) => html`<div class=${`kj-tile ${c.place ? "done" : ""} ${c.out ? "out" : ""}`} key=${c.pid} style=${{ "--c": c.color, animationDelay: `${i * 45}ms` }}>
+          (c, i) => html`<div class=${`kj-tile ${c.place ? "done" : ""} ${c.out ? "out" : ""}`} key=${c.pid} style=${{ "--c": c.color, "--i": Math.min(i, 12) }}>
             <div class="kj-who">
               <${Avatar} name=${c.name} color=${c.color} />
               <span class="grow">${c.name}</span>
@@ -156,7 +156,7 @@ export function ForeheadPhase({ view, act, players }) {
     <div class="kj-top">
       <span>${view.name}</span>
       <span class="kj-clock">${mm}:${ss}</span>
-      <span class="kj-score">${view.hits}</span>
+      <span class="kj-score"><${Roll} value=${view.hits} /></span>
     </div>
     <div class="kj-stage">
       ${!live

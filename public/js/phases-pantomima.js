@@ -1,7 +1,8 @@
 import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button } from "./ui/kit.js";
+import { Avatar, Button, Roll } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
+import { flyOut } from "./motion.js";
 import { tone, useWakeLock, useFit } from "./phases-nacelu.js";
 
 export function MimePhase({ view, act, players }) {
@@ -11,9 +12,9 @@ export function MimePhase({ view, act, players }) {
   const [left, setLeft] = useState(view.seconds);
   const [hits, setHits] = useState(0);
   const [skips, setSkips] = useState(0);
-  const [pop, setPop] = useState(null);
   const st = useRef({ stage: "ready", results: [], idx: 0, skips: 0, sent: false, end: 0, lock: 0 });
   const audio = useRef(null);
+  const cardRef = useRef(null);
   const wake = useWakeLock();
   const fit = useFit(`${stage}-${idx}`, 42);
 
@@ -39,8 +40,7 @@ export function MimePhase({ view, act, players }) {
     s.results.push({ i: s.idx, ok });
     if (ok) setHits((h) => h + 1);
     else setSkips((++s.skips));
-    setPop(ok ? "hit" : "skip");
-    setTimeout(() => setPop(null), 400);
+    flyOut(cardRef.current, ok ? "hit" : "skip");
     buzz(ok ? 70 : 30);
     tone(audio, ok ? 880 : 300, 0.18, ok ? "sine" : "square");
     s.idx += 1;
@@ -102,10 +102,10 @@ export function MimePhase({ view, act, players }) {
       <div class="pm-top">
         ${teamTag}
         <span class=${`hd-time ${left <= 10 ? "low" : ""}`}>${mm}:${ss}</span>
-        <span class="hd-score"><${Icon} name="check" />${hits}</span>
+        <span class="hd-score"><${Icon} name="check" /><${Roll} value=${hits} /></span>
       </div>
-      <div class="pm-bar"><i style=${{ width: `${(left / view.seconds) * 100}%` }}></i></div>
-      <div class=${`pm-card ${pop ? `pm-${pop}` : ""}`} key=${stage === "end" ? "end" : idx}>
+      <div class="pm-bar"><i style=${{ transform: `scaleX(${left / view.seconds})` }}></i></div>
+      <div class="pm-card" ref=${cardRef} key=${stage === "end" ? "end" : idx}>
         ${stage === "end"
           ? html`<div class="pm-word">${left > 0 ? "Kraj!" : "Vreme!"}</div><div class="dim">Pogođeno: ${hits}</div>`
           : html`<div class="pm-word" ref=${fit}>${view.deck[idx]}</div>`}

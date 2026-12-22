@@ -3,6 +3,7 @@ import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib.js";
 import { Icon } from "./icons.js";
 import { PALETTE } from "../../shared/palette.js";
 import { useLayer } from "../nav.js";
+import { useBurst, useCount } from "../motion.js";
 
 export function Avatar({ name = "?", color = "#888", size = "", off = false }) {
   return html`<div class=${`avatar ${size} ${off ? "off" : ""}`} style=${{ "--c": color }}>${[...name.trim()][0] ?? "?"}</div>`;
@@ -14,7 +15,9 @@ export function Faces({ players, max = 5 }) {
 }
 
 export function Button({ kind = "primary", icon, children, onClick, disabled, busy, small, type = "button" }) {
-  return html`<button type=${type} class=${`btn ${kind} ${small ? "small" : ""} ${busy ? "busy" : ""}`} disabled=${disabled} onClick=${onClick}>
+  const was = useRef({ off: !!disabled, woke: false });
+  if (was.current.off !== !!disabled) was.current = { off: !!disabled, woke: !disabled };
+  return html`<button type=${type} class=${`btn ${kind} ${small ? "small" : ""} ${busy ? "busy" : ""} ${was.current.woke ? "woke" : ""}`} disabled=${disabled} onClick=${onClick}>
     ${icon && html`<${Icon} name=${icon} />`}<span>${children}</span>
   </button>`;
 }
@@ -38,10 +41,20 @@ export function Toggle({ on, onChange, label }) {
   ></button>`;
 }
 
+export function Roll({ value }) {
+  const seen = useRef({ value, dir: "" });
+  if (seen.current.value !== value) seen.current = { value, dir: value > seen.current.value ? "up" : "down" };
+  return html`<span class="roll"><span key=${value} class=${seen.current.dir}>${value}</span></span>`;
+}
+
+export function Count({ value, delay = 0, ms = 800 }) {
+  return useCount(value, { delay, ms });
+}
+
 export function Stepper({ value, min, max, onChange }) {
   return html`<div class="stepper">
     <button aria-label="Manje" disabled=${value <= min} onClick=${() => onChange(Math.max(min, value - 1))}>−</button>
-    <div class="v">${value}</div>
+    <div class="v"><${Roll} value=${value} /></div>
     <button aria-label="Više" disabled=${value >= max} onClick=${() => onChange(Math.min(max, value + 1))}>+</button>
   </div>`;
 }
@@ -62,8 +75,11 @@ export function Segmented({ value, options, onChange }) {
   </div>`;
 }
 
+let lastGhost = null;
+
 function ghostClose(wrap, from) {
   if (!wrap || !wrap.isConnected) return;
+  const typed = [...wrap.querySelectorAll("input, textarea")].map((el) => el.value);
   const r = wrap.getBoundingClientRect();
   const g = wrap.cloneNode(true);
   g.classList.add("sheet-ghost");
@@ -79,9 +95,11 @@ function ghostClose(wrap, from) {
   }
   const sc = g.querySelector(".scrim");
   if (sc) sc.style.transition = "none";
+  g.querySelectorAll("input, textarea").forEach((el, i) => (el.value = typed[i]));
   document.body.appendChild(g);
+  lastGhost = { g, at: performance.now() };
   if (sh && src) sh.scrollTop = src.scrollTop;
-  setTimeout(() => g.remove(), 320);
+  setTimeout(() => g.remove(), 340);
 }
 
 export function Sheet({ title, onClose, children, origin }) {
@@ -98,13 +116,22 @@ export function Sheet({ title, onClose, children, origin }) {
   }, [onClose]);
   useLayoutEffect(() => {
     const w = wrap.current;
+    if (lastGhost && lastGhost.g.isConnected && performance.now() - lastGhost.at < 60) {
+      lastGhost.g.querySelector(".scrim")?.remove();
+      w.classList.add("swap");
+    }
     return () => ghostClose(w, drag.current.dy);
   }, []);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const d = drag.current;
-    el.addEventListener("animationend", () => (el.style.animation = "none"), { once: true });
+    const landed = (e) => {
+      if (e.target !== el) return;
+      el.style.animation = "none";
+      el.removeEventListener("animationend", landed);
+    };
+    el.addEventListener("animationend", landed);
     const set = (y) => {
       el.style.transform = y ? `translateY(${y}px)` : "";
       const sc = wrap.current?.querySelector(".scrim");
@@ -174,6 +201,7 @@ export function Sheet({ title, onClose, children, origin }) {
     el.addEventListener("touchcancel", end);
     el.addEventListener("pointerdown", pd);
     return () => {
+      el.removeEventListener("animationend", landed);
       el.removeEventListener("touchstart", ts);
       el.removeEventListener("touchmove", tm);
       el.removeEventListener("touchend", end);
@@ -195,6 +223,7 @@ export function Sheet({ title, onClose, children, origin }) {
 export function HoldButton({ children, onDone, kind = "danger", ms = 900 }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const start = (e) => {
     e.preventDefault();
     setHolding(true);
@@ -215,6 +244,7 @@ export function HoldButton({ children, onDone, kind = "danger", ms = 900 }) {
     onPointerLeave=${stop}
     onPointerCancel=${stop}
     onContextMenu=${(e) => e.preventDefault()}
+    style=${{ "--hold": `${ms}ms` }}
   ><div class="fill"></div><span>${children}</span></button>`;
 }
 
@@ -259,20 +289,9 @@ export function ToastHost() {
 }
 
 export function Confetti({ colors }) {
-  const bits = Array.from({ length: 70 }, (_, i) => {
-    const c = colors[i % colors.length];
-    return html`<i
-      style=${{
-        left: `${Math.random() * 100}%`,
-        background: c,
-        "--dx": `${(Math.random() - 0.5) * 160}px`,
-        "--rot": `${Math.random() * 720 - 360}deg`,
-        animationDelay: `${Math.random() * 0.5}s`,
-        animationDuration: `${1.5 + Math.random() * 1.2}s`,
-      }}
-    ></i>`;
-  });
-  return html`<div class="confetti" aria-hidden="true">${bits}</div>`;
+  const ref = useRef(null);
+  useBurst(ref, colors);
+  return html`<canvas class="confetti" ref=${ref} aria-hidden="true"></canvas>`;
 }
 
 export function Topbar({ title, onBack, right }) {

@@ -2,15 +2,16 @@ import { html, useState } from "../lib.js";
 import { gameById, defaultOptions, playerProblem } from "../../shared/runner.js";
 import { CONTENT } from "../../shared/content/index.js";
 import { awardRule } from "../../shared/scoring.js";
-import { useStore, update, countPlay, toggleFav } from "../store.js";
+import { useStore, update, toggleFav } from "../store.js";
 import { useNet, send, createRoom } from "../net.js";
 import { go, back, reset } from "../nav.js";
-import { Topbar, Button, Toggle, Stepper, toast } from "../ui/kit.js";
+import { Topbar, Button, Toggle, Stepper, Roll, toast } from "../ui/kit.js";
 import { GameIcon, TILE } from "../ui/art.js";
 import { catLabel } from "./home.js";
 import { rangeOf } from "../draw.js";
 import { Icon } from "../ui/icons.js";
 import { buzz } from "../haptic.js";
+import { playGame } from "../launch.js";
 
 export function categoryNames(source, custom) {
   return [...(CONTENT[source] ?? []), ...(custom?.[source] ?? [])].map((c) => c.name);
@@ -32,7 +33,7 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
             set(o.key, next.length === names.length ? null : next);
           };
           return html`<div class="item" style=${{ flexDirection: "column", alignItems: "stretch", padding: "var(--s4) var(--s4)", gap: "var(--s3)" }} key=${o.key}>
-            <div class="row"><div class="grow" style=${{ fontWeight: 650 }}>${o.label}</div><span class="muted" style=${{ fontSize: "13px" }}>${on.length} od ${names.length}</span></div>
+            <div class="row"><div class="grow" style=${{ fontWeight: 650 }}>${o.label}</div><span class="muted cat-n"><${Roll} value=${on.length} /> od ${names.length}</span></div>
             <div class="chips">
               ${names.map((name) => html`<button class=${`chip ${on.includes(name) ? "on" : ""}`} key=${name} disabled=${readOnly} onClick=${() => flip(name)}><span class="dot"></span>${name}</button>`)}
             </div>
@@ -118,6 +119,7 @@ export function GamePage({ id }) {
   const n = useNet();
   const game = gameById(id);
   const [err, setErr] = useState(null);
+  const [morphed] = useState(() => document.documentElement.dataset.vt === "open");
   const room0 = n.room;
   const [draft, setDraft] = useState(() => (game ? { ...defaultOptions(game), ...(room0?.gameId === id ? room0.opts : s.opts[id] ?? {}) } : {}));
   if (!game) return html`<div class="screen"><${Topbar} onBack=${back} /><div class="empty">Nema te igre.</div></div>`;
@@ -131,10 +133,7 @@ export function GamePage({ id }) {
 
   let dock;
   if (!multi) {
-    dock = html`<${Button} icon="play" disabled=${!!problem} onClick=${() => {
-      countPlay(id);
-      go("play", { id });
-    }}>Igraj</${Button}>`;
+    dock = html`<${Button} icon="play" disabled=${!!problem} onClick=${(e) => playGame(id, e)}>Igraj</${Button}>`;
   } else if (!room) {
     dock = html`<${Button} onClick=${() => {
       if (!s.profile.name) return setErr("Prvo upiši ime na početnom ekranu.");
@@ -166,7 +165,7 @@ export function GamePage({ id }) {
   return html`<div class="screen" style=${{ "--accent": game.color, "--brand-ink": "#0c0b16" }}>
     <${Topbar} onBack=${back} right=${html`<${FavButton} on=${(s.favs ?? []).includes(id)} onToggle=${() => toggleFav(id)} />`} />
     <div class="scroll"><div class="wrap">
-      <div class="hero game-hero" style=${{ "--gc": (TILE[game.id] ?? [game.color])[0], "--gc2": (TILE[game.id] ?? [game.color, game.color])[1] }}>
+      <div class=${`hero game-hero ${morphed ? "morphed" : ""}`} style=${{ "--gc": (TILE[game.id] ?? [game.color])[0], "--gc2": (TILE[game.id] ?? [game.color, game.color])[1] }}>
         <div class="gh-ico"><${GameIcon} id=${game.id} size=${112} /></div>
         <h1 class="h-xl">${game.name}</h1>
         <p>${game.tagline}</p>
@@ -181,7 +180,7 @@ export function GamePage({ id }) {
       ${multi && room && !isHost && html`<${Options} game=${game} opts=${draft} custom=${room.custom} onChange=${setDraft} />`}
     </div></div>
     <div class="dock"><div class="wrap">
-      ${(problem || err) && html`<div class="hint err">${err || problem}</div>`}
+      ${(problem || err) && html`<div class="hint err fade-up">${err || problem}</div>`}
       ${dock}
     </div></div>
   </div>`;

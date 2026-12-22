@@ -1,4 +1,5 @@
-import { html, useState } from "../lib.js";
+import { html, useRef, useState } from "../lib.js";
+import { useRows } from "../motion.js";
 import { useStore, update } from "../store.js";
 import { Sheet, Button, HoldButton, Segmented } from "./kit.js";
 import { Icon } from "./icons.js";
@@ -78,7 +79,7 @@ function ChipCard({ source, row, schema, onChange, onRemove, onDone }) {
     commit(`${draft},${t}`);
   };
   const removeChip = (i) => onChange({ list: row.list.filter((_, k) => k !== i) });
-  return html`<div class=${`ce-card ce-chipcard ${isComplete(source, row) ? "" : "off"}`}>
+  return html`<div data-k=${row.id} class=${`ce-card ce-chipcard ${isComplete(source, row) ? "" : "off"}`}>
     <div class="ce-top">
       <input
         class="ce-in ce-head"
@@ -174,7 +175,7 @@ function PairEditor({ source, schema, rows, setRows, patch, remove }) {
   const cls = `ce-card ce-pair ${schema.stacked ? "stacked" : ""}`;
   return html`
     ${rows.map(
-      (r) => html`<div key=${r.id} class=${`${cls} ${isComplete(source, r) ? "" : "off"}`}>
+      (r) => html`<div key=${r.id} data-k=${r.id} class=${`${cls} ${isComplete(source, r) ? "" : "off"}`}>
         <${PairFields} schema=${schema} a=${r.a} b=${r.b} keyA=${`a-${r.id}`} keyB=${`b-${r.id}`} setA=${(v) => patch(r.id, { a: v })} setB=${(v) => patch(r.id, { b: v })} />
         <${Remove} label="Ukloni" onClick=${() => remove(r.id)} />
       </div>`,
@@ -215,7 +216,7 @@ function NumberEditor({ source, rows, setRows, patch, remove }) {
   };
   return html`
     ${rows.map(
-      (r) => html`<div key=${r.id} class=${`ce-card ce-number ${isComplete(source, r) ? "" : "off"}`}>
+      (r) => html`<div key=${r.id} data-k=${r.id} class=${`ce-card ce-number ${isComplete(source, r) ? "" : "off"}`}>
         <${NumberFields} text=${r.text} num=${r.num} unit=${r.unit} keys=${[`q-${r.id}`, `n-${r.id}`, `u-${r.id}`]} set=${(p) => patch(r.id, p)} />
         <${Remove} label="Ukloni" onClick=${() => remove(r.id)} />
       </div>`,
@@ -252,7 +253,7 @@ function TruthEditor({ source, rows, setRows, patch, remove }) {
   };
   return html`
     ${rows.map(
-      (r) => html`<div key=${r.id} class=${`ce-card ce-truth ${isComplete(source, r) ? "" : "off"}`}>
+      (r) => html`<div key=${r.id} data-k=${r.id} class=${`ce-card ce-truth ${isComplete(source, r) ? "" : "off"}`}>
         <${Segmented} value=${r.kind} options=${TRUTH} onChange=${(k) => patch(r.id, { kind: k })} />
         <input class="ce-in boxed" value=${r.text} placeholder=${r.kind === "izazov" ? "Izazov" : "Pitanje"} maxlength=${LIMITS.text} onInput=${(e) => patch(r.id, { text: clean.text(e.currentTarget.value) })} />
         <${Remove} label="Ukloni" onClick=${() => remove(r.id)} />
@@ -285,7 +286,7 @@ function LineEditor({ source, schema, rows, setRows, patch, remove }) {
   };
   return html`
     ${rows.map(
-      (r) => html`<div key=${r.id} class=${`ce-card ce-line ${isComplete(source, r) ? "" : "off"}`}>
+      (r) => html`<div key=${r.id} data-k=${r.id} class=${`ce-card ce-line ${isComplete(source, r) ? "" : "off"}`}>
         <input class="ce-in" value=${r.text} maxlength=${LIMITS.line} onInput=${(e) => patch(r.id, { text: clean.line(e.currentTarget.value) })} />
         <${Remove} label="Ukloni" onClick=${() => remove(r.id)} />
       </div>`,
@@ -352,13 +353,15 @@ export function CategorySheet({ source, meta, edit, onClose }) {
     });
     onClose();
   };
+  const listBox = useRef(null);
+  useRows(listBox);
   const Editor = EDITORS[schema.kind];
   const label = taken ? "Ime je zauzeto" : items.length ? `Sačuvaj ${countLabel(source, items.length)}` : "Sačuvaj";
   return html`<${Sheet} title=${edit.index >= 0 ? "Izmeni kategoriju" : "Nova kategorija"} onClose=${onClose}>
     <div class="ce" onFocusCapture=${onFieldFocus}>
       <input class=${`field ${taken ? "marked" : ""}`} placeholder="Naziv kategorije" value=${name} maxlength="40" enterkeyhint="next" onInput=${(e) => setName(e.currentTarget.value)} />
       <${Segmented} value=${mode} options=${MODES} onChange=${switchMode} />
-      <div class="ce-list">
+      <div class="ce-list" ref=${listBox}>
         ${mode === "lako"
           ? html`<${Editor} source=${source} schema=${schema} rows=${rows} setRows=${setRows} patch=${patch} remove=${remove} />`
           : html`<textarea class="field ce-text" placeholder=${meta?.[4] ?? schema.example ?? ""} value=${text} onInput=${(e) => setText(e.currentTarget.value)}></textarea>`}

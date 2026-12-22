@@ -9,6 +9,15 @@ let afterIgnore = [];
 let guard = null;
 let nextLayer = 1;
 let ignoreTimer = 0;
+let mover = null;
+let seen = stack[0];
+let moves = 0;
+
+export function setMover(fn) {
+  mover = fn;
+}
+
+export const navMark = () => moves;
 
 function ignoreNext() {
   ignorePops += 1;
@@ -22,8 +31,17 @@ function ignoreNext() {
   }, 700);
 }
 
-const emit = () => {
+const tell = () => {
   for (const l of listeners) l([...stack]);
+};
+
+const emit = () => {
+  const from = seen;
+  const to = stack[stack.length - 1];
+  seen = to;
+  moves += 1;
+  if (mover && from !== to) mover(tell, { dir: lastDir, from, to });
+  else tell();
 };
 
 function push(entry) {

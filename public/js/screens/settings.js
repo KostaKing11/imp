@@ -1,7 +1,7 @@
-import { html, useState } from "../lib.js";
+import { html, useRef, useState } from "../lib.js";
 import { useStore, update } from "../store.js";
 import { back, go } from "../nav.js";
-import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented, Toggle, toast } from "../ui/kit.js";
+import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented, Toggle, Count, toast } from "../ui/kit.js";
 import { useNet } from "../net.js";
 import { Icon } from "../ui/icons.js";
 import { GAMES } from "../../shared/runner.js";
@@ -13,6 +13,7 @@ import { asset } from "../base.js";
 import { setRinging, unfollow } from "../zvono.js";
 import { noteState, enableNotes, disableNotes } from "../notify.js";
 import { enableGeo, disableGeo } from "../blizu.js";
+import { morph, useRows } from "../motion.js";
 
 const SOURCE_GAMES = { words: ["imp", "blef", "uskladi"], pairs: ["uljez"], questions: ["folirant"], kobipre: ["kobipre"], odgovori: ["odgovori"], spectrums: ["skala"], procena: ["procena"], ovoilionu: ["ovoilionu"], nikadnisam: ["nikadnisam"], kosamja: ["kosamja"], nacelu: ["nacelu"], pantomima: ["pantomima"], tabu: ["tabu"], istinaizazov: ["istinaizazov"], spijun: ["spijun"], paranoja: ["paranoja"], kojenapisao: ["kojenapisao"], jednarec: ["jednarec"], pevaj: ["pevaj"], imitacija: ["imitacija"], petsekundi: ["petsekundi"] };
 
@@ -35,6 +36,21 @@ const THEMES = [
 
 export { SOURCES, parseItems, itemsToText };
 
+function pickTheme(id, e) {
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  morph(
+    "theme",
+    () => {
+      document.documentElement.dataset.theme = id;
+      update((st) => (st.theme = id));
+    },
+    { vars: { "--vx": `${x}px`, "--vy": `${y}px`, "--vr": `${reach}px` } },
+  );
+}
+
 export function Settings() {
   const s = useStore();
   return html`<div class="screen">
@@ -44,7 +60,7 @@ export function Settings() {
         <span class="label">Pozadina</span>
         <div class="opts">
           ${THEMES.map(
-            ([id, name, bg, glow]) => html`<button key=${id} class=${`opt theme-opt ${s.theme === id ? "on" : ""}`} style=${{ minHeight: "84px", background: `radial-gradient(120% 90% at 50% 0%, ${glow}, ${bg} 70%)` }} onClick=${() => update((st) => (st.theme = id))}>
+            ([id, name, bg, glow]) => html`<button key=${id} class=${`opt theme-opt ${s.theme === id ? "on" : ""}`} style=${{ minHeight: "84px", background: `radial-gradient(120% 90% at 50% 0%, ${glow}, ${bg} 70%)` }} onClick=${(e) => s.theme !== id && pickTheme(id, e)}>
               <span>${name}</span>
             </button>`,
           )}
@@ -141,13 +157,15 @@ export function CustomEditor({ source }) {
   const meta = SOURCES.find(([k]) => k === source);
   const [edit, setEdit] = useState(null);
   const cats = s.custom[source] ?? [];
+  const rows = useRef(null);
+  useRows(rows);
   return html`<div class="screen">
     <${Topbar} onBack=${back} title=${meta[1]} />
     <div class="scroll"><div class="wrap">
-      <div class="panel">
+      <div class="panel" ref=${rows}>
         ${cats.length === 0 && html`<div class="empty">Još nemaš svoje kategorije.</div>`}
         ${cats.map(
-          (c, i) => html`<button class="item" key=${i} onClick=${() => setEdit({ index: i, name: c.name, items: c.items })}>
+          (c, i) => html`<button class="item" key=${c.name} data-k=${c.name} onClick=${() => setEdit({ index: i, name: c.name, items: c.items })}>
             <div class="grow"><div style=${{ fontWeight: 650 }}>${c.name}</div><div class="note">${countLabel(source, c.items.length)}</div></div>
             <${Icon} name="edit" size="18" />
           </button>`,
@@ -170,25 +188,25 @@ function Board({ rows }) {
       ${podium.map((r, i) => {
         if (!r) return html`<div class="pod empty" key=${i}></div>`;
         const place = i === 1 ? 1 : i === 0 ? 2 : 3;
-        return html`<div class=${`pod p${place}`} key=${r.key} style=${{ "--c": r.color, animationDelay: `${[120, 0, 220][i]}ms` }}>
+        return html`<div class=${`pod p${place}`} key=${r.key} style=${{ "--c": r.color, "--d": `${[220, 420, 60][i]}ms` }}>
           ${place === 1 && html`<div class="pod-crown"><${Icon} name="crown" size="22" /></div>`}
           <${Avatar} name=${r.name} color=${r.color} size="l" />
           <div class="pod-name">${r.name}</div>
-          <div class="pod-col"><span class="pod-pts">${r.points}</span><span class="pod-place">${place}</span></div>
+          <div class="pod-col"><span class="pod-pts"><${Count} value=${r.points} delay=${[260, 460, 100][i]} /></span><span class="pod-place">${place}</span></div>
         </div>`;
       })}
     </div>
     ${rows.length > 3 &&
     html`<div class="list-rows" style=${{ marginTop: "var(--s4)" }}>
       ${rows.slice(3).map(
-        (r, i) => html`<div class="lrow board-row" key=${r.key} style=${{ animationDelay: `${300 + i * 50}ms`, "--c": r.color }}>
+        (r, i) => html`<div class="lrow board-row" key=${r.key} style=${{ "--d": `${460 + Math.min(i, 10) * 55}ms`, "--c": r.color }}>
           <span class="board-n">${i + 4}</span>
           <${Avatar} name=${r.name} color=${r.color} />
           <div class="grow">
             <div class="nm">${r.name}</div>
             <div class="board-bar"><i style=${{ width: `${(r.points / max) * 100}%` }}></i></div>
           </div>
-          <span class="pts">${r.points}</span>
+          <span class="pts"><${Count} value=${r.points} delay=${500 + Math.min(i, 10) * 55} /></span>
         </div>`,
       )}
     </div>`}

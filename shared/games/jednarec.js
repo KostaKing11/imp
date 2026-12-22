@@ -213,7 +213,6 @@ function turnView(s, r) {
     title: roundLabel(s),
     starter: r.guesser,
     big: `Pogađa ${nameOf(s, r.guesser)}`,
-    sub: s.mode === "one" ? "Ostali pišu tragove, ti ne gledaj." : null,
     next: "Kreni",
   };
 }

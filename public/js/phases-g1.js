@@ -14,7 +14,7 @@ export function DilemaPhase({ view, act, error }) {
   const tile = (o, i) => html`<button
     key=${o.id}
     class=${`dg-opt ${choice === o.id ? "on" : choice != null ? "off" : ""}`}
-    style=${{ "--dc": o.color ?? "var(--accent)", animationDelay: `${i * 70}ms` }}
+    style=${{ "--dc": o.color ?? "var(--accent)", "--i": i }}
     aria-pressed=${choice === o.id}
     onClick=${() => {
       setChoice(o.id);

@@ -159,7 +159,7 @@ export function RoomPopup({ blocked, current = null, onJoin = askJoin }) {
 }
 
 export function PublicSwitch({ pub, onChange }) {
-  return html`<div class="pub-switch" role="radiogroup" aria-label="Ko može da uđe">
+  return html`<div class=${`pub-switch ${pub ? "" : "right"}`} role="radiogroup" aria-label="Ko može da uđe">
     ${[
       [true, "globe", "Javna"],
       [false, "lock", "Privatna"],

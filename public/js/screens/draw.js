@@ -161,7 +161,7 @@ export function DrawSheet({ pool, origin, action, describe, onOpen, onClose }) {
     </button>
     <div class="share-actions">
       <${Button} kind="secondary" icon="dice" disabled=${!done} onClick=${again}>Ponovo</${Button}>
-      <${Button} icon=${action.icon} disabled=${!done} onClick=${() => action.run(game)}>${action.label}</${Button}>
+      <${Button} icon=${action.icon} disabled=${!done} onClick=${(e) => action.run(game, e)}>${action.label}</${Button}>
     </div>
   </${Sheet}>`;
 }

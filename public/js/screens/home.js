@@ -1,6 +1,6 @@
 import { html, useState, useRef, useEffect, useLayoutEffect } from "../lib.js";
 import { GAMES, playerProblem, defaultOptions } from "../../shared/runner.js";
-import { useStore, update, countPlay, store } from "../store.js";
+import { useStore, update, store } from "../store.js";
 import { noteState, enableNotes } from "../notify.js";
 import { useNet, connect, send, joinRoom, createRoom } from "../net.js";
 import { NearbySection, NearbyRooms, askJoin } from "../ui/blizu-ui.js";
@@ -12,12 +12,15 @@ import { PlayersSheet, ProfileSheet } from "./players.js";
 import { DrawSheet } from "./draw.js";
 import { emptyCategories } from "./game.js";
 import { drawPool, rangeOf } from "../draw.js";
+import { useFlip } from "../motion.js";
+import { playGame } from "../launch.js";
 
 export function GameCard({ game, count, picked, fav, onClick, index = 0, wide = false }) {
   const fits = count == null || (count >= game.players.min && count <= game.players.max);
   const range = rangeOf(game);
   const [c1, c2] = TILE[game.id] ?? [game.color, game.color];
   return html`<button
+    data-k=${game.id}
     class=${`game-card ${wide ? "wide" : ""} ${fits ? "" : "off"} ${picked ? "picked" : ""}`}
     style=${{ "--gc": c1, "--gc2": c2, animationDelay: `${40 + Math.min(index, 12) * 35}ms` }}
     onClick=${onClick}
@@ -248,7 +251,7 @@ function Pick({ on, title, note, onClick }) {
   </button>`;
 }
 
-const catHead = (key, label, note) => html`<div class="cat-head" key=${key}><span>${label}</span>${note && html`<small>${note}</small>`}</div>`;
+const catHead = (key, label, note) => html`<div class="cat-head" key=${key} data-k=${key}><span>${label}</span>${note && html`<small>${note}</small>`}</div>`;
 
 export function Home() {
   const s = useStore();
@@ -257,7 +260,8 @@ export function Home() {
   const search = useSearch();
   const multi = s.mode === "multi";
   const room = n.room;
-  const count = multi ? (room ? room.players.filter((p) => p.online).length : null) : s.players.length || null;
+  const total = multi ? (room ? room.players.filter((p) => p.online).length : 0) : s.players.length;
+  const count = total > 1 ? total : null;
   const available = multi ? GAMES.filter((g) => !g.onePhoneOnly) : GAMES;
   const fits = (g) => count == null || (count >= g.players.min && count <= g.players.max);
   const favs = s.favs ?? [];
@@ -302,6 +306,13 @@ export function Home() {
     ];
   };
   const list = found ?? games;
+  const listBox = useRef(null);
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setStill(true), 3200);
+    return () => clearTimeout(t);
+  }, []);
+  useFlip(listBox, `${term}|${grouped}|${filtered}|${multi}|${!!room}|${list.map((g) => `${g.id}${fits(g) ? "" : "-"}`).join(",")}`);
   const empty = found ? `Nema igre za „${term}“` : favOnly && !shown.length ? "Još nema omiljenih igara" : "Nijedna igra ne odgovara ovom filteru.";
 
   return html`<div class="screen">
@@ -340,8 +351,8 @@ export function Home() {
         ${cats.map((k) => html`<button class="af" key=${k} onClick=${() => flipCat(k)}>${CATS.find(([x]) => x === k)[1]}<${Icon} name="close" size="14" /></button>`)}
         ${fitOnly && html`<button class="af" onClick=${() => update((st) => (st.fitOnly = false))}>Za ${count} igrača<${Icon} name="close" size="14" /></button>`}
       </div>`}
-      <div class=${`game-list ${search.live ? "searching" : ""}`}>
-        ${list.length === 0 && html`<div class="empty">${empty}</div>`}
+      <div ref=${listBox} class=${`game-list ${search.live ? "searching" : ""} ${still ? "still" : ""}`}>
+        ${list.length === 0 && html`<div class="empty fade-up">${empty}</div>`}
         ${found
           ? found.map(card)
           : grouped
@@ -418,7 +429,7 @@ export function Home() {
   </div>`;
 }
 
-const closing = (action, close) => ({ ...action, run: (g) => (close(), action.run(g)) });
+const closing = (action, close) => ({ ...action, run: (g, e) => (close(), action.run(g, e)) });
 
 function drawAction(s, multi, room, you) {
   const optsOf = (g) => ({ ...defaultOptions(g), ...(s.opts[g.id] ?? {}) });
@@ -427,10 +438,9 @@ function drawAction(s, multi, room, you) {
     return {
       label: "Igraj",
       icon: "play",
-      run: (g) => {
+      run: (g, e) => {
         if (playerProblem(g, s.players.length) || emptyCategories(g, optsOf(g), s.custom)) return go("game", { id: g.id });
-        countPlay(g.id);
-        go("play", { id: g.id });
+        playGame(g.id, e, document.querySelector(".reel-tile.lit"));
       },
     };
   }
@@ -495,23 +505,27 @@ function RoomBar({ room, you }) {
       <div class="count">Soba ${room.code}</div>
       <div class="dim" style=${{ fontSize: "13px" }}>${playersWord(online.length)} · ${room.playing ? "igra je u toku" : host && room.suggestions?.length ? `${room.suggestions.length} ${room.suggestions.length === 1 ? "predlog" : "predloga"}` : host ? "ti si domaćin" : "u čekaonici"}</div>
     </div>
-    <${Icon} name="back" size="20" />
+    <span class="go-ico"><${Icon} name="back" size="20" /></span>
   </button>`;
 }
 
 export function JoinSheet({ onClose, initial = "" }) {
   const [code, setCode] = useState(initial);
+  const field = useRef(null);
+  const sent = useRef(false);
+  useLayoutEffect(() => field.current?.focus({ preventScroll: true }), []);
   const submit = (c) => {
-    if (c.length !== 4) return;
+    if (c.length !== 4 || sent.current) return;
+    sent.current = true;
     connect();
     joinRoom(c);
     onClose();
   };
   return html`<${Sheet} title="Uđi u sobu" onClose=${onClose}>
     <label class="code-boxes">
-      ${[0, 1, 2, 3].map((i) => html`<div class=${`box ${code.length === i ? "cur" : ""} ${code[i] ? "full" : ""}`}>${code[i] ?? ""}</div>`)}
+      ${[0, 1, 2, 3].map((i) => html`<div class=${`box ${code.length === i ? "cur" : ""} ${code[i] ? "full" : ""} ${code.length === 4 ? "sent" : ""}`} style=${{ "--i": i }}>${code[i] ? html`<span key=${code[i]}>${code[i]}</span>` : ""}</div>`)}
       <input
-        autofocus
+        ref=${field}
         inputmode="numeric"
         pattern="[0-9]*"
         maxlength="4"
@@ -520,7 +534,7 @@ export function JoinSheet({ onClose, initial = "" }) {
         onInput=${(e) => {
           const v = e.currentTarget.value.replace(/\D/g, "").slice(0, 4);
           setCode(v);
-          if (v.length === 4) setTimeout(() => submit(v), 180);
+          if (v.length === 4) setTimeout(() => submit(v), 260);
         }}
       />
     </label>

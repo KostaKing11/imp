@@ -1,10 +1,12 @@
-import { html, useEffect, useState } from "../lib.js";
+import { html, useEffect, useRef, useState } from "../lib.js";
 import { gameById, GameError } from "../../shared/runner.js";
 import { useStore } from "../store.js";
 import { startLocal, localView, localAct } from "../local.js";
 import { back, reset, setBackGuard } from "../nav.js";
 import { Button, IconButton, Sheet } from "../ui/kit.js";
 import { PhaseView, PassScreen, ResultView } from "../phases.js";
+import { flood } from "../motion.js";
+import { rectOf } from "../launch.js";
 
 export function LeaveSheet({ onStay, onLeave, title = "Prekinuti igru?" }) {
   return html`<${Sheet} title=${title} onClose=${onStay}>
@@ -38,6 +40,9 @@ export function LocalPlay({ id }) {
   const [, setTick] = useState(0);
   const [askLeave, setAskLeave] = useState(false);
 
+  const alive = useRef(true);
+  useEffect(() => () => (alive.current = false), []);
+
   const over = session.state?.over;
   useEffect(() => {
     setBackGuard(() => {
@@ -54,6 +59,7 @@ export function LocalPlay({ id }) {
 
   const st = session.state;
   const act = (pid) => (action) => {
+    if (!alive.current) return;
     try {
       localAct(session, pid, { ...action, step: st.step });
       setError(null);
@@ -78,11 +84,17 @@ export function LocalPlay({ id }) {
     const view = localView(session, null);
     if (view.phase === "result") {
       body = html`<${ResultView} key=${st.step} view=${view} players=${st.players}>
-        <${Button} icon="play" onClick=${() => {
-          setSession(startLocal(id, s.players));
-          setHolder(null);
-          setError(null);
-        }}>Nova runda</${Button}>
+        <${Button} icon="play" onClick=${(e) =>
+          flood({
+            from: rectOf(e),
+            color: game.color,
+            still: () => alive.current,
+            change: () => {
+              setSession(startLocal(id, s.players));
+              setHolder(null);
+              setError(null);
+            },
+          })}>Nova runda</${Button}>
         <${Button} kind="secondary" onClick=${() => reset([])}>Druga igra</${Button}>
       </${ResultView}>`;
     } else {

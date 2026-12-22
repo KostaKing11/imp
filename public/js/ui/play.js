@@ -69,7 +69,7 @@ export function Meter({ left, right, target, marks = [], band = true, arc = fals
       ${target != null && band && html`<div class="band" style=${{ left: `${Math.max(0, target - 10)}%`, right: `${Math.max(0, 90 - target)}%` }}></div>`}
       ${target != null && html`<div class="target" style=${{ left: `${target}%` }}></div>`}
       ${marks.map(
-        (m, i) => html`<div class="mark" key=${i} style=${{ left: `${m.value}%`, zIndex: 2 + i }}>
+        (m, i) => html`<div class="mark" key=${i} style=${{ left: `${m.value}%`, zIndex: 2 + i, "--i": i }}>
           <i style=${{ "--c": m.color ?? "#fff" }}>${(m.label ?? "")[0] ?? ""}</i>
         </div>`,
       )}
@@ -127,7 +127,7 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
       </defs>
       <path d=${arcD(0, 100)} fill="none" stroke="url(#arcg)" stroke-width="20" stroke-linecap="round" />
       ${target != null &&
-      ZONES.map(([w, , o]) => html`<path d=${arcD(target - w, target + w)} fill="none" stroke="#fff" stroke-opacity=${o} stroke-width="20" />`)}
+      ZONES.map(([w, , o], i) => html`<path class="arc-zone" style=${{ "--i": i }} d=${arcD(target - w, target + w)} fill="none" stroke="#fff" stroke-opacity=${o} stroke-width="20" />`)}
       ${target != null &&
       ZONES.flatMap(([w, label]) => {
         const at = w === 4 ? [target] : [target - (w === 10 ? 7 : 14), target + (w === 10 ? 7 : 14)];
@@ -146,7 +146,7 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
       </g>`}
       ${marks.map((m, i) => {
         const [x, y] = polar(m.value, AR);
-        return html`<g key=${i}>
+        return html`<g key=${i} class="arc-pin" style=${{ "--i": i }}>
           <circle cx=${x} cy=${y} r="10.5" fill=${m.color ?? "#fff"} stroke="var(--bg)" stroke-width="3" />
           <text x=${x} y=${y} class="arc-mark" text-anchor="middle" dominant-baseline="central">${(m.label ?? "")[0] ?? ""}</text>
         </g>`;
@@ -158,6 +158,7 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
 
 export function Timer({ seconds, startAt }) {
   const [running, setRunning] = useState(false);
+  const [rest, setRest] = useState(seconds);
   const [end, setEnd] = useState(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -165,7 +166,7 @@ export function Timer({ seconds, startAt }) {
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, [running]);
-  const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : seconds;
+  const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : rest;
   useEffect(() => {
     if (running && left === 0) {
       setRunning(false);
@@ -174,10 +175,12 @@ export function Timer({ seconds, startAt }) {
   }, [left, running]);
   const toggle = () => {
     if (left === 0) {
+      setRest(seconds);
       setEnd(null);
       return;
     }
     if (running) {
+      setRest(left);
       setRunning(false);
       setEnd(null);
       return;
@@ -201,7 +204,7 @@ export function Rows({ rows, players, award }) {
     ${rows.map((r, i) => {
       const p = r.pid ? players?.find((x) => x.id === r.pid) : null;
       const color = r.color ?? p?.color;
-      return html`<div class=${`lrow ${r.highlight ? "hi" : ""} ${r.out ? "out" : ""}`} key=${i} style=${{ animationDelay: `${i * 55}ms` }}>
+      return html`<div class=${`lrow ${r.highlight ? "hi" : ""} ${r.out ? "out" : ""}`} key=${i} style=${{ "--i": Math.min(i, 12) }}>
         ${color ? html`<${Avatar} name=${r.label} color=${color} />` : null}
         <div class="grow">
           <div class="nm-row">

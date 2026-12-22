@@ -1,7 +1,8 @@
 import { buzz, HIT, SKIP, END } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button } from "./ui/kit.js";
+import { Avatar, Button, Roll } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
+import { flyOut } from "./motion.js";
 import { tone, useWakeLock, useFit } from "./phases-nacelu.js";
 
 const TABU = [90, 60, 90, 60, 260];
@@ -14,9 +15,9 @@ export function TabuPhase({ view, act, players }) {
   const [hits, setHits] = useState(0);
   const [tabus, setTabus] = useState(0);
   const [skips, setSkips] = useState(0);
-  const [pop, setPop] = useState(null);
   const st = useRef({ stage: "ready", results: [], idx: 0, skips: 0, sent: false, end: 0, lock: 0 });
   const audio = useRef(null);
+  const cardRef = useRef(null);
   const wake = useWakeLock();
   const fit = useFit(`${stage}-${idx}`, 40);
 
@@ -43,8 +44,7 @@ export function TabuPhase({ view, act, players }) {
     if (r === "hit") setHits((h) => h + 1);
     else if (r === "tabu") setTabus((t) => t + 1);
     else setSkips(++s.skips);
-    setPop(r);
-    setTimeout(() => setPop(null), 400);
+    flyOut(cardRef.current, r);
     buzz(r === "hit" ? HIT : r === "tabu" ? TABU : SKIP);
     if (r === "hit") tone(audio, 880, 0.18);
     else if (r === "tabu") tone(audio, 150, 0.35, "sawtooth");
@@ -110,11 +110,11 @@ export function TabuPhase({ view, act, players }) {
       <div class="pm-top">
         ${teamTag}
         <span class=${`hd-time ${left <= 10 ? "low" : ""}`}>${mm}:${ss}</span>
-        <span class="hd-score"><${Icon} name="check" />${hits}</span>
-        ${tabus > 0 && html`<span class="hd-score tb-minus"><${Icon} name="close" />${tabus}</span>`}
+        <span class="hd-score"><${Icon} name="check" /><${Roll} value=${hits} /></span>
+        ${tabus > 0 && html`<span class="hd-score tb-minus"><${Icon} name="close" /><${Roll} value=${tabus} /></span>`}
       </div>
-      <div class="pm-bar"><i style=${{ width: `${(left / view.seconds) * 100}%` }}></i></div>
-      <div class=${`pm-card tb-card ${pop ? `tb-${pop}` : ""}`} key=${stage === "end" ? "end" : idx}>
+      <div class="pm-bar"><i style=${{ transform: `scaleX(${left / view.seconds})` }}></i></div>
+      <div class="pm-card tb-card" ref=${cardRef} key=${stage === "end" ? "end" : idx}>
         ${stage === "end"
           ? html`<div class="pm-word">${left > 0 ? "Kraj!" : "Vreme!"}</div><div class="dim">Pogođeno ${hits}${tabus ? ` · Tabu ${tabus}` : ""}</div>`
           : html`

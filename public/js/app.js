@@ -3,7 +3,8 @@ import { gameById } from "../shared/runner.js";
 import { BASE, asset } from "./base.js";
 import { useStore, update, store } from "./store.js";
 import { useNet, connect, send, joinRoom, net } from "./net.js";
-import { useNav, go, reset } from "./nav.js";
+import { useNav, go, reset, setMover } from "./nav.js";
+import { morph, tag, inView } from "./motion.js";
 import { ToastHost, toast, Sheet, Button } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
 import { Home } from "./screens/home.js";
@@ -27,6 +28,30 @@ const SCREENS = {
   custom: CustomEditor,
   scores: Scores,
 };
+
+const cardOf = (id) => {
+  const el = document.querySelector(`.screen .game-card[data-k="${id}"]`);
+  return inView(el) && !document.querySelector(".sheet-wrap:not(.sheet-ghost)") ? el : null;
+};
+
+function pair(box, icon) {
+  if (!box) return null;
+  const undo = [tag(box, "gcard"), tag(icon, "gicon")];
+  return () => undo.forEach((f) => f());
+}
+
+const tagCard = (id) => {
+  const el = cardOf(id);
+  return pair(el, el?.querySelector(".gc-ico"));
+};
+const tagHero = () => pair(document.querySelector(".screen .game-hero"), document.querySelector(".screen .gh-ico"));
+
+setMover((tell, { dir, from, to }) => {
+  if (to.name === "play") return tell();
+  if (dir !== "back" && to.name === "game" && cardOf(to.params?.id)) return morph("open", tell, { before: () => tagCard(to.params.id), after: tagHero });
+  if (dir === "back" && from.name === "game" && inView(document.querySelector(".screen .game-hero"))) return morph("close", tell, { before: tagHero, after: () => tagCard(from.params?.id) });
+  morph(dir === "back" ? "pop" : "push", tell);
+});
 
 function App() {
   const s = useStore();

@@ -1,6 +1,6 @@
 import { buzz } from "./haptic.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button } from "./ui/kit.js";
+import { Avatar, Button, Roll } from "./ui/kit.js";
 import { Icon } from "./ui/icons.js";
 import { wantLandscape, leaveLandscape, useLandscape, useTilt, useForehead, isLandscape, RotateGate, askMotion } from "./orient.js";
 import { HIT, SKIP, END } from "./haptic.js";
@@ -217,7 +217,7 @@ export function HeadPhase({ view, act, players }) {
     html`
       <div class="hd-top">
         <span class=${`hd-time ${left <= 10 ? "low" : ""}`}>${mm}:${ss}</span>
-        <span class="hd-score"><${Icon} name="check" />${hits}</span>
+        <span class="hd-score"><${Icon} name="check" /><${Roll} value=${hits} /></span>
       </div>
       <div class="hd-center">
         ${!flash && html`<div class="hd-word" key=${idx} ref=${fit}>${word}</div>`}

@@ -1,6 +1,7 @@
-import { html, useState } from "../lib.js";
+import { html, useLayoutEffect, useRef, useState } from "../lib.js";
 import { Sheet, Avatar, Button, Swatches, IconButton } from "../ui/kit.js";
 import { Icon } from "../ui/icons.js";
+import { useRows } from "../motion.js";
 import { update, newPlayerId, nextFreeColor } from "../store.js";
 
 const MAX = 20;
@@ -8,6 +9,12 @@ const MAX = 20;
 export function PlayersSheet({ players, onClose }) {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(null);
+  const rows = useRef(null);
+  const field = useRef(null);
+  useRows(rows);
+  useLayoutEffect(() => {
+    if (!players.length) field.current?.focus({ preventScroll: true });
+  }, []);
   const n = name.replace(/\s+/g, " ").trim().slice(0, 16);
   const dup = sameName(players, n);
   const add = (e) => {
@@ -24,10 +31,10 @@ export function PlayersSheet({ players, onClose }) {
     return html`<${EditPlayer} player=${p} players=${players} onClose=${() => setEditing(null)} />`;
   }
   return html`<${Sheet} title=${`Igrači · ${players.length}`} onClose=${onClose}>
-    <div class="panel">
+    <div class="panel" ref=${rows}>
       ${players.length === 0 && html`<div class="empty">Još nema igrača</div>`}
       ${players.map(
-        (p) => html`<div class="item" key=${p.id}>
+        (p) => html`<div class="item" key=${p.id} data-k=${p.id}>
           <${Avatar} name=${p.name} color=${p.color} />
           <button class="grow" style=${{ textAlign: "left", minHeight: "60px", fontWeight: 650 }} onClick=${() => setEditing(p.id)}>${p.name}</button>
           <${IconButton} icon="close" label=${`Ukloni ${p.name}`} onClick=${() => update((s) => (s.players = s.players.filter((x) => x.id !== p.id)))} />
@@ -35,8 +42,8 @@ export function PlayersSheet({ players, onClose }) {
       )}
     </div>
     <form class="row" style=${{ marginTop: "var(--s4)", gap: "var(--s3)" }} onSubmit=${add}>
-      <input class="field" placeholder=${players.length >= MAX ? "Najviše 20 igrača" : "Ime igrača"} maxlength="16" value=${name} onInput=${(e) => setName(e.currentTarget.value)} disabled=${players.length >= MAX} enterkeyhint="done" />
-      <button class="icon-btn" style=${{ width: "58px", height: "58px", background: "var(--accent)", color: "var(--brand-ink)" }} aria-label="Dodaj" type="submit"><${Icon} name="plus" /></button>
+      <input ref=${field} class="field" placeholder=${players.length >= MAX ? "Najviše 20 igrača" : "Ime igrača"} maxlength="16" value=${name} onInput=${(e) => setName(e.currentTarget.value)} disabled=${players.length >= MAX} enterkeyhint="done" />
+      <button class=${`icon-btn add-btn ${n && !dup ? "ready" : ""}`} style=${{ width: "58px", height: "58px", background: "var(--accent)", color: "var(--brand-ink)" }} aria-label="Dodaj" type="submit"><${Icon} name="plus" /></button>
     </form>
     ${dup && html`<div class="muted" style=${{ fontSize: "13px", color: "#ff9aa4", marginTop: "var(--s2)" }}>${n} je već u igri.</div>`}
     <div class="gap-m"></div>

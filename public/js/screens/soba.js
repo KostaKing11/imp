@@ -1,4 +1,4 @@
-import { html, useEffect, useState } from "../lib.js";
+import { html, useEffect, useRef, useState } from "../lib.js";
 import { gameById, playerProblem } from "../../shared/runner.js";
 import { useStore, update, countPlay } from "../store.js";
 import { useNet, send, act, leaveRoom, setRoomPublic } from "../net.js";
@@ -14,6 +14,7 @@ import { PlayHeader, LeaveSheet } from "./play.js";
 import { Options, optionChanges } from "./game.js";
 import { BellButton } from "../ui/bell.js";
 import { PublicSwitch } from "../ui/blizu-ui.js";
+import { flood, morph, useRows } from "../motion.js";
 
 const qrLink = (code) => (P2P ? joinLink(code) : joinLink(code).toUpperCase());
 
@@ -23,14 +24,29 @@ export function Lobby() {
   useEffect(() => {
     if (!room) home();
   }, [!room]);
+  const live = !!room?.playing;
+  const [playing, setPlaying] = useState(live);
+  const want = useRef(live);
+  want.current = live;
+  useEffect(() => {
+    if (!room || live === playing) return;
+    const flip = () => setPlaying(want.current);
+    if (!live) return morph("pop", flip);
+    const go = document.querySelector(".dock .btn.primary");
+    flood({ from: go?.getBoundingClientRect(), color: (room.gameId && gameById(room.gameId)?.color) || "#ffd23f", icon: document.querySelector(".game-card.wide .gc-ico"), change: flip });
+  }, [live]);
   if (!room) return html`<div class="screen"><${Topbar} onBack=${back} /><div class="empty">Povezujem…</div></div>`;
-  return room.playing ? html`<${NetPlay} net=${n} />` : html`<${LobbyView} net=${n} />`;
+  return playing ? html`<${NetPlay} net=${n} />` : html`<${LobbyView} net=${n} />`;
 }
 
 function LobbyView({ net }) {
   const s = useStore();
   const { room, you } = net;
   const [sheet, setSheet] = useState(null);
+  const people = useRef(null);
+  const asks = useRef(null);
+  useRows(people);
+  useRows(asks);
   const host = room.hostId === you;
   const game = room.gameId ? gameById(room.gameId) : null;
   const online = room.players.filter((p) => p.online);
@@ -57,7 +73,7 @@ function LobbyView({ net }) {
       <div class="lobby-code fade-up">
         <div>
           <div class="label">Kod sobe</div>
-          <div class="digits">${room.code}</div>
+          <div class="digits" aria-label=${room.code}>${[...room.code].map((c, i) => html`<span key=${i} style=${{ "--i": i }}>${c}</span>`)}</div>
         </div>
         <button class="icon-btn" style=${{ width: "56px", height: "56px", borderRadius: "18px" }} aria-label="Pozovi u sobu" onClick=${() => setSheet({ kind: "qr" })}><${Icon} name="share" size="24" /></button>
       </div>
@@ -65,9 +81,9 @@ function LobbyView({ net }) {
 
       <div class="section">
         <span class="label">${playersWord(online.length)}</span>
-        <div class="panel">
+        <div class="panel" ref=${people}>
           ${room.players.map(
-            (p) => html`<button class="item" key=${p.id} onClick=${() => (p.id === you ? setSheet({ kind: "me" }) : host ? setSheet({ kind: "kick", p }) : null)}>
+            (p) => html`<button class="item" key=${p.id} data-k=${p.id} disabled=${p.id !== you && !host} onClick=${() => (p.id === you ? setSheet({ kind: "me" }) : host ? setSheet({ kind: "kick", p }) : null)}>
               <${Avatar} name=${p.name} color=${p.color} off=${!p.online} />
               <div class="grow">
                 <div style=${{ fontWeight: 650 }}>${p.name}${p.id === you ? html` <span class="muted">(ti)</span>` : ""}</div>
@@ -83,14 +99,14 @@ function LobbyView({ net }) {
       ${host && room.suggestions?.length > 0 &&
       html`<div class="section">
         <span class="label">Predlozi</span>
-        <div class="stack">
+        <div class="stack" ref=${asks}>
           ${room.suggestions.map((sg) => {
             const who = room.players.find((p) => p.id === sg.from);
             const g = gameById(sg.gameId);
             if (!who || !g) return null;
             const same = sg.gameId === room.gameId;
             const changes = optionChanges(g, sg.opts, same ? room.opts : null, room.custom);
-            return html`<button class="sug fade-up" key=${sg.id} style=${{ "--gc": g.color }} onClick=${() => setSheet({ kind: "sug", sg })}>
+            return html`<button class="sug" key=${sg.id} data-k=${sg.id} style=${{ "--gc": g.color }} onClick=${() => setSheet({ kind: "sug", sg })}>
               <${Avatar} name=${who.name} color=${who.color} />
               <div class="grow">
                 <div class="sug-t"><b>${who.name}</b> ${same ? "predlaže podešavanja" : html`predlaže <b style=${{ color: g.color }}>${g.name}</b>`}</div>
@@ -123,7 +139,7 @@ function LobbyView({ net }) {
       ${host
         ? html`
             ${(problem || !game) && html`<div class="hint">${problem ?? "Izaberi igru."}</div>`}
-            <${Button} icon="play" disabled=${!game || !!problem} onClick=${() => {
+            <${Button} icon="play" disabled=${!game || !!problem || room.playing} onClick=${() => {
               countPlay(room.gameId);
               send({ t: "start" });
             }}>Počni</${Button}>`
@@ -151,7 +167,7 @@ function LobbyView({ net }) {
       </div>
     </${Sheet}>`}
     ${sheet?.kind === "kick" &&
-    html`<${Sheet} title=${`Izbaci ${sheet.p.name}?`} onClose=${() => setSheet(null)}>
+    html`<${Sheet} title=${`Izbaci igrača ${sheet.p.name}?`} onClose=${() => setSheet(null)}>
       <div class="btn-stack">
         <${HoldButton} onDone=${() => {
           send({ t: "kick", pid: sheet.p.id });
@@ -201,7 +217,10 @@ function LobbyView({ net }) {
 }
 
 function NetPlay({ net }) {
-  const { room, you, view } = net;
+  const { room, you } = net;
+  const shown = useRef(net.view);
+  if (net.view) shown.current = net.view;
+  const view = net.view ?? (room.playing ? null : shown.current);
   const [ask, setAsk] = useState(null);
   const host = room.hostId === you;
   const game = gameById(view?.game ?? room.gameId);
@@ -216,7 +235,7 @@ function NetPlay({ net }) {
   const err = net.error && Date.now() - net.error.at < 6000 ? net.error.msg : null;
 
   let body;
-  if (!view) body = html`<div class="middle center"><div class="dim">Učitavam…</div></div>`;
+  if (!view) body = html`<div class="middle center"><span class="load-dots" role="status" aria-label="Učitavam"><i></i><i></i><i></i></span></div>`;
   else if (view.phase === "spectate") {
     body = html`<div class="middle waitbox"><h1 class="h-l">Igra je već počela</h1></div>`;
   } else if (view.phase === "result") {

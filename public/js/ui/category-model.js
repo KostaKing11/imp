@@ -122,7 +122,7 @@ export function parseItems(source, text) {
 }
 
 export function itemsToText(source, items) {
-  if (source === "words") return items.map((i) => `${i.word}: ${i.hints.join(", ")}`).join("\n");
+  if (source === "words") return items.map((i) => (typeof i === "string" ? i : `${i.word}: ${(i.hints ?? []).join(", ")}`)).join("\n");
   if (source === "tabu") return items.map((i) => `${i.word}: ${(i.taboo ?? []).join(", ")}`).join("\n");
   if (source === "spijun") return items.map((i) => (typeof i === "string" ? i : i.roles?.length ? `${i.place}: ${i.roles.join(", ")}` : i.place)).join("\n");
   if (source === "istinaizazov") return items.map((i) => `${i.kind === "izazov" ? "Izazov" : "Istina"} | ${i.text}`).join("\n");

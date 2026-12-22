@@ -189,7 +189,7 @@
   backdrop-filter: var(--blur);
   box-shadow: var(--sheen-strong), 0 18px 48px rgba(0, 0, 0, 0.5);
   touch-action: none;
-  animation: pop-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  animation: room-pop-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
   transition: transform 0.26s var(--ease-glass), opacity 0.26s;
 }
 .room-pop.out {
@@ -223,7 +223,7 @@
 .room-pop-x:active {
   background: var(--surface);
 }
-@keyframes pop-in {
+@keyframes room-pop-in {
   from {
     transform: translateY(-120%) scale(0.96);
     opacity: 0;
