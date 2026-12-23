@@ -1,10 +1,11 @@
-import { gameById, createGame, viewFor, applyAction, dropPlayer, cleanOptions, playerProblem, GameError, matchAward } from "./runner.js";
+import { gameById, createGame, viewFor, applyAction, dropPlayer, expire, cleanOptions, playerProblem, GameError, matchAward } from "./runner.js";
 import { CONTENT, withCustom } from "./content/index.js";
 import { PALETTE } from "./palette.js";
 
 const MAX_PLAYERS = 20;
 const HOST_GRACE_MS = 12_000;
 const DROP_FROM_ROUND_MS = 60_000;
+const DROP_FROM_TURN_MS = 20_000;
 const FORGET_OFFLINE_MS = 15 * 60_000;
 const ROOM_IDLE_MS = 45 * 60_000;
 
@@ -18,7 +19,33 @@ export class Rooms {
     this.now = now;
     this.rooms = new Map();
     this.byToken = new Map();
+    this.timers = new Map();
     this.nextId = 1;
+  }
+
+  arm(room) {
+    clearTimeout(this.timers.get(room.code));
+    this.timers.delete(room.code);
+    const at = room.state?.over ? null : room.state?.deadline;
+    if (at == null || this.rooms.get(room.code) !== room) return;
+    const timer = setTimeout(() => this.ring(room), Math.max(0, at - Date.now()) + 10);
+    timer.unref?.();
+    this.timers.set(room.code, timer);
+  }
+
+  ring(room) {
+    if (this.rooms.get(room.code) !== room || !room.state) return;
+    if (expire(room.state)) this.broadcastViews(room);
+    else this.arm(room);
+  }
+
+  stop() {
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
+  }
+
+  noteAway(room) {
+    if (room.state) room.state.away = room.players.filter((p) => !p.online).map((p) => p.id);
   }
 
   newCode() {
@@ -83,7 +110,7 @@ export class Rooms {
         needHost();
         if (room.state && !room.state.over) throw new GameError("Igra je u toku.");
         const game = gameById(msg.gameId);
-        if (!game || game.onePhoneOnly) throw new GameError("Ta igra ne ide na više telefona.");
+        if (!game) throw new GameError("Nema te igre.");
         room.gameId = game.id;
         room.opts = cleanOptions(game, msg.opts ?? {});
         room.custom = cleanCustom(msg.custom);
@@ -92,7 +119,7 @@ export class Rooms {
       case "suggest": {
         if (host) throw new GameError("Domaćin bira sam.");
         const game = gameById(msg.gameId);
-        if (!game || game.onePhoneOnly) throw new GameError("Ta igra ne ide na više telefona.");
+        if (!game) throw new GameError("Nema te igre.");
         room.suggestions = (room.suggestions ?? []).filter((x) => x.from !== me.id);
         room.suggestSeq = (room.suggestSeq ?? 0) + 1;
         room.suggestions.push({ id: `${me.id}-${room.suggestSeq}`, from: me.id, gameId: game.id, opts: cleanOptions(game, msg.opts ?? {}) });
@@ -121,6 +148,7 @@ export class Rooms {
         needHost();
         room.state = null;
         room.inGame = [];
+        this.arm(room);
         this.broadcastRoom(room);
         return;
       }
@@ -133,6 +161,7 @@ export class Rooms {
       case "act": {
         if (!room.state) throw new GameError("Igra nije počela.");
         if (!room.inGame.includes(me.id)) throw new GameError("Ulaziš u sledeću rundu.");
+        if (msg.action?.step != null && msg.action.step !== room.state.step) return this.send(conn, { t: "view", view: this.viewOf(room, me) });
         applyAction(room.state, me.id, msg.action, host);
         return this.broadcastViews(room);
       }
@@ -159,6 +188,7 @@ export class Rooms {
     me.online = true;
     me.offlineAt = null;
     me.bell = conn.bell;
+    this.noteAway(room);
     this.send(conn, { t: "hello", room: room.code });
     this.broadcastRoom(room);
     if (room.state) this.send(conn, { t: "view", view: this.viewOf(room, me) });
@@ -201,6 +231,7 @@ export class Rooms {
       existing.conns.add(conn);
       existing.online = true;
       existing.offlineAt = null;
+      this.noteAway(room);
       this.broadcastRoom(room);
       if (room.state) this.send(conn, { t: "view", view: this.viewOf(room, existing) });
       return;
@@ -253,11 +284,12 @@ export class Rooms {
       delete room.scores[p.id];
     }
     if (room.state && room.inGame.includes(p.id)) {
-      dropPlayer(room.state, p.id);
+      dropPlayer(room.state, p.id, true);
       room.inGame = room.inGame.filter((id) => id !== p.id);
     }
     if (room.players.length === 0) {
       this.rooms.delete(room.code);
+      this.arm(room);
       return;
     }
     if (room.hostId === p.id) this.passHost(room);
@@ -302,6 +334,7 @@ export class Rooms {
     if (me.conns.size === 0) {
       me.online = false;
       me.offlineAt = this.now();
+      this.noteAway(room);
       this.broadcastRoom(room);
     }
   }
@@ -309,13 +342,14 @@ export class Rooms {
   tick() {
     const now = this.now();
     for (const room of [...this.rooms.values()]) {
+      if (room.state && expire(room.state)) this.broadcastViews(room);
       for (const p of [...room.players]) {
         if (p.online) continue;
         if (room.hostId === p.id && now - p.offlineAt > HOST_GRACE_MS && room.players.some((x) => x.online)) {
           this.passHost(room);
           this.broadcastRoom(room);
         }
-        if (room.state && !room.state.over && room.state.waiting.includes(p.id) && now - p.offlineAt > DROP_FROM_ROUND_MS) {
+        if (room.state && !room.state.over && room.state.waiting.includes(p.id) && now - p.offlineAt > (room.state.turnOf === p.id ? DROP_FROM_TURN_MS : DROP_FROM_ROUND_MS)) {
           dropPlayer(room.state, p.id);
           this.broadcastViews(room);
         }
@@ -324,6 +358,7 @@ export class Rooms {
       if (this.rooms.has(room.code) && !room.players.some((p) => p.online) && now - room.lastActive > ROOM_IDLE_MS) {
         for (const p of room.players) this.byToken.delete(p.token);
         this.rooms.delete(room.code);
+        this.arm(room);
       }
     }
   }
@@ -342,6 +377,8 @@ export class Rooms {
     this.rooms.set(room.code, room);
     for (const p of room.players) this.byToken.set(p.token, { code: room.code });
     this.nextId = Math.max(this.nextId, Number(snap.nextId) || 1);
+    this.noteAway(room);
+    this.arm(room);
     return true;
   }
 
@@ -371,6 +408,7 @@ export class Rooms {
   }
 
   broadcastViews(room) {
+    this.arm(room);
     if (!room.state) return;
     if (room.state.over && !room.scored) this.broadcastRoom(room);
     for (const p of room.players) {

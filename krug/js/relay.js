@@ -181,6 +181,7 @@ export function hostLink({ Rooms, brokers = BROKERS, restore = null, save = () =
 
   function teardown() {
     alive = false;
+    rooms.stop();
     clearInterval(budgetTimer);
     clearInterval(tickTimer);
     clearTimeout(openTimer);

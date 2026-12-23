@@ -1,4 +1,5 @@
 import { baseState, startPhase, nameOf, addPoints, enabledItems, favoriteWeights, shuffle, makeRng, randInt, must } from "./kit.js";
+import { inRoom, openTurn, freshLive, liveAct, liveResults, liveBase, liveBot, watchView, nextCan, nextUp } from "./uzivo.js";
 import { makePool, takeDeck, spendDeck, readResults, makeTeams, teamsView, teamsAct, teamsReady, fixTeams, teamTurns, hitsText } from "./redom.js";
 
 const TEAMS = [
@@ -6,15 +7,15 @@ const TEAMS = [
   { name: "Ljubičasti", color: "#B57BFF" },
 ];
 
-export function headGame({ id, name, tagline, color, rules, players = { min: 2, max: 20 }, teams = TEAMS, perCard = 2 }) {
+export function headGame({ id, name, tagline, color, rules, roomRules, players = { min: 2, max: 20 }, teams = TEAMS, perCard = 2 }) {
   return {
     id,
     name,
     tagline,
     players,
-    onePhoneOnly: true,
     color,
     rules,
+    roomRules,
     options: [
       { key: "cats", type: "categories", source: id, label: "Kategorije" },
       { key: "seconds", type: "choice", label: "Vreme", def: 60, choices: [[60, "60 s"], [90, "90 s"], [120, "120 s"]] },
@@ -50,14 +51,20 @@ export function headGame({ id, name, tagline, color, rules, players = { min: 2, 
       return s;
     },
 
-    view(s) {
+    view(s, pid) {
       const base = { phase: s.phase, waiting: s.waiting };
       const t = s.turns[s.index];
       if (s.phase === "timovi") return { ...base, ...teamsView(s) };
       if (s.phase === "head") {
         const team = t.team != null ? s.teams[t.team] : null;
+        if (inRoom(s) && pid !== t.pid) {
+          const [word, sub] = (t.deck[t.at] ?? "").split(" – ");
+          const score = s.teams?.map((x, i) => ({ name: x.name, color: x.color, score: x.score + (i === t.team ? t.marks.filter((m) => m.r === "hit").length : 0) }));
+          return { ...base, ...watchView(s, t, s.seconds, { card: { word, sub }, score }), team: team ? { name: team.name, color: team.color } : null };
+        }
         return {
           ...base,
+          ...(inRoom(s) ? liveBase(s, t, s.seconds) : {}),
           guesser: t.pid,
           name: nameOf(s, t.pid),
           team: team ? { name: team.name, color: team.color } : null,
@@ -67,7 +74,7 @@ export function headGame({ id, name, tagline, color, rules, players = { min: 2, 
           turns: s.turns.length,
         };
       }
-      if (s.phase === "recap") return { ...base, ...recapView(s, t) };
+      if (s.phase === "recap") return { ...base, ...recapView(s, t), ...nextCan(s, pid) };
       if (s.phase === "result") return { ...base, ...s.result };
       return base;
     },
@@ -83,8 +90,14 @@ export function headGame({ id, name, tagline, color, rules, players = { min: 2, 
         }
       }
       if (s.phase === "recap" && a.type === "next") {
-        must(host, "Samo domaćin nastavlja.");
+        must(host || nextCan(s, pid).can, "Samo domaćin nastavlja.");
         this.advance(s);
+        return;
+      }
+      if (s.phase === "head" && inRoom(s)) {
+        const done = liveAct(s, s.turns[s.index], pid, a, { seconds: s.seconds });
+        must(done);
+        if (done === "done") this.advance(s);
         return;
       }
       if (s.phase === "head" && a.type === "done") {
@@ -106,32 +119,41 @@ export function headGame({ id, name, tagline, color, rules, players = { min: 2, 
       }
       if (s.phase === "head") {
         const t = s.turns[s.index];
+        if (inRoom(s)) {
+          if (!t.go) return nextTurn(s);
+          const results = liveResults(t);
+          spendDeck(s, t.deck, results);
+          Object.assign(t, readResults(t.deck, results));
+        }
         addPoints(s, t.pid, t.hits.length);
         if (t.team != null) s.teams[t.team].score += t.hits.length;
         return startPhase(s, "recap");
       }
-      if (s.phase === "recap") {
-        s.index++;
-        if (s.index >= s.turns.length) return conclude(s);
-        return startTurn(s);
-      }
+      if (s.phase === "recap") return nextTurn(s);
     },
 
     bot(view, rng) {
       if (view.phase !== "head") return null;
+      if (view.live) return liveBot(view, rng);
       const n = Math.floor(rng() * Math.min(12, view.deck.length + 1));
       return { type: "done", results: Array.from({ length: n }, (_, i) => ({ i, ok: rng() < 0.6 })) };
     },
   };
 }
 
+function nextTurn(s) {
+  s.index++;
+  if (s.index >= s.turns.length) return conclude(s);
+  return startTurn(s);
+}
+
 function startTurn(s) {
-  Object.assign(s.turns[s.index], { deck: takeDeck(s, s.deckSize), hits: [], skips: [] });
-  startPhase(s, "head");
+  const t = Object.assign(s.turns[s.index], { deck: takeDeck(s, s.deckSize), hits: [], skips: [] }, inRoom(s) ? freshLive() : {});
+  openTurn(s, "head", t.pid);
 }
 
 function recapView(s, t) {
-  const next = s.turns[s.index + 1];
+  const next = inRoom(s) ? { pid: nextUp(s) } : s.turns[s.index + 1];
   const team = t.team != null ? s.teams[t.team] : null;
   return {
     phase: "info",
@@ -142,7 +164,7 @@ function recapView(s, t) {
       ...t.hits.map((w) => ({ label: w, tag: "Pogođeno", tagColor: "var(--good)" })),
       ...t.skips.map((w) => ({ label: w, tag: "Dalje", tagColor: "var(--bad)" })),
     ],
-    next: next ? `Sledeći: ${nameOf(s, next.pid)}` : "Rezultati",
+    next: next?.pid ? `Sledeći: ${nameOf(s, next.pid)}` : "Rezultati",
   };
 }
 

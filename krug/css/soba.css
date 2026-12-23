@@ -1,0 +1,407 @@
+.board-row {
+  min-height: 60px;
+  width: 100%;
+  text-align: left;
+}
+.board-row .board-n {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.board-row .avatar {
+  flex: none;
+}
+.board-who {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.board-row .board-who .nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-row .muted {
+  font-weight: 500;
+}
+.board-row .rtag {
+  line-height: 1.4;
+  padding: 2px var(--s2);
+  font-size: 10.5px;
+}
+.board-row.away .rtag {
+  color: var(--dim);
+  background: rgba(255, 255, 255, 0.08);
+}
+.lrow.board-row .pts {
+  min-width: 48px;
+  display: flex;
+  justify-content: flex-end;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.people.plain .pts {
+  display: none;
+}
+.room-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin-top: var(--s4);
+}
+
+.play .middle.watch {
+  justify-content: flex-start;
+  gap: var(--s4);
+  padding-top: var(--s2);
+}
+.w-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 40px;
+}
+.w-name {
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: var(--fs-l);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.w-top .hd-team {
+  flex: none;
+}
+.w-top .hd-time {
+  margin-left: auto;
+  flex: none;
+  font-family: "Unbounded", sans-serif;
+  font-weight: 700;
+  font-size: var(--fs-l);
+  font-variant-numeric: tabular-nums;
+}
+.w-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
+}
+.w-dial {
+  --size: min(52vw, 27vh);
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.w-dial::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--tc) calc(var(--p) * 360deg), var(--surface-2) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+}
+.w-stage:has(.with-ban) .w-dial {
+  --size: min(44vw, 21vh);
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .play .middle.watch {
+    gap: var(--s3);
+  }
+  .w-stage {
+    gap: var(--s3);
+  }
+  .w-dial {
+    --size: min(40vw, 20vh);
+  }
+  .w-stage:has(.with-ban) .w-dial {
+    --size: min(30vw, 14vh);
+  }
+  .w-card {
+    min-height: 76px;
+    padding: var(--s3);
+  }
+  .w-card .tb-ban li {
+    min-height: 32px;
+  }
+}
+.w-n {
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: calc(var(--size) * 0.46);
+  line-height: 1;
+}
+.watch.soon .w-dial .avatar {
+  animation: think 1.8s ease-in-out infinite;
+}
+.w-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 92px;
+  padding: var(--s4);
+  border-radius: var(--r-l);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  box-shadow: var(--sheen);
+  text-align: center;
+  animation: next-card 0.42s var(--ease-pop) both;
+}
+.w-card .pm-word {
+  font-size: 34px;
+}
+.w-sub {
+  color: var(--dim);
+  font-weight: 600;
+}
+.w-card .tb-ban {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: var(--s2);
+}
+.w-card .tb-ban li {
+  min-height: 38px;
+  padding: var(--s1) var(--s2);
+  font-size: 15px;
+}
+.w-card .tb-ban li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.w-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  min-height: 50px;
+  font-weight: 650;
+  color: var(--dim);
+}
+.w-next.me {
+  align-self: center;
+  padding: 0 var(--s5) 0 var(--s2);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  color: var(--text);
+  font-weight: 800;
+}
+
+.votes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s3);
+}
+.vote {
+  position: relative;
+  transition: transform 0.3s var(--ease-spring);
+}
+.vote .avatar {
+  opacity: 0.45;
+  transition: opacity 0.3s;
+}
+.vote.yes .avatar,
+.vote.no .avatar {
+  opacity: 1;
+}
+.vote-ico {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #0c0b16;
+  background: var(--good);
+  animation: tap-pop 0.3s var(--ease-pop);
+}
+.vote-ico svg {
+  stroke-width: 3.4;
+}
+.vote.no .vote-ico {
+  background: var(--bad);
+}
+
+.bomb.live {
+  justify-content: space-evenly;
+}
+.b-hold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
+  animation: bomb-in 0.42s var(--ease-pop) both;
+}
+.b-hold.out {
+  animation: bomb-out 0.3s ease-in both;
+}
+.bomb.live svg {
+  width: 150px;
+  height: 150px;
+}
+.bomb.live.mine svg {
+  width: 210px;
+  height: 210px;
+}
+.b-who {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s5) var(--s2) var(--s2);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--c) 18%, var(--surface));
+}
+.b-name {
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: var(--fs-l);
+}
+@keyframes bomb-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-70vw, -20px, 0) rotate(-40deg);
+  }
+}
+@keyframes bomb-out {
+  to {
+    opacity: 0;
+    transform: translate3d(80vw, -30px, 0) rotate(50deg);
+  }
+}
+.b-pass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 88px;
+  border-radius: 24px;
+  background: var(--accent);
+  color: #0c0b16;
+  font-family: "Unbounded", sans-serif;
+  font-weight: 800;
+  font-size: 19px;
+  touch-action: manipulation;
+  transition: transform 0.15s var(--ease-out), opacity 0.2s;
+}
+.b-pass:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.b-pass:disabled {
+  opacity: 0.45;
+}
+.b-pass b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .play .middle.watch {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: var(--s5);
+  }
+  .w-top {
+    grid-column: 1 / -1;
+  }
+  .w-dial,
+  .w-stage:has(.with-ban) .w-dial {
+    --size: min(20vw, 34vh);
+  }
+  .w-card {
+    flex: 1;
+    min-width: 0;
+    padding: var(--s3);
+  }
+  .w-card .pm-word {
+    font-size: clamp(19px, 3vw, 25px) !important;
+  }
+  .w-card .tb-ban {
+    gap: var(--s1);
+    margin-top: 0;
+  }
+  .w-card .tb-ban li {
+    min-height: 28px;
+    font-size: 13px;
+  }
+  .watch .pm-score {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+    margin: 0;
+  }
+  .w-stage {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .dock .wrap:has(> .kj-btns) > .votes {
+    display: none;
+  }
+  .dock .wrap.tb-btns {
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+  .tb-btns .btn,
+  .tb-btns .btn:not(:last-child) {
+    height: 54px;
+  }
+  .tb-btns .btn:last-child {
+    grid-column: auto;
+  }
+  .play .pm-card.tb-card {
+    flex: none;
+    flex-direction: row;
+    min-height: 0;
+    padding: var(--s3) var(--s4);
+  }
+  .tb-card > .tb-word {
+    flex: 1;
+  }
+  .tb-card > .tb-word .pm-word {
+    font-size: clamp(20px, 3.4vw, 30px) !important;
+  }
+  .tb-card > .tb-ban {
+    flex: 1.5;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s1);
+  }
+  .tb-card > .tb-ban li {
+    min-height: 32px;
+    padding: var(--s1) var(--s2);
+    font-size: 14px;
+  }
+  .bomb.live {
+    flex-direction: row;
+    gap: var(--s5);
+  }
+  .bomb.live svg,
+  .bomb.live.mine svg {
+    width: 120px;
+    height: 120px;
+  }
+  .bomb.live .b-who {
+    display: none;
+  }
+  .b-pass {
+    min-height: 60px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-hold,
+  .b-hold.out,
+  .watch.soon .w-dial .avatar {
+    animation: none;
+  }
+}

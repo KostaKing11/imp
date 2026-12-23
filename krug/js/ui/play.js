@@ -178,9 +178,10 @@ export function Arc({ left, right, target, marks = [], value, onChange }) {
   </div>`;
 }
 
-export function Timer({ seconds, startAt }) {
-  const [running, setRunning] = useState(false);
-  const [end, setEnd] = useState(null);
+export function Timer({ seconds, left: given }) {
+  const synced = given != null;
+  const [running, setRunning] = useState(synced && given > 0);
+  const [end, setEnd] = useState(() => (synced ? Date.now() + given : null));
   const [rest, setRest] = useState(seconds * 1000);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -196,6 +197,7 @@ export function Timer({ seconds, startAt }) {
     }
   }, [left, running]);
   const toggle = () => {
+    if (synced) return;
     if (left === 0) {
       setRest(seconds * 1000);
       setEnd(null);
@@ -216,7 +218,7 @@ export function Timer({ seconds, startAt }) {
   return html`<button class=${`timer ${left === 0 ? "done" : running && left <= 10 ? "low" : ""}`} style=${{ "--p": left / seconds }} onClick=${toggle} aria-label="Tajmer">
     <div class="t">
       ${left === 0 ? "Kraj!" : `${mm}:${ss}`}
-      <small key=${running ? "on" : "off"}><${Icon} name=${running ? "pause" : "play"} size="20" fill=${running ? "none" : "currentColor"} /></small>
+      ${!synced && html`<small key=${running ? "on" : "off"}><${Icon} name=${running ? "pause" : "play"} size="20" fill=${running ? "none" : "currentColor"} /></small>`}
     </div>
   </button>`;
 }

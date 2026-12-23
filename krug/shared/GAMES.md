@@ -9,7 +9,7 @@ Pravila koda: ES moduli, bez zavisnosti, **bez ijednog komentara u kodu**, sav t
 ```js
 export default {
   id, name, tagline, color, rules: [string], players: { min, max },
-  onePhoneOnly?: true,
+  roomRules?: [string],
   options: [
     { key, type: "categories", source: "words"|"pairs"|"questions"|"spectrums"|"kobipre"|"odgovori", label },
     { key, type: "stepper", label, min, max, def, note? },
@@ -20,6 +20,8 @@ export default {
   view(state, pid) -> view,
   act(state, pid, action, host) -> void,
   advance(state) -> void,
+  skip?(state) -> void,
+  expire?(state, now) -> void,
   bot?(view, rng) -> action | null,
 }
 ```
@@ -31,6 +33,16 @@ export default {
 - `advance(state)`: završava trenutnu fazu sa onim što ima (domaćin može da preskoči one koji kasne, i igrač može da otpadne), pa prelazi dalje. Mora da radi i kad neko nije odgovorio (nedostajući unos = prazan/niko).
 - Kraj: postavi `state.over = true`, `state.result = {...}` i `startPhase(state, "result")`. Poeni za tabelu: `addPoints(state, pid, n)`.
 - `mode === "one"`: jedan telefon. Glasanje gde svi upiru prstom radi se kao zajednička faza (`group: true`, prazan `waiting`, jedna akcija domaćina). Tajno glasanje (npr. Ko bi pre) ide privatno, redom.
+
+## Soba: svako na svom telefonu
+
+Svaka igra radi i u sobi (`mode === "multi"`). `roomRules` su pravila koja se tada prikazuju.
+
+- Potezi: `openTurn(state, faza, pid)` iz `shared/uzivo.js` stavlja `waiting = [pid]` i `turnOf = pid`. Radnje šalje telefon igrača na redu, a ne domaćin.
+- Uživo potez (reč, vreme, pogođeno): `freshLive()` u potezu, `liveAct` za radnje `go`, `mark {i, r}`, `done`, `liveBase` za pogled igrača na redu, `watchView` za ostale. Primeri: `shared/celo.js`, `shared/games/tabu.js`.
+- Vreme: `state.deadline` je trenutak kad se faza sama završava. Soba ga zakazuje i zove `expire` (ili `advance`). Pogled nosi `left` u milisekundama, nikad apsolutno vreme.
+- `skip` se zove kad igrač na redu ispadne ili ga domaćin preskoči (bez njega se zove `advance`). `state.gone` su igrači koji su izašli, `state.away` oni koji trenutno nisu povezani.
+- Tajna ne sme ni u podatke: `view(state, pid)` vraća samo ono što taj telefon sme da zna. Privatan pogled se za ostale sam isprazni u `runner.js`. Nova igra mora da ima svoju proveru u `test/tajne.test.js`.
 
 ## Pogledi (view)
 
@@ -51,7 +63,8 @@ Svaki pogled ima `phase` i `waiting: state.waiting`. Privatni pogledi imaju `pri
 - `dilema` (privatno, akcija `{type:"dilema", choice: id, guess?: id}`): dve velike opcije, a uz `guess` igrač bira i jednu od istih opcija kao pogađanje:
   `{ phase:"dilema", private:true, title?, prompt, sub?, options:[{id,label,color?}], or?: "ili", guess?: {prompt}, button }`
 - `info` (zajedničko, domaćin šalje `{type:"next"}`):
-  `{ phase:"info", title, big?, sub?, lines?: [string], list?: [row], timer?: sekunde, starter?: pid, meter?, next: "tekst dugmeta" }`
+  `{ phase:"info", title, big?, sub?, lines?: [string], list?: [row], timer?: sekunde, starter?: pid, meter?, next: "tekst dugmeta", can?: true, hint? }`
+  `can` = i ovaj igrač sme da pritisne dugme, ne samo domaćin.
 - `result` (zajedničko, kraj):
   `{ phase:"result", title, tone:"win"|"lose"|"odd"|"neutral", bigLabel?, big?, sub?, list?: [row], meter?: {left,right,target,marks:[{value,color,label}]}, winners?: [pid] }`
 - `row`: `{ pid?, label, color?, text?, tag?, tagColor?, highlight? }`

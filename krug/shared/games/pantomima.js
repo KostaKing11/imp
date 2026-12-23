@@ -1,4 +1,5 @@
 import { baseState, startPhase, nameOf, addPoints, enabledItems, makeRng, randInt, must } from "../kit.js";
+import { inRoom, openTurn, freshLive, liveAct, liveResults, liveBase, liveBot, watchView, nextCan, nextUp } from "../uzivo.js";
 import { makePool, takeDeck, spendDeck, readResults, makeTeams, teamsView, teamsAct, teamsReady, fixTeams, teamTurns, hitsText } from "../redom.js";
 
 const COLOR = "#F15BB5";
@@ -12,12 +13,17 @@ export default {
   name: "Pantomima",
   tagline: "Pokaži reč bez ijednog glasa.",
   players: { min: 4, max: 20 },
-  onePhoneOnly: true,
   color: COLOR,
   rules: [
     "Igra se u dva tima. Jedan igrač tajno vidi reč i pokazuje je svom timu, bez reči i bez zvukova.",
     "Tim pogađa naglas. Kad pogode, pokazivač dodirne Pogođeno i dobija novu reč.",
     "Tešku reč možeš da preskočiš, ali broj preskakanja je ograničen.",
+    "Svaka pogođena reč je poen za tim. Posle poslednjeg kruga pobeđuje tim sa više poena.",
+  ],
+  roomRules: [
+    "Igra se u dva tima. Kad si na redu, reč ti stiže na tvoj telefon i pokazuješ je svom timu, bez reči i bez zvukova.",
+    "Tvoj tim pogađa naglas i na telefonima vidi samo vreme i broj pogođenih. Protivnici vide i reč.",
+    "Kad pogode, dodirni Pogođeno i stiže nova reč. Broj preskakanja je ograničen.",
     "Svaka pogođena reč je poen za tim. Posle poslednjeg kruga pobeđuje tim sa više poena.",
   ],
   options: [
@@ -48,14 +54,20 @@ export default {
     return s;
   },
 
-  view(s) {
+  view(s, pid) {
     const base = { phase: s.phase, waiting: s.waiting };
     const t = s.turns[s.index];
     if (s.phase === "timovi") return { ...base, ...teamsView(s) };
     if (s.phase === "mime") {
       const team = s.teams[t.team];
+      if (inRoom(s) && pid !== t.pid) {
+        const rival = rivals(s, t, pid);
+        const hits = t.marks.filter((m) => m.r === "hit").length;
+        return { ...base, ...watchView(s, t, s.seconds, { card: rival ? { word: t.deck[t.at] } : null, score: liveScore(s, t, hits) }), team: { name: team.name, color: team.color }, rival };
+      }
       return {
         ...base,
+        ...(inRoom(s) ? liveBase(s, t, s.seconds) : {}),
         actor: t.pid,
         name: nameOf(s, t.pid),
         team: { name: team.name, color: team.color },
@@ -67,7 +79,7 @@ export default {
         score: s.teams.map((x) => ({ name: x.name, color: x.color, score: x.score })),
       };
     }
-    if (s.phase === "recap") return { ...base, ...recapView(s, t) };
+    if (s.phase === "recap") return { ...base, ...recapView(s, t), ...nextCan(s, pid) };
     if (s.phase === "result") return { ...base, ...s.result };
     return base;
   },
@@ -83,8 +95,15 @@ export default {
       }
     }
     if (s.phase === "recap" && a.type === "next") {
-      must(host, "Samo domaćin nastavlja.");
+      must(host || nextCan(s, pid).can, "Samo domaćin nastavlja.");
       this.advance(s);
+      return;
+    }
+    if (s.phase === "mime" && inRoom(s)) {
+      const t = s.turns[s.index];
+      const done = liveAct(s, t, pid, a, { seconds: s.seconds, skipLimit: s.skipLimit });
+      must(done);
+      if (done === "done") this.advance(s);
       return;
     }
     if (s.phase === "mime" && a.type === "done") {
@@ -106,32 +125,45 @@ export default {
     }
     if (s.phase === "mime") {
       const t = s.turns[s.index];
+      if (inRoom(s)) {
+        if (!t.go) return nextTurn(s);
+        const results = liveResults(t);
+        spendDeck(s, t.deck, results);
+        Object.assign(t, readResults(t.deck, results, s.skipLimit));
+      }
       addPoints(s, t.pid, t.hits.length);
       s.teams[t.team].score += t.hits.length;
       return startPhase(s, "recap");
     }
-    if (s.phase === "recap") {
-      s.index++;
-      if (s.index >= s.turns.length) return conclude(s);
-      return startTurn(s);
-    }
+    if (s.phase === "recap") return nextTurn(s);
   },
 
   bot(view, rng) {
     if (view.phase !== "mime") return null;
+    if (view.live) return liveBot(view, rng);
     const n = Math.floor(rng() * Math.min(10, view.deck.length + 1));
     return { type: "done", results: Array.from({ length: n }, (_, i) => ({ i, ok: rng() < 0.7 })) };
   },
 };
 
+function nextTurn(s) {
+  s.index++;
+  if (s.index >= s.turns.length) return conclude(s);
+  return startTurn(s);
+}
+
+const rivals = (s, t, pid) => s.teams[1 - t.team].members.includes(pid);
+
+const liveScore = (s, t, gain) => s.teams.map((x, i) => ({ name: x.name, color: x.color, score: x.score + (i === t.team ? gain : 0) }));
+
 function startTurn(s) {
-  Object.assign(s.turns[s.index], { deck: takeDeck(s, s.deckSize), hits: [], skips: [] });
-  startPhase(s, "mime");
+  const t = Object.assign(s.turns[s.index], { deck: takeDeck(s, s.deckSize), hits: [], skips: [] }, inRoom(s) ? freshLive() : {});
+  openTurn(s, "mime", t.pid);
 }
 
 function recapView(s, t) {
   const team = s.teams[t.team];
-  const next = s.turns[s.index + 1];
+  const next = inRoom(s) ? { pid: nextUp(s) } : s.turns[s.index + 1];
   return {
     phase: "info",
     title: `${team.name} · ${nameOf(s, t.pid)}`,
@@ -141,7 +173,7 @@ function recapView(s, t) {
       ...t.hits.map((w) => ({ label: w, tag: "Pogođeno", tagColor: "var(--good)" })),
       ...t.skips.map((w) => ({ label: w, tag: "Preskočeno", tagColor: "var(--bad)" })),
     ],
-    next: next ? `Sledeći: ${nameOf(s, next.pid)}` : "Rezultati",
+    next: next?.pid ? `Sledeći: ${nameOf(s, next.pid)}` : "Rezultati",
   };
 }
 

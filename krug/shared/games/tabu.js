@@ -1,4 +1,5 @@
 import { baseState, startPhase, nameOf, addPoints, enabledItems, makeRng, randInt, must } from "../kit.js";
+import { KINDS, inRoom, openTurn, freshLive, liveAct, liveResults, liveBase, liveBot, watchView, nextCan, nextUp } from "../uzivo.js";
 import { makePool, takeDeck, spendDeck, makeTeams, teamsView, teamsAct, teamsReady, fixTeams, teamTurns } from "../redom.js";
 
 const COLOR = "#6BF24F";
@@ -6,20 +7,25 @@ const TEAMS = [
   { name: "Plavi", color: "#5B8CFF" },
   { name: "Žuti", color: "#FFD23F" },
 ];
-const KINDS = ["hit", "tabu", "skip"];
 
 export default {
   id: "tabu",
   name: "Tabu",
   tagline: "Objasni reč, ali ne smeš da kažeš ključne.",
   players: { min: 4, max: 20 },
-  onePhoneOnly: true,
   color: COLOR,
   rules: [
     "Igra se u dva tima. Jedan igrač vidi reč i objašnjava je svom timu.",
     "Ne sme da kaže tu reč ni pet zabranjenih reči ispod nje.",
     "Pogođena reč je poen za tim. Ako izleti zabranjena reč, tim gubi poen.",
     "Tešku reč možeš da preskočiš, ali broj preskakanja je ograničen.",
+    "Posle poslednjeg kruga pobeđuje tim sa više poena.",
+  ],
+  roomRules: [
+    "Igra se u dva tima. Kad si na redu, karta ti stiže na tvoj telefon i objašnjavaš reč svom timu.",
+    "Ne smeš da kažeš tu reč ni pet zabranjenih reči ispod nje.",
+    "Protivnici na svojim telefonima vide kartu. Kad izleti zabranjena reč, dodirnu Tabu i tvoj tim gubi poen.",
+    "Pogođena reč je poen za tim. Broj preskakanja je ograničen.",
     "Posle poslednjeg kruga pobeđuje tim sa više poena.",
   ],
   options: [
@@ -55,14 +61,23 @@ export default {
     return s;
   },
 
-  view(s) {
+  view(s, pid) {
     const base = { phase: s.phase, waiting: s.waiting };
     const t = s.turns[s.index];
     if (s.phase === "timovi") return { ...base, ...teamsView(s) };
     if (s.phase === "tabu") {
       const team = s.teams[t.team];
+      if (inRoom(s) && pid !== t.pid) {
+        const rival = rivals(s, t, pid);
+        const hits = t.marks.filter((m) => m.r === "hit").length;
+        const fouls = t.marks.filter((m) => m.r === "tabu").length;
+        const word = t.deck[t.at];
+        const card = rival ? { word, taboo: s.cards[word] ?? [] } : null;
+        return { ...base, ...watchView(s, t, s.seconds, { card, foul: rival, score: liveScore(s, t, hits - fouls) }), team: { name: team.name, color: team.color }, rival };
+      }
       return {
         ...base,
+        ...(inRoom(s) ? liveBase(s, t, s.seconds) : {}),
         actor: t.pid,
         name: nameOf(s, t.pid),
         team: { name: team.name, color: team.color },
@@ -74,7 +89,7 @@ export default {
         score: s.teams.map((x) => ({ name: x.name, color: x.color, score: x.score })),
       };
     }
-    if (s.phase === "recap") return { ...base, ...recapView(s, t) };
+    if (s.phase === "recap") return { ...base, ...recapView(s, t), ...nextCan(s, pid) };
     if (s.phase === "result") return { ...base, ...s.result };
     return base;
   },
@@ -90,8 +105,15 @@ export default {
       }
     }
     if (s.phase === "recap" && a.type === "next") {
-      must(host, "Samo domaćin nastavlja.");
+      must(host || nextCan(s, pid).can, "Samo domaćin nastavlja.");
       this.advance(s);
+      return;
+    }
+    if (s.phase === "tabu" && inRoom(s)) {
+      const t = s.turns[s.index];
+      const done = liveAct(s, t, pid, a, { seconds: s.seconds, skipLimit: s.skipLimit, mayFoul: (p) => p === t.pid || rivals(s, t, p) });
+      must(done);
+      if (done === "done") this.advance(s);
       return;
     }
     if (s.phase === "tabu" && a.type === "done") {
@@ -113,20 +135,23 @@ export default {
     }
     if (s.phase === "tabu") {
       const t = s.turns[s.index];
+      if (inRoom(s)) {
+        if (!t.go) return nextTurn(s);
+        const results = liveResults(t);
+        spendDeck(s, t.deck, results);
+        Object.assign(t, readTabu(t.deck, results, s.skipLimit));
+      }
       const gain = turnGain(t);
       addPoints(s, t.pid, gain);
       s.teams[t.team].score += gain;
       return startPhase(s, "recap");
     }
-    if (s.phase === "recap") {
-      s.index++;
-      if (s.index >= s.turns.length) return conclude(s);
-      return startTurn(s);
-    }
+    if (s.phase === "recap") return nextTurn(s);
   },
 
   bot(view, rng) {
     if (view.phase !== "tabu") return null;
+    if (view.live) return liveBot(view, rng, KINDS);
     const n = Math.floor(rng() * Math.min(12, view.deck.length + 1));
     return { type: "done", results: Array.from({ length: n }, (_, i) => ({ i, r: KINDS[Math.floor(rng() * 3)] })) };
   },
@@ -174,14 +199,24 @@ function signed(n) {
   return n > 0 ? `+${n}` : String(n);
 }
 
+function nextTurn(s) {
+  s.index++;
+  if (s.index >= s.turns.length) return conclude(s);
+  return startTurn(s);
+}
+
+const rivals = (s, t, pid) => s.teams[1 - t.team].members.includes(pid);
+
+const liveScore = (s, t, gain) => s.teams.map((x, i) => ({ name: x.name, color: x.color, score: x.score + (i === t.team ? gain : 0) }));
+
 function startTurn(s) {
-  Object.assign(s.turns[s.index], { deck: takeDeck(s, s.deckSize), hits: [], tabus: [], skips: [] });
-  startPhase(s, "tabu");
+  const t = Object.assign(s.turns[s.index], { deck: takeDeck(s, s.deckSize), hits: [], tabus: [], skips: [] }, inRoom(s) ? freshLive() : {});
+  openTurn(s, "tabu", t.pid);
 }
 
 function recapView(s, t) {
   const team = s.teams[t.team];
-  const next = s.turns[s.index + 1];
+  const next = inRoom(s) ? { pid: nextUp(s) } : s.turns[s.index + 1];
   return {
     phase: "info",
     title: `${team.name} · ${nameOf(s, t.pid)}`,
@@ -192,7 +227,7 @@ function recapView(s, t) {
       ...t.tabus.map((w) => ({ label: w, tag: "Tabu", tagColor: "var(--bad)" })),
       ...t.skips.map((w) => ({ label: w, tag: "Preskočeno", tagColor: "var(--muted)" })),
     ],
-    next: next ? `Sledeći: ${nameOf(s, next.pid)}` : "Rezultati",
+    next: next?.pid ? `Sledeći: ${nameOf(s, next.pid)}` : "Rezultati",
   };
 }
 

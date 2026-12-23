@@ -350,7 +350,7 @@ export function leaveRoom() {
 
 export function act(action) {
   if (!net.room) return;
-  send({ t: "act", action: { ...action, step: net.view?.step } });
+  send({ t: "act", action: { step: net.view?.step, ...action } });
 }
 
 export const onNet = (fn) => {

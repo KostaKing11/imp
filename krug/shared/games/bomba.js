@@ -1,19 +1,26 @@
 import { baseState, startPhase, nameOf, addPoints, playerOptions, freshItems, pick, randInt, must } from "../kit.js";
+import { inRoom, openTurn } from "../uzivo.js";
 
 const COLOR = "#FF6A2B";
 const FUSE_MIN = 15000;
 const FUSE_MAX = 45000;
+const HEAT_MS = [12000, 5000];
 
 export default {
   id: "bomba",
   name: "Bomba",
   tagline: "Reci nešto i dodaj dalje. Brzo, fitilj gori.",
   players: { min: 3, max: 20 },
-  onePhoneOnly: true,
   color: COLOR,
   rules: [
     "Telefon je bomba. Svaka runda ima temu, na primer „Nešto što leti“.",
     "Ko drži telefon, kaže nešto što odgovara temi i doda ga igraču levo. Ponavljanje ne važi.",
+    "Fitilj gori nasumično dugo i niko ne zna kad će pući.",
+    "Kod koga eksplodira, gubi rundu. Pobeđuje ko najmanje puta eksplodira.",
+  ],
+  roomRules: [
+    "Svaka runda ima temu, na primer „Nešto što leti“. Bomba je na telefonu jednog igrača.",
+    "Kad je kod tebe, kaži nešto što odgovara temi i dodirni Dodaj. Ponavljanje ne važi.",
     "Fitilj gori nasumično dugo i niko ne zna kad će pući.",
     "Kod koga eksplodira, gubi rundu. Pobeđuje ko najmanje puta eksplodira.",
   ],
@@ -37,14 +44,16 @@ export default {
       s.losses[p.id] = 0;
       addPoints(s, p.id, 0);
     });
-    startPhase(s, "intro");
+    openTurn(s, "intro", s.rounds[0].starter);
     return s;
   },
 
-  view(s) {
+  view(s, pid) {
     const base = { phase: s.phase, waiting: s.waiting };
     const r = s.rounds[s.index];
-    if (s.phase === "intro") return { ...base, ...introView(s, r) };
+    if (s.phase === "intro") return { ...base, ...introView(s, r), ...(inRoom(s) ? { can: pid === r.starter, live: true, hint: "" } : {}) };
+    if (s.phase === "bomb" && inRoom(s)) return { ...base, ...bombView(s, r, pid) };
+    if (s.phase === "boom") return { ...base, ...boomView(s, r) };
     if (s.phase === "bomb") return { ...base, prompt: r.prompt, fuseMs: r.fuseMs, round: s.index + 1, rounds: s.rounds.length };
     if (s.phase === "who") {
       return {
@@ -63,7 +72,18 @@ export default {
 
   act(s, pid, a, host) {
     if (s.phase === "intro" && a.type === "next") {
-      must(host, "Samo domaćin pali fitilj.");
+      must(host || (inRoom(s) && pid === s.rounds[s.index].starter), "Samo domaćin pali fitilj.");
+      this.advance(s);
+      return;
+    }
+    if (s.phase === "bomb" && inRoom(s)) {
+      const r = s.rounds[s.index];
+      must(a.type === "pass");
+      if (pid === r.holder && a.hop === r.hop) pass(s, r);
+      return;
+    }
+    if (s.phase === "boom" && a.type === "next") {
+      must(host, "Samo domaćin nastavlja.");
       this.advance(s);
       return;
     }
@@ -83,20 +103,95 @@ export default {
   },
 
   advance(s) {
-    if (s.phase === "intro") return startPhase(s, "bomb");
-    if (s.phase === "bomb") return startPhase(s, "who");
-    if (s.phase === "who") {
-      closeRound(s, s.rounds[s.index]);
+    const r = s.rounds[s.index];
+    if (s.phase === "intro") return inRoom(s) ? light(s, r) : startPhase(s, "bomb");
+    if (s.phase === "bomb") {
+      if (!inRoom(s)) return startPhase(s, "who");
+      r.loser = r.holder;
+      closeRound(s, r);
+      return startPhase(s, "boom");
+    }
+    if (s.phase === "who") closeRound(s, r);
+    if (s.phase === "who" || s.phase === "boom") {
       s.index++;
       if (s.index >= s.rounds.length) return conclude(s);
-      return startPhase(s, "intro");
+      return openTurn(s, "intro", s.rounds[s.index].starter);
     }
   },
 
+  expire(s, now) {
+    const r = s.rounds[s.index];
+    if (now >= r.endsAt) return this.advance(s);
+    r.heat++;
+    aim(s, r);
+  },
+
+  skip(s) {
+    const r = s.rounds[s.index];
+    if (s.phase === "bomb" && inRoom(s)) return pass(s, r);
+    if (s.phase === "intro" && inRoom(s)) {
+      r.starter = after(s, r.starter);
+      return openTurn(s, "intro", r.starter);
+    }
+    return this.advance(s);
+  },
+
   bot(view) {
+    if (view.phase === "bomb" && view.live) return { type: "pass", hop: view.hop };
     return view.phase === "bomb" ? { type: "boom" } : null;
   },
 };
+
+function after(s, pid) {
+  const ids = s.players.map((p) => p.id);
+  const at = ids.indexOf(pid);
+  const ring = [...ids.slice(at + 1), ...ids.slice(0, at + 1)];
+  const here = ring.filter((id) => !(s.gone ?? []).includes(id));
+  return here.find((id) => !(s.away ?? []).includes(id)) ?? here[0] ?? pid;
+}
+
+function hold(s, r, pid) {
+  r.holder = pid;
+  s.waiting = [pid];
+  s.turnOf = pid;
+}
+
+function aim(s, r) {
+  const marks = [...HEAT_MS.map((ms) => r.endsAt - ms), r.endsAt];
+  s.deadline = marks[r.heat];
+}
+
+function light(s, r) {
+  startPhase(s, "bomb");
+  r.endsAt = Date.now() + r.fuseMs;
+  r.heat = 0;
+  r.hop = 0;
+  aim(s, r);
+  hold(s, r, r.starter);
+}
+
+function pass(s, r) {
+  r.hop++;
+  hold(s, r, after(s, r.holder));
+}
+
+function bombView(s, r, pid) {
+  const next = after(s, r.holder);
+  return { live: true, prompt: r.prompt, round: s.index + 1, rounds: s.rounds.length, heat: r.heat, hop: r.hop, holder: r.holder, mine: pid === r.holder, to: next };
+}
+
+function boomView(s, r) {
+  const rows = [...s.players].sort((a, b) => s.losses[a.id] - s.losses[b.id]);
+  return {
+    phase: "info",
+    boom: true,
+    title: `Runda ${s.index + 1} od ${s.rounds.length}`,
+    starter: r.loser,
+    big: nameOf(s, r.loser),
+    list: rows.map((p) => ({ pid: p.id, label: p.name, color: p.color, text: blastsText(s.losses[p.id]), highlight: p.id === r.loser })),
+    next: s.index + 1 >= s.rounds.length ? "Rezultati" : "Sledeća runda",
+  };
+}
 
 function introView(s, r) {
   return {

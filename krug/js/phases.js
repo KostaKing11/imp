@@ -6,9 +6,11 @@ import { Icon } from "./ui/icons.js";
 import { CardFace, FlipCard, Meter, Arc, Timer, Rows, toneColor } from "./ui/play.js";
 import { BombArt } from "./ui/art.js";
 import { PALETTE } from "../shared/palette.js";
+import { BombLive, BoomIntro } from "./phases-bomba.js";
+import { WatchPhase } from "./phases-gledaj.js";
 import { DilemaPhase } from "./phases-g1.js";
 import { StopwatchPhase } from "./phases-tiktak.js";
-import { KosamjaPhase, ForeheadPhase } from "./phases-kosamja.js";
+import { ForeheadPhase } from "./phases-kosamja.js";
 import { HeadPhase, TeamsPhase } from "./phases-nacelu.js";
 import { MimePhase } from "./phases-pantomima.js";
 import { TabuPhase } from "./phases-tabu.js";
@@ -148,8 +150,10 @@ export function DialPhase({ view, act, error }) {
 }
 
 export function InfoPhase({ view, act, host, players, error }) {
+  const may = host || view.can;
   const starter = view.starter ? players.find((p) => p.id === view.starter) : null;
   return html`
+    ${view.boom && html`<${BoomIntro} />`}
     <div class="middle" style=${{ justifyContent: view.list?.length ? "flex-start" : "center" }}>
       ${view.coin && html`<${Coin} side=${view.coin} />`}
       <div class=${`center ${view.coin ? "after-coin" : ""}`}>
@@ -160,11 +164,11 @@ export function InfoPhase({ view, act, host, players, error }) {
       </div>
       ${view.meter && html`<${Meter} ...${view.meter} />`}
       ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "var(--s2)" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
-      ${view.timer > 0 && html`<div style=${{ marginTop: "var(--s2)" }}><${Timer} seconds=${view.timer} key=${view.step} /></div>`}
+      ${view.timer > 0 && html`<div style=${{ marginTop: "var(--s2)" }}><${Timer} seconds=${view.timer} left=${view.left} key=${view.step} /></div>`}
       ${view.list?.length > 0 && html`<${Rows} rows=${view.list} players=${players} />`}
     </div>
-    <${Dock} err=${error} hint=${host ? null : "Domaćin nastavlja."}>
-      ${host && html`<${Button} onClick=${() => act({ type: "next" })}>${view.next ?? "Dalje"}</${Button}>`}
+    <${Dock} err=${error} hint=${may ? null : view.hint ?? "Domaćin nastavlja."}>
+      ${may && html`<${Button} onClick=${() => act({ type: "next" })}>${view.next ?? "Dalje"}</${Button}>`}
     </${Dock}>
   `;
 }
@@ -190,7 +194,7 @@ function Halo() {
 
 const words = (text = "") => text.split(" ").flatMap((w, i) => [i ? " " : null, html`<span key=${i} style=${{ "--i": i }}>${w}</span>`]);
 
-export function ResultView({ view, players, children }) {
+export function ResultView({ view, players, after, children }) {
   const tc = toneColor(view.tone === "win" ? "good" : view.tone === "lose" ? "bad" : view.tone);
   useLayoutEffect(toTop, []);
   useEffect(() => {
@@ -215,6 +219,7 @@ export function ResultView({ view, players, children }) {
       ${view.lines?.length > 0 && html`<div class="stack dim center" style=${{ gap: "var(--s1)" }}>${view.lines.map((l) => html`<div>${l}</div>`)}</div>`}
       ${view.list?.length > 0 && html`<${Rows} rows=${view.list} players=${players} award=${award} delay=${view.big ? 620 : 420} />`}
       ${awardRows && html`<${Rows} rows=${Object.keys(award).map((pid) => ({ pid, label: players.find((p) => p.id === pid)?.name ?? "?" }))} players=${players} award=${award} delay=${view.big ? 620 : 420} />`}
+      ${after}
     </div>
     <${Dock}>${children}</${Dock}>
   `;
@@ -335,15 +340,15 @@ export function PhaseView(props) {
     case "dial":
       return html`<${DialPhase} ...${props} />`;
     case "bomb":
-      return html`<${BombPhase} ...${props} />`;
+      return view.live ? html`<${BombLive} ...${props} />` : html`<${BombPhase} ...${props} />`;
+    case "watch":
+      return html`<${WatchPhase} ...${props} />`;
     case "dilema":
       return html`<${DilemaPhase} ...${props} />`;
     case "stopwatch":
       return html`<${StopwatchPhase} ...${props} />`;
     case "forehead":
       return html`<${ForeheadPhase} ...${props} />`;
-    case "kosamja":
-      return html`<${KosamjaPhase} ...${props} />`;
     case "head":
       return html`<${HeadPhase} ...${props} />`;
     case "mime":

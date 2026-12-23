@@ -1,7 +1,8 @@
 import { html, useState } from "../lib.js";
 import { useStore, update } from "../store.js";
 import { back, go } from "../nav.js";
-import { Topbar, Button, Sheet, HoldButton, Avatar, Segmented, Toggle, Odo, toast } from "../ui/kit.js";
+import { Topbar, Button, HoldButton, Segmented, Toggle, toast } from "../ui/kit.js";
+import { Board, roomRows, hasPoints } from "../ui/board.js";
 import { useNet } from "../net.js";
 import { Icon } from "../ui/icons.js";
 import { GAMES } from "../../shared/runner.js";
@@ -165,52 +166,15 @@ export function CustomEditor({ source }) {
   </div>`;
 }
 
-function Board({ rows }) {
-  if (rows.length === 0) return html`<div class="board-empty"><div class="board-cup"><${Icon} name="trophy" size="34" /></div><div class="dim">Još nema poena</div></div>`;
-  const max = Math.max(1, ...rows.map((r) => r.points));
-  const top = rows.slice(0, 3);
-  const podium = [top[1], top[0], top[2]];
-  return html`<div>
-    <div class="podium">
-      ${podium.map((r, i) => {
-        if (!r) return html`<div class="pod empty" key=${i}></div>`;
-        const place = i === 1 ? 1 : i === 0 ? 2 : 3;
-        return html`<div class=${`pod p${place}`} key=${r.key} style=${{ "--c": r.color, animationDelay: `${[120, 0, 220][i]}ms` }}>
-          ${place === 1 && html`<div class="pod-crown"><${Icon} name="crown" size="22" /></div>`}
-          <${Avatar} name=${r.name} color=${r.color} size="l" />
-          <div class="pod-name">${r.name}</div>
-          <div class="pod-col"><span class="pod-pts"><${Odo} value=${r.points} roll delay=${[260, 140, 360][i]} /></span><span class="pod-place">${place}</span></div>
-        </div>`;
-      })}
-    </div>
-    ${rows.length > 3 &&
-    html`<div class="list-rows" style=${{ marginTop: "var(--s4)" }}>
-      ${rows.slice(3).map(
-        (r, i) => html`<div class="lrow board-row" key=${r.key} style=${{ animationDelay: `${300 + i * 50}ms`, "--c": r.color }}>
-          <span class="board-n">${i + 4}</span>
-          <${Avatar} name=${r.name} color=${r.color} />
-          <div class="grow">
-            <div class="nm">${r.name}</div>
-            <div class="board-bar"><i style=${{ width: `${(r.points / max) * 100}%` }}></i></div>
-          </div>
-          <span class="pts"><${Odo} value=${r.points} roll delay=${400 + i * 50} /></span>
-        </div>`,
-      )}
-    </div>`}
-  </div>`;
-}
-
 export function Scores() {
   const s = useStore();
   const n = useNet();
   const room = s.mode === "multi" ? n.room : null;
-  const roomRows = room
-    ? room.players.map((p) => ({ key: p.id, name: p.name, color: p.color, points: room.scores?.[p.id] ?? 0 })).filter((r) => r.points > 0 || Object.keys(room.scores ?? {}).length > 0).sort((a, b) => b.points - a.points)
-    : [];
+  const online = room && hasPoints(room) ? roomRows(room) : [];
   const localRows = Object.entries(s.scores).map(([key, r]) => ({ key, ...r })).sort((a, b) => b.points - a.points);
-  const [tab, setTab] = useState(room && roomRows.length ? "room" : "local");
+  const [tab, setTab] = useState(online.length ? "room" : "local");
   const showRoom = room && tab === "room";
-  const rows = showRoom ? roomRows : localRows;
+  const rows = showRoom ? online : localRows;
   return html`<div class="screen">
     <${Topbar} onBack=${back} title="Tabela" />
     <div class="scroll"><div class="wrap">

@@ -4,7 +4,7 @@ import { useStore, update, countPlay } from "../store.js";
 import { useNet, send, act, leaveRoom, setRoomPublic } from "../net.js";
 import { P2P, joinLink } from "../base.js";
 import { back, go, home, setBackGuard } from "../nav.js";
-import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, Loader, Odo, playersWord, toast } from "../ui/kit.js";
+import { Topbar, Button, IconButton, Avatar, Sheet, HoldButton, Loader, playersWord, toast } from "../ui/kit.js";
 import { Icon } from "../ui/icons.js";
 import { Qr } from "../ui/play.js";
 import { PhaseView, WaitScreen, ResultView } from "../phases.js";
@@ -12,9 +12,11 @@ import { GameCard } from "./home.js";
 import { ProfileSheet } from "./players.js";
 import { PlayHeader, LeaveSheet } from "./play.js";
 import { Options, optionChanges } from "./game.js";
+import { Board, BoardRow, roomRows, hasPoints } from "../ui/board.js";
 import { BellButton } from "../ui/bell.js";
 import { PublicSwitch } from "../ui/blizu-ui.js";
 import { useAuto } from "../motion.js";
+import { useAwake } from "../awake.js";
 
 const qrLink = (code) => (P2P ? joinLink(code) : joinLink(code).toUpperCase());
 
@@ -39,6 +41,9 @@ function LobbyView({ net }) {
   const problem = game ? playerProblem(game, online.length) : null;
   const me = room.players.find((p) => p.id === you);
   const hostP = room.players.find((p) => p.id === room.hostId);
+  const scored = hasPoints(room);
+  const rows = scored ? roomRows(room) : room.players.map((p) => ({ key: p.id, name: p.name, color: p.color, off: !p.online, points: 0 }));
+  const most = Math.max(1, ...rows.map((r) => r.points));
   const link = joinLink(room.code);
   const copy = async () => {
     try {
@@ -54,7 +59,7 @@ function LobbyView({ net }) {
     } catch {}
   };
   return html`<div class="screen" style=${game ? { "--accent": game.color, "--brand-ink": "#0c0b16" } : {}}>
-    <${Topbar} onBack=${back} title="Soba" right=${html`<div class="top-actions">${!host && hostP?.bell && html`<${BellButton} owner=${hostP.bell} name=${hostP.name} />`}<${IconButton} icon="door" label="Izađi iz sobe" onClick=${() => setSheet({ kind: "leave" })} /></div>`} />
+    <${Topbar} onBack=${back} title="Soba" right=${html`<div class="top-actions">${scored && html`<${IconButton} icon="trophy" label="Tabela" onClick=${() => go("scores")} />`}${!host && hostP?.bell && html`<${BellButton} owner=${hostP.bell} name=${hostP.name} />`}<${IconButton} icon="door" label="Izađi iz sobe" onClick=${() => setSheet({ kind: "leave" })} /></div>`} />
     <div class="scroll"><div class="wrap">
       <div class="lobby-code fade-up">
         <div>
@@ -89,17 +94,19 @@ function LobbyView({ net }) {
 
       <div class="section">
         <span class="label">${playersWord(online.length)}</span>
-        <div class="panel auto" ref=${people}>
-          ${room.players.map(
-            (p) => html`<button class="item" key=${p.id} onClick=${() => (p.id === you ? setSheet({ kind: "me" }) : host ? setSheet({ kind: "kick", p }) : null)}>
-              <${Avatar} name=${p.name} color=${p.color} off=${!p.online} />
-              <div class="grow">
-                <div style=${{ fontWeight: 650 }}>${p.name}${p.id === you ? html` <span class="muted">(ti)</span>` : ""}</div>
-                ${!p.online && html`<div class="note">nije povezan</div>`}
-              </div>
-              ${room.scores?.[p.id] ? html`<span class="pill-tag"><${Odo} value=${room.scores[p.id]} /> p</span>` : null}
-              ${p.id === room.hostId && html`<span class="pill-tag" style=${{ color: "var(--accent)" }}>domaćin</span>`}
-            </button>`,
+        <div class=${`list-rows people auto ${scored ? "" : "plain"}`} ref=${people}>
+          ${rows.map(
+            (r, i) => html`<${BoardRow}
+              key=${r.key}
+              row=${r}
+              place=${scored ? i + 1 : null}
+              max=${most}
+              delay=${i * 40}
+              bar=${scored}
+              me=${r.key === you}
+              tag=${r.off ? "van veze" : r.key === room.hostId ? "domaćin" : null}
+              onClick=${() => (r.key === you ? setSheet({ kind: "me" }) : host ? setSheet({ kind: "kick", p: room.players.find((p) => p.id === r.key) }) : null)}
+            />`,
           )}
         </div>
       </div>
@@ -208,6 +215,7 @@ function NetPlay({ net }) {
   const host = room.hostId === you;
   const game = gameById(view?.game ?? room.gameId);
   const players = room.players;
+  useAwake();
   useEffect(() => {
     setBackGuard(() => {
       setAsk("leave");
@@ -215,6 +223,9 @@ function NetPlay({ net }) {
     });
     return () => setBackGuard(null);
   }, []);
+  const actNow = (action) => act({ step: view?.step, ...action });
+  const force = () => send({ t: "force", step: view.step });
+  const turnP = players.find((p) => p.id === view?.turnOf);
   const err = net.error && Date.now() - net.error.at < 6000 ? net.error.msg : null;
 
   let body;
@@ -222,7 +233,7 @@ function NetPlay({ net }) {
   else if (view.phase === "spectate") {
     body = html`<div class="middle waitbox"><h1 class="h-l">Igra je već počela</h1></div>`;
   } else if (view.phase === "result") {
-    body = html`<${ResultView} key=${view.step} view=${view} players=${players}>
+    body = html`<${ResultView} key=${view.step} view=${view} players=${players} after=${hasPoints(room) && html`<div class="room-board"><div class="label">Tabela</div><${Board} rows=${roomRows(room)} /></div>`}>
       ${host
         ? html`<${Button} icon="play" onClick=${() => send({ t: "again" })}>Nova runda</${Button}>
             <${Button} kind="secondary" onClick=${() => send({ t: "lobby" })}>Nazad u sobu</${Button}>`
@@ -231,7 +242,7 @@ function NetPlay({ net }) {
   } else if (view.private && !view.waiting?.includes(you)) {
     body = html`<${WaitScreen} view=${view} players=${players.filter((p) => room.inGame?.includes(p.id))} me=${you} />`;
   } else {
-    body = html`<${PhaseView} key=${`${view.step}`} view=${view} act=${act} host=${host} me=${you} players=${players} error=${err} mode="multi" />`;
+    body = html`<${PhaseView} key=${`${view.step}`} view=${view} act=${actNow} force=${force} host=${host} me=${you} players=${players} error=${err} mode="multi" />`;
   }
 
   const menu = host
@@ -261,9 +272,9 @@ function NetPlay({ net }) {
       <div class="stack">
         ${view?.waiting?.length > 0 &&
         html`<${Button} kind="secondary" icon="skip" onClick=${() => {
-          send({ t: "force", step: view.step });
+          force();
           setAsk(null);
-        }}>Nastavi bez onih koji kasne</${Button}>`}
+        }}>${turnP ? `Preskoči: ${turnP.name}` : "Nastavi bez onih koji kasne"}</${Button}>`}
         <${Button} kind="danger" onClick=${() => {
           send({ t: "lobby" });
           setAsk(null);

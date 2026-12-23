@@ -138,7 +138,7 @@ function App() {
     }
     if (r.hostId !== n.you && r.gameId && r.gameId !== was.gameId && !r.playing && game) note(`Igramo ${game.name}`, "Domaćin je izabrao igru", "krug-igra");
     if (r.playing && !was.playing) note(game ? `${game.name} počinje` : "Igra počinje", "Uđi u KRUG", "krug-igra");
-    const turn = !!(r.playing && n.view?.private && (n.view.waiting ?? []).includes(n.you));
+    const turn = !!(r.playing && (n.view?.private || n.view?.turnOf) && (n.view.waiting ?? []).includes(n.you));
     if (turn && !was.turn) note("Ti si na potezu", game?.name ?? "", "krug-red");
     seen.current = { players: ids, gameId: r.gameId, playing: !!r.playing, turn };
   }, [n.room, n.view]);

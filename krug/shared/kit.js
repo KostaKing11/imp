@@ -106,6 +106,8 @@ export function startPhase(state, phase, waiting = []) {
   state.phase = phase;
   state.waiting = [...waiting];
   state.phaseAt = Date.now();
+  state.deadline = null;
+  state.turnOf = null;
   state.step = (state.step || 0) + 1;
 }
 
