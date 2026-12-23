@@ -57,8 +57,10 @@ function Standings({ board, who, players, me }) {
   </div>`;
 }
 
+const watchSize = () => (matchMedia("(orientation: landscape) and (max-height: 540px)").matches ? Math.min(25, Math.max(19, innerWidth * 0.03)) : 34);
+
 function Card({ card, over, turn }) {
-  const fit = useFit(`${card?.word}-${over}`, 34);
+  const fit = useFit(`${card?.word}-${over}`, watchSize);
   if (!turn.go) return null;
   if (over) return html`<div class="w-card" key="end"><div class="pm-word">Vreme!</div></div>`;
   if (!card) return turn.rival === false ? html`<div class="w-card" key="guess"><div class="pm-word">Pogađajte!</div></div>` : null;

@@ -49,6 +49,13 @@ export const SOURCES = {
   petsekundi: { label: "Zadaci za 5 sekundi", itemLabel: "zadatak", fields: ["text"] },
 };
 
+export const newCategories = (source) => (CONTENT[source] ?? []).filter((c) => c.from).map((c) => c.name);
+
+export function addNewCategories(source, picked, seen = []) {
+  const fresh = (CONTENT[source] ?? []).filter((c) => c.from && !seen.includes(c.name) && !picked.includes(c.name));
+  return [...picked, ...fresh.filter((c) => c.from.some((x) => picked.includes(x))).map((c) => c.name)];
+}
+
 export function withCustom(base, custom = {}) {
   const out = {};
   for (const [key, cats] of Object.entries(base)) {

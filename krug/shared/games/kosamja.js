@@ -1,4 +1,4 @@
-import { baseState, startPhase, nameOf, addPoints, freshOrder, markUsed, must } from "../kit.js";
+import { baseState, startPhase, nameOf, addPoints, mixedOrder, markUsed, must } from "../kit.js";
 import { inRoom, openTurn, freshLive, liveAct, liveBase, liveBot, watchView, nextCan, nextUp } from "../uzivo.js";
 
 const COLOR = "#F72585";
@@ -31,19 +31,21 @@ export default {
     const s = baseState(ctx);
     const { rng, opts } = ctx;
     const cats = (ctx.content.kosamja ?? []).filter((c) => !opts.cats || opts.cats.includes(c.name));
-    const all = cats.flatMap((c) => c.items.filter((t) => typeof t === "string" && t.trim()).map((t) => ({ t: t.trim().slice(0, 60), c: c.name })));
-    const unique = [...new Map(all.map((x) => [x.t, x])).values()];
-    must(unique.length >= 1, "Uključi još kategorija.");
-    const used = (ctx.memory.used ??= []);
-    s.deck = freshOrder(rng, unique, used, (x) => x.t);
+    const taken = new Set();
+    const groups = cats.map((c) => {
+      const names = c.items.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim().slice(0, 60));
+      return names.filter((t) => !taken.has(t) && taken.add(t)).map((t) => ({ t, c: c.name }));
+    });
+    must(taken.size >= 1, "Uključi još kategorija.");
     s.players.forEach((p) => addPoints(s, p.id, 0));
     const rounds = opts.rounds ?? 1;
     s.turns = [];
     for (let r = 0; r < rounds; r++) s.turns.push(...s.players.map((p) => p.id));
+    s.seconds = opts.seconds ?? 90;
+    s.deck = mixedOrder(rng, groups, (ctx.memory.used ??= []), (x) => x.t).slice(0, s.turns.length * cardsPerTurn(s.seconds));
     s.turn = 0;
     s.at = 0;
     s.log = [];
-    s.seconds = opts.seconds ?? 90;
     if (inRoom(s)) startLive(s);
     else startPhase(s, "ready");
     return s;
@@ -136,9 +138,11 @@ export default {
   },
 };
 
+const cardsPerTurn = (seconds) => Math.ceil(seconds / 2) + 10;
+
 function startLive(s) {
   const pid = s.turns[s.turn];
-  const size = Math.min(s.deck.length, Math.ceil(s.seconds / 3) + 10);
+  const size = Math.min(s.deck.length, cardsPerTurn(s.seconds));
   const deck = Array.from({ length: size }, (_, k) => s.deck[(s.at + k) % s.deck.length]);
   s.log[s.turn] = { pid, hits: [], skips: [] };
   s.live = { pid, deck, ...freshLive() };

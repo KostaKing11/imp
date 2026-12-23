@@ -4,7 +4,7 @@ import { Button, Odo } from "./ui/kit.js";
 import { wantLandscape, leaveLandscape, useLandscape, useTilt, useForehead, isLandscape, RotateGate, askMotion } from "./orient.js";
 import { HIT, SKIP, END } from "./haptic.js";
 import { TiltGuide, TiltFlash } from "./forehead.js";
-import { tone, useWakeLock } from "./phases-nacelu.js";
+import { tone, useFit, useWakeLock } from "./phases-nacelu.js";
 
 export function ForeheadPhase({ view, act, players }) {
   const land = useLandscape();
@@ -107,6 +107,7 @@ export function ForeheadPhase({ view, act, players }) {
     return () => clearTimeout(id);
   }, [spent]);
   const ended = live && (left === 0 || spent);
+  const fit = useFit(`${live}-${ended}-${ready}-${land}-${card?.t}`, 96);
   const sensor = useTilt(live && !ended, () => tap("hit"), () => tap("skip"));
   if (!go) {
     const me = players?.find((p) => p.id === view.who);
@@ -133,8 +134,8 @@ export function ForeheadPhase({ view, act, players }) {
       ${!live
         ? html`<div class="kj-count" key=${count}>${count}</div>`
         : ended
-          ? html`<div class="kj-name">${spent ? "Kraj!" : "Vreme!"}</div>`
-          : html`<div class="label kj-label">${card.c}</div><div class="kj-name" key=${room ? idx : view.card}>${card.t}</div>`}
+          ? html`<div class="kj-name" ref=${fit}>${spent ? "Kraj!" : "Vreme!"}</div>`
+          : html`<div class="label kj-label">${card.c}</div><div class="kj-name" ref=${fit} key=${room ? idx : view.card}>${card.t}</div>`}
     </div>
     <${TiltFlash} kind=${flash} />
   </div>

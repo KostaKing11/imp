@@ -1,5 +1,7 @@
 import { useEffect, useState } from "./lib.js";
 import { PALETTE } from "../shared/palette.js";
+import { GAMES } from "../shared/runner.js";
+import { CONTENT, newCategories, addNewCategories } from "../shared/content/index.js";
 
 const KEY = "krug.v1";
 const listeners = new Set();
@@ -41,15 +43,27 @@ export function toggleFav(id) {
   });
 }
 
+export function meetNewCategories(st) {
+  const seen = st.seenCats ?? {};
+  for (const g of GAMES) {
+    for (const o of g.options ?? []) {
+      const picked = o.type === "categories" && st.opts?.[g.id]?.[o.key];
+      if (Array.isArray(picked)) st.opts[g.id][o.key] = addNewCategories(o.source, picked, seen[o.source]);
+    }
+  }
+  st.seenCats = Object.fromEntries(Object.keys(CONTENT).filter((k) => Array.isArray(CONTENT[k])).map((k) => [k, newCategories(k)]).filter(([, list]) => list.length));
+  return st;
+}
+
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (raw && typeof raw === "object") {
       const base = DEFAULT();
-      return { ...base, ...raw, profile: { ...base.profile, ...raw.profile }, favs: Array.isArray(raw.favs) ? raw.favs : [] };
+      return meetNewCategories({ ...base, ...raw, profile: { ...base.profile, ...raw.profile }, favs: Array.isArray(raw.favs) ? raw.favs : [] });
     }
   } catch {}
-  return DEFAULT();
+  return meetNewCategories(DEFAULT());
 }
 
 export const store = { state: load() };
