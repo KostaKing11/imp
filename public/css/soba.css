@@ -107,6 +107,30 @@
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
   mask: radial-gradient(closest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
 }
+.w-stage:has(.with-ban) .w-dial {
+  --size: min(44vw, 21vh);
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .play .middle.watch {
+    gap: var(--s3);
+  }
+  .w-stage {
+    gap: var(--s3);
+  }
+  .w-dial {
+    --size: min(40vw, 20vh);
+  }
+  .w-stage:has(.with-ban) .w-dial {
+    --size: min(30vw, 14vh);
+  }
+  .w-card {
+    min-height: 76px;
+    padding: var(--s3);
+  }
+  .w-card .tb-ban li {
+    min-height: 32px;
+  }
+}
 .w-n {
   font-family: "Unbounded", sans-serif;
   font-weight: 800;
@@ -285,7 +309,7 @@
 @media (orientation: landscape) and (max-height: 540px) {
   .play .middle.watch {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     align-items: start;
     column-gap: var(--s5);
@@ -293,12 +317,70 @@
   .w-top {
     grid-column: 1 / -1;
   }
-  .w-dial {
-    --size: min(24vw, 40vh);
+  .w-dial,
+  .w-stage:has(.with-ban) .w-dial {
+    --size: min(20vw, 34vh);
+  }
+  .w-card {
+    flex: 1;
+    min-width: 0;
+    padding: var(--s3);
+  }
+  .w-card .pm-word {
+    font-size: clamp(19px, 3vw, 25px) !important;
+  }
+  .w-card .tb-ban {
+    gap: var(--s1);
+    margin-top: 0;
+  }
+  .w-card .tb-ban li {
+    min-height: 28px;
+    font-size: 13px;
+  }
+  .watch .pm-score {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+    margin: 0;
   }
   .w-stage {
     flex-direction: row;
     justify-content: center;
+  }
+  .dock .wrap:has(> .kj-btns) > .votes {
+    display: none;
+  }
+  .dock .wrap.tb-btns {
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+  .tb-btns .btn,
+  .tb-btns .btn:not(:last-child) {
+    height: 54px;
+  }
+  .tb-btns .btn:last-child {
+    grid-column: auto;
+  }
+  .play .pm-card.tb-card {
+    flex: none;
+    flex-direction: row;
+    min-height: 0;
+    padding: var(--s3) var(--s4);
+  }
+  .tb-card > .tb-word {
+    flex: 1;
+  }
+  .tb-card > .tb-word .pm-word {
+    font-size: clamp(20px, 3.4vw, 30px) !important;
+  }
+  .tb-card > .tb-ban {
+    flex: 1.5;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s1);
+  }
+  .tb-card > .tb-ban li {
+    min-height: 32px;
+    padding: var(--s1) var(--s2);
+    font-size: 14px;
   }
   .bomb.live {
     flex-direction: row;
