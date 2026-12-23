@@ -61,7 +61,7 @@ function Card({ card, over, turn }) {
   const fit = useFit(`${card?.word}-${over}`, 34);
   if (!turn.go) return null;
   if (over) return html`<div class="w-card" key="end"><div class="pm-word">Vreme!</div></div>`;
-  if (!card) return null;
+  if (!card) return turn.rival === false ? html`<div class="w-card" key="guess"><div class="pm-word">Pogađajte!</div></div>` : null;
   return html`<div class=${`w-card ${card.taboo ? "with-ban" : ""}`} key=${turn.at}>
     <div class="tb-word"><div class="pm-word" ref=${fit}>${card.word}</div></div>
     ${card.sub && html`<div class="w-sub">${card.sub}</div>`}
@@ -85,7 +85,7 @@ export function WatchPhase({ view, act, force, host, players, me, error }) {
       <div class="w-top">
         <${Avatar} name=${view.name} color=${actor?.color} off=${away} />
         <span class="w-name">${view.name}</span>
-        ${view.team && html`<span class="hd-team">${view.team.name}</span>`}
+        ${view.team && html`<span class="hd-team" style=${{ "--tc": view.team.color }}>${view.team.name}</span>`}
         <span class=${`hd-time ${view.go && sec <= 10 ? "low" : ""}`}>${clockText(sec)}</span>
       </div>
       <div class="w-stage">
@@ -106,7 +106,7 @@ export function WatchPhase({ view, act, force, host, players, me, error }) {
         ? html`<${Button} kind="secondary" icon="skip" onClick=${force}>Preskoči: ${view.name}</${Button}>`
         : view.foul
           ? html`<${Button} kind="danger" disabled=${!view.card || over} onClick=${foul}>Tabu!</${Button}>`
-          : html`<div class=${`w-next ${next.id === me ? "me" : ""}`}><${Avatar} name=${next.name} color=${next.color} /><span>${next.id === me ? "Ti si sledeći" : `Sledeći: ${next.name}`}</span></div>`}
+          : html`<div class=${`w-next ${next.id === me ? "me" : ""}`}><${Avatar} name=${next.name} color=${next.color} /><span>${next.id === me ? "Posle si ti" : `Posle: ${next.name}`}</span></div>`}
     </div></div>`}
   `;
 }

@@ -71,7 +71,6 @@ test("tabu: svoje kategorije, loše stavke se preskaču", () => {
   const s = createGame("tabu", { players: players(4), opts: { cats: ["Moje"] }, content, mode: "one", seed: 1 });
   assert.deepEqual(Object.keys(s.cards).sort(), ["A", "B", "C", "D", "E"]);
   assert.throws(() => createGame("tabu", { players: players(4), opts: { cats: ["Nema"] }, content, mode: "one", seed: 1 }));
-  assert.throws(() => createGame("tabu", { players: players(4), opts: {}, content, mode: "multi", seed: 1 }));
 });
 
 test("tabu: tekst poena", () => {

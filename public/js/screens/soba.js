@@ -99,7 +99,7 @@ function LobbyView({ net }) {
             (r, i) => html`<${BoardRow}
               key=${r.key}
               row=${r}
-              place=${scored ? 1 + rows.filter((x) => x.points > r.points).length : null}
+              place=${scored ? i + 1 : null}
               max=${most}
               delay=${i * 40}
               bar=${scored}

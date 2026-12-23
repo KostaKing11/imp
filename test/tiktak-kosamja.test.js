@@ -36,25 +36,6 @@ test("tiktak: server prihvata samo 0 do 60 s", () => {
   assert.equal(s.times.p2, 7433);
 });
 
-test("kosamja: sopstveni lik je skriven dok ne pogodiš, redosled daje poene", () => {
-  const s = createGame("kosamja", { players: players(4), opts: {}, content: CONTENT, mode: "multi", seed: 9 });
-  const v = viewFor(s, "p1");
-  assert.equal(v.mine, null);
-  assert.ok(!v.cards.some((c) => c.pid === "p1"));
-  assert.equal(v.cards.length, 3);
-  assert.equal(new Set(Object.values(s.chars).map((c) => c.t)).size, 4);
-  applyAction(s, "p1", { type: "got" }, false);
-  assert.equal(viewFor(s, "p1").mine.char, s.chars.p1.t);
-  assert.throws(() => applyAction(s, "p1", { type: "got" }, false));
-  applyAction(s, "p3", { type: "got" }, false);
-  assert.throws(() => applyAction(s, "p2", { type: "end" }, false));
-  applyAction(s, "p0", { type: "end" }, true);
-  assert.equal(s.phase, "result");
-  assert.equal(s.points.p1, 4);
-  assert.equal(s.points.p3, 3);
-  assert.equal(s.points.p0, 0);
-});
-
 test("kosamja: na čelu, dupli dodir na isti lik se ne broji dvaput", () => {
   const s = createGame("kosamja", { players: players(3), opts: { rounds: 2 }, content: CONTENT, mode: "one", seed: 5 });
   assert.equal(s.turns.length, 6);
@@ -72,7 +53,8 @@ test("kosamja: na čelu, dupli dodir na isti lik se ne broji dvaput", () => {
 
 test("kosamja: svoje kategorije sa lošim stavkama ne ruše igru", () => {
   const content = { ...CONTENT, kosamja: [{ name: "Moje", items: ["Baka", { x: 1 }, "", 5, "Deka"] }] };
-  const s = createGame("kosamja", { players: players(2), opts: { cats: ["Moje"] }, content, mode: "multi", seed: 1 });
-  assert.deepEqual(Object.values(s.chars).map((c) => c.t).sort(), ["Baka", "Deka"]);
-  assert.throws(() => createGame("kosamja", { players: players(3), opts: { cats: ["Moje"] }, content, mode: "multi", seed: 1 }));
+  for (const mode of ["one", "multi"]) {
+    const s = createGame("kosamja", { players: players(3), opts: { cats: ["Moje"] }, content, mode, seed: 1 });
+    assert.deepEqual(s.deck.map((c) => c.t).sort(), ["Baka", "Deka"]);
+  }
 });

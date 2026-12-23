@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Rooms } from "../shared/rooms.js";
-import { GAMES, gameById } from "../shared/runner.js";
+import { GAMES, gameById, expire } from "../shared/runner.js";
 import { makeRng } from "../shared/kit.js";
 import { botAction } from "./bot.js";
 
@@ -33,6 +33,12 @@ function playOut(rooms, conns, rng) {
     const host = conns.find((c) => c.room && c.you === c.room.hostId);
     const v = host.view;
     if (v.over) return v;
+    if (v.phase === "bomb" && rng() < 0.2) {
+      const room = rooms.rooms.get(host.room.code);
+      expire(room.state, Infinity);
+      rooms.broadcastViews(room);
+      continue;
+    }
     const actor = v.private
       ? conns.find((c) => c.view?.waiting?.includes(c.you))
       : conns.find((c) => c.view && !c.view.private && c.view.waiting?.includes(c.you)) ?? host;
