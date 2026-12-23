@@ -264,7 +264,7 @@ export function Home() {
   const room = n.room;
   const online = room?.players.filter((p) => p.online).length ?? 0;
   const count = multi ? (online > 1 ? online : null) : s.players.length || null;
-  const available = multi ? GAMES.filter((g) => !g.onePhoneOnly) : GAMES;
+  const available = GAMES;
   const fits = (g) => count == null || (count >= g.players.min && count <= g.players.max);
   const favs = s.favs ?? [];
   const isFav = (g) => favs.includes(g.id);

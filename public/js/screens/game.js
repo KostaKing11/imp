@@ -86,11 +86,12 @@ export function emptyCategories(game, opts, custom) {
   });
 }
 
-export function Rules({ game }) {
+export function Rules({ game, multi }) {
+  const list = (multi && game.roomRules) || game.rules;
   return html`<div class="section">
     <span class="label">Kako se igra</span>
     <div class="panel">
-      <ol class="rules">${game.rules.map((r) => html`<li>${r}</li>`)}</ol>
+      <ol class="rules">${list.map((r) => html`<li>${r}</li>`)}</ol>
       <div class="rule-pts"><${Icon} name="trophy" size="18" /><span>${awardRule(game.id)}</span></div>
     </div>
   </div>`;
@@ -173,10 +174,9 @@ export function GamePage({ id }) {
         <div class="gh-meta">
           <span class="gh-chip"><${Icon} name="users" size="16" />${rangeOf(game)} igrača</span>
           <span class="gh-chip">${catLabel(game.id)}</span>
-          ${game.onePhoneOnly && html`<span class="gh-chip"><${Icon} name="phone" size="16" />Jedan telefon</span>`}
         </div>
       </div>
-      <${Rules} game=${game} />
+      <${Rules} game=${game} multi=${multi} />
       ${(!multi || !room || isHost) && html`<${Options} game=${game} opts=${opts} custom=${s.custom} onChange=${setOpts} />`}
       ${multi && room && !isHost && html`<${Options} game=${game} opts=${draft} custom=${room.custom} onChange=${setDraft} />`}
     </div></div>

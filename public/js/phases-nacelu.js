@@ -59,13 +59,15 @@ export function useFit(dep, max = Infinity) {
 
 export function HeadPhase({ view, act, players }) {
   const guesser = players.find((p) => p.id === view.guesser);
-  const [stage, setStage] = useState("ready");
+  const room = !!view.live;
+  const resumed = room && view.go;
+  const [stage, setStage] = useState(resumed ? "play" : "ready");
   const [count, setCount] = useState(3);
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(view.at ?? 0);
   const [flash, setFlash] = useState(null);
-  const [left, setLeft] = useState(view.seconds);
-  const [hits, setHits] = useState(0);
-  const st = useRef({ stage: "ready", results: [], idx: 0, busy: false, armed: false, sent: false, end: 0 });
+  const [left, setLeft] = useState(resumed ? Math.ceil(view.left / 1000) : view.seconds);
+  const [hits, setHits] = useState(view.hits ?? 0);
+  const st = useRef({ stage: resumed ? "play" : "ready", results: [], idx: view.at ?? 0, busy: false, armed: false, sent: false, end: resumed ? Date.now() + view.left : 0 });
   const audio = useRef(null);
   const auto = useRef(false);
   const wake = useWakeLock();
@@ -84,7 +86,7 @@ export function HeadPhase({ view, act, players }) {
       if (s.sent) return;
       s.sent = true;
       leaveLandscape();
-      act({ type: "done", results: s.results });
+      act(room ? { type: "done" } : { type: "done", results: s.results });
     }, 1800);
   };
 
@@ -92,6 +94,7 @@ export function HeadPhase({ view, act, players }) {
     const s = st.current;
     if (s.stage !== "play" || s.busy) return;
     s.results.push({ i: s.idx, ok });
+    if (room) act({ type: "mark", i: s.idx, r: ok ? "hit" : "skip" });
     s.busy = true;
     s.armed = false;
     if (ok) setHits((h) => h + 1);
@@ -124,6 +127,7 @@ export function HeadPhase({ view, act, players }) {
       st.current.stage = "play";
       st.current.end = Date.now() + view.seconds * 1000;
       tone(audio, 988, 0.35);
+      if (room) act({ type: "go" });
       setStage("play");
       return;
     }
@@ -197,7 +201,7 @@ export function HeadPhase({ view, act, players }) {
       head=${html`<div class="tg-head">
         ${guesser && html`<${Avatar} name=${guesser.name} color=${guesser.color} size="l" />`}
         <div class="grow">
-          <div class="label">Potez ${view.turn} od ${view.turns}</div>
+          ${!room && html`<div class="label">Potez ${view.turn} od ${view.turns}</div>`}
           <div class="tg-name" style=${{ color: guesser?.color }}>${view.name}</div>
         </div>
         ${view.team && html`<span class="hd-team" style=${{ "--tc": view.team.color }}>${view.team.name}</span>`}
@@ -260,7 +264,7 @@ export function TeamsPhase({ view, act, host, players, error }) {
               return html`<button class=${`tm-p ${ti ? "tm-r" : ""}`} key=${pid} disabled=${!host} onClick=${() => act({ type: "move", pid })} aria-label=${`Prebaci ${p?.name ?? ""}`}>
                 <${Avatar} name=${p?.name ?? "?"} color=${p?.color} />
                 <span>${p?.name ?? "?"}</span>
-                <${Icon} name="back" />
+                ${host && html`<${Icon} name="back" />`}
               </button>`;
             })}
           </${TeamCol}>`,
@@ -268,11 +272,13 @@ export function TeamsPhase({ view, act, host, players, error }) {
       </div>
     </div>
     <div class="dock"><div class="wrap">
-      ${(error || !ok) && html`<div class="hint err">${error || (view.min > 1 ? `Bar ${view.min} igrača u timu` : "Svaki tim mora da ima igrača")}</div>`}
-      <div class="tm-btns">
-        <${Button} kind="secondary" disabled=${!host} onClick=${() => act({ type: "shuffle" })}>Izmešaj</${Button}>
-        <${Button} icon="play" disabled=${!host || !ok} onClick=${() => act({ type: "next" })}>Kreni</${Button}>
-      </div>
+      ${(error || (host && !ok)) && html`<div class="hint err">${error || (view.min > 1 ? `Bar ${view.min} igrača u timu` : "Svaki tim mora da ima igrača")}</div>`}
+      ${host
+        ? html`<div class="tm-btns">
+            <${Button} kind="secondary" onClick=${() => act({ type: "shuffle" })}>Izmešaj</${Button}>
+            <${Button} icon="play" disabled=${!ok} onClick=${() => act({ type: "next" })}>Kreni</${Button}>
+          </div>`
+        : html`<div class="hint">Domaćin deli timove.</div>`}
     </div></div>
   `;
 }

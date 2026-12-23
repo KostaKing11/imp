@@ -7,13 +7,15 @@ import { tone, useWakeLock, useFit } from "./phases-nacelu.js";
 
 export function MimePhase({ view, act, players }) {
   const actor = players.find((p) => p.id === view.actor);
-  const [stage, setStage] = useState("ready");
-  const [idx, setIdx] = useState(0);
-  const [left, setLeft] = useState(view.seconds);
-  const [hits, setHits] = useState(0);
-  const [skips, setSkips] = useState(0);
+  const room = !!view.live;
+  const resumed = room && view.go;
+  const [stage, setStage] = useState(resumed ? "play" : "ready");
+  const [idx, setIdx] = useState(view.at ?? 0);
+  const [left, setLeft] = useState(resumed ? Math.ceil(view.left / 1000) : view.seconds);
+  const [hits, setHits] = useState(view.hits ?? 0);
+  const [skips, setSkips] = useState(view.skipped ?? 0);
   const [pop, setPop] = useState(null);
-  const st = useRef({ stage: "ready", results: [], idx: 0, skips: 0, sent: false, end: 0, lock: 0 });
+  const st = useRef({ stage: resumed ? "play" : "ready", results: [], idx: view.at ?? 0, skips: view.skipped ?? 0, sent: false, end: resumed ? Date.now() + view.left : 0, lock: 0 });
   const audio = useRef(null);
   const wake = useWakeLock();
   const fit = useFit(`${stage}-${idx}`, 42);
@@ -28,7 +30,7 @@ export function MimePhase({ view, act, players }) {
     setTimeout(() => {
       if (s.sent) return;
       s.sent = true;
-      act({ type: "done", results: s.results });
+      act(room ? { type: "done" } : { type: "done", results: s.results });
     }, 1600);
   };
 
@@ -38,6 +40,7 @@ export function MimePhase({ view, act, players }) {
     if (!ok && s.skips >= view.skips) return;
     s.lock = Date.now() + 350;
     s.results.push({ i: s.idx, ok });
+    if (room) act({ type: "mark", i: s.idx, r: ok ? "hit" : "skip" });
     if (ok) setHits((h) => h + 1);
     else setSkips((++s.skips));
     setPop(ok ? "hit" : "skip");
@@ -73,6 +76,7 @@ export function MimePhase({ view, act, players }) {
     st.current.stage = "play";
     st.current.end = Date.now() + view.seconds * 1000;
     setStage("play");
+    if (room) act({ type: "go" });
   };
 
   const teamTag = html`<span class="hd-team" style=${{ "--tc": view.team.color }}>${view.team.name}</span>`;

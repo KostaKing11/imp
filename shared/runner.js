@@ -32,7 +32,6 @@ export function playerProblem(game, count) {
 export function createGame(gameId, { players, opts, content, memory = {}, mode, seed }) {
   const game = gameById(gameId);
   if (!game) throw new GameError("Nepoznata igra.");
-  if (mode === "multi" && game.onePhoneOnly) throw new GameError("Ova igra je samo za jedan telefon.");
   const problem = playerProblem(game, players.length);
   if (problem) throw new GameError(problem);
   const state = game.setup({ gameId, mode, players, opts: cleanOptions(game, opts), content, memory, rng: makeRng(seed) });
@@ -41,8 +40,16 @@ export function createGame(gameId, { players, opts, content, memory = {}, mode, 
   return state;
 }
 
-export function viewFor(state, pid) {
+function ownView(state, pid) {
   const v = gameById(state.game).view(state, pid);
+  if (state.mode !== "multi") return v;
+  if (v.private && !state.waiting.includes(pid)) return { phase: v.phase, private: true, waiting: v.waiting, waitText: v.waitText };
+  const left = v.timer > 0 ? Math.max(0, v.timer * 1000 - (Date.now() - state.phaseAt)) : v.left;
+  return { ...v, left, turnOf: state.turnOf };
+}
+
+export function viewFor(state, pid) {
+  const v = ownView(state, pid);
   return { ...v, step: state.step, phaseAt: state.phaseAt, game: state.game, over: state.over, points: state.over ? state.points : undefined, award: state.over ? matchAward(state) : undefined };
 }
 
@@ -53,16 +60,46 @@ export function applyAction(state, pid, action, host) {
   if (action.type === "force") {
     if (!host) throw new GameError("Samo domaćin.");
     if (state.over) return;
-    game.advance(state);
+    if (game.skip) game.skip(state);
+    else game.advance(state);
+    settle(state);
     return;
   }
   if (state.over) throw new GameError("Igra je gotova.");
   game.act(state, pid, action, host);
+  settle(state);
 }
 
-export function dropPlayer(state, pid) {
+function release(state, pid) {
   if (state.over || !state.waiting.includes(pid)) return false;
+  const game = gameById(state.game);
   state.waiting = state.waiting.filter((p) => p !== pid);
-  if (state.waiting.length === 0) gameById(state.game).advance(state);
+  if (state.waiting.length > 0) return true;
+  if (game.skip) game.skip(state);
+  else game.advance(state);
+  return true;
+}
+
+function settle(state) {
+  for (let k = 0; k < 500; k++) {
+    const pid = state.waiting.find((p) => state.gone?.includes(p));
+    if (pid == null || !release(state, pid)) return;
+  }
+}
+
+export function dropPlayer(state, pid, forGood = false) {
+  if (forGood && !state.gone?.includes(pid)) (state.gone ??= []).push(pid);
+  const moved = release(state, pid);
+  settle(state);
+  return moved;
+}
+
+export function expire(state, now = Date.now()) {
+  if (state.over || state.deadline == null || now < state.deadline) return false;
+  const game = gameById(state.game);
+  state.deadline = null;
+  if (game.expire) game.expire(state, now);
+  else game.advance(state);
+  settle(state);
   return true;
 }

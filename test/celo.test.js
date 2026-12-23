@@ -84,10 +84,6 @@ test("5 sekundi: odluka mora biti da ili ne, samo domaćin", () => {
   assert.equal(s.phase, "ready");
 });
 
-test("nove igre su samo za jedan telefon", () => {
-  for (const id of ["pevaj", "imitacija", "petsekundi"]) assert.ok(GAMES.find((g) => g.id === id).onePhoneOnly, id);
-});
-
 test("pevaj: W playlist ima najslušanije na početku i one češće dolaze prve", () => {
   const w = CONTENT.pevaj.find((c) => c.name === "W playlist");
   assert.ok(w && w.top > 0 && w.items.length > w.top);

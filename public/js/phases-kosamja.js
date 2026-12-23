@@ -1,60 +1,18 @@
 import { buzz } from "./haptic.js";
 import { html, useEffect, useRef, useState } from "./lib.js";
-import { Avatar, Button, Odo } from "./ui/kit.js";
+import { Button, Odo } from "./ui/kit.js";
 import { wantLandscape, leaveLandscape, useLandscape, useTilt, useForehead, isLandscape, RotateGate, askMotion } from "./orient.js";
 import { HIT, SKIP, END } from "./haptic.js";
 import { TiltGuide, TiltFlash } from "./forehead.js";
 import { tone, useWakeLock } from "./phases-nacelu.js";
 
-function useConfirm() {
-  const [armed, setArmed] = useState(null);
-  useEffect(() => {
-    if (!armed) return;
-    const id = setTimeout(() => setArmed(null), 2500);
-    return () => clearTimeout(id);
-  }, [armed]);
-  return [armed, (key, run) => (armed === key ? (setArmed(null), run()) : setArmed(key))];
-}
-
-export function KosamjaPhase({ view, act, host, players, error }) {
-  const [armed, confirm] = useConfirm();
-  const me = players.find((p) => p.id === view.me);
-  return html`
-    <div class="middle kj-room">
-      <div class=${`kj-me ${view.mine ? "open" : ""}`} style=${{ "--c": me?.color ?? "var(--accent)" }}>
-        <${Avatar} name=${me?.name ?? "?"} color=${me?.color ?? "#888"} size="l" />
-        <div class="grow">
-          <div class="label">${view.mine ? "Tvoj lik" : "Ti si"}</div>
-          <div class="kj-me-name">${view.mine ? view.mine.char : "???"}</div>
-        </div>
-        ${view.place && html`<span class="kj-place">${view.place}.</span>`}
-      </div>
-      <div class="kj-grid">
-        ${view.cards.map(
-          (c, i) => html`<div class=${`kj-tile ${c.place ? "done" : ""} ${c.out ? "out" : ""}`} key=${c.pid} style=${{ "--c": c.color, animationDelay: `${i * 45}ms` }}>
-            <div class="kj-who">
-              <${Avatar} name=${c.name} color=${c.color} />
-              <span class="grow">${c.name}</span>
-              ${c.place && html`<span class="kj-place">${c.place}.</span>`}
-            </div>
-            <div class="kj-char">${c.char}</div>
-            <div class="kj-cat">${c.cat}</div>
-          </div>`,
-        )}
-      </div>
-    </div>
-    <div class="dock"><div class="wrap">
-      ${(error || !view.canGuess) && html`<div class=${`hint ${error ? "err" : ""}`}>${error || (view.place ? `${view.place}. mesto. Sad samo odgovaraš sa da ili ne.` : "Odgovaraš sa da ili ne.")}</div>`}
-      ${view.canGuess && html`<${Button} onClick=${() => confirm("got", () => act({ type: "got" }))}>${armed === "got" ? "Sigurno? Dodirni opet" : "Pogodio/la sam"}</${Button}>`}
-      ${host && html`<${Button} kind="ghost" onClick=${() => confirm("end", () => act({ type: "end" }))}>${armed === "end" ? "Dodirni opet za kraj" : "Završi rundu"}</${Button}>`}
-    </div></div>
-  `;
-}
-
 export function ForeheadPhase({ view, act, players }) {
   const land = useLandscape();
-  const [go, setGo] = useState(false);
-  const [skipRot, setSkipRot] = useState(isLandscape);
+  const room = !!view.live;
+  const resumed = useRef(room && view.go).current;
+  const [idx, setIdx] = useState(view.at ?? 0);
+  const [go, setGo] = useState(resumed);
+  const [skipRot, setSkipRot] = useState(() => resumed || isLandscape());
   const ready = go && (land || skipRot);
   const audio = useRef(null);
   const wake = useWakeLock();
@@ -67,7 +25,7 @@ export function ForeheadPhase({ view, act, players }) {
     setSkipRot(isLandscape());
     setGo(true);
   };
-  const [count, setCount] = useState(3);
+  const [count, setCount] = useState(resumed ? 0 : 3);
   const auto = useRef(false);
   const placed = useForehead(!go || !ready || (count > 0 && auto.current));
   useEffect(() => {
@@ -88,8 +46,9 @@ export function ForeheadPhase({ view, act, players }) {
       setGo(false);
     }
   }, [placed]);
-  const [left, setLeft] = useState(view.seconds);
+  const [left, setLeft] = useState(resumed ? Math.ceil(view.left / 1000) : view.seconds);
   const [flash, setFlash] = useState(null);
+  const [hits, setHits] = useState(room ? view.hits : 0);
   const over = useRef(false);
   const last = useRef(0);
   const flashT = useRef(0);
@@ -105,7 +64,8 @@ export function ForeheadPhase({ view, act, players }) {
   const live = count <= 0;
   useEffect(() => {
     if (!live) return;
-    const end = Date.now() + view.seconds * 1000;
+    if (room && !resumed) act({ type: "go" });
+    const end = Date.now() + (resumed ? view.left : view.seconds * 1000);
     let after = null;
     const id = setInterval(() => {
       const l = Math.max(0, Math.ceil((end - Date.now()) / 1000));
@@ -115,7 +75,7 @@ export function ForeheadPhase({ view, act, players }) {
         clearInterval(id);
         buzz(END);
         tone(audio, 196, 0.7, "triangle");
-        after = setTimeout(() => act({ type: "timeup" }), 1400);
+        after = setTimeout(() => act({ type: room ? "done" : "timeup" }), 1400);
       }
     }, 200);
     return () => {
@@ -132,10 +92,21 @@ export function ForeheadPhase({ view, act, players }) {
     setFlash(type);
     clearTimeout(flashT.current);
     flashT.current = setTimeout(() => setFlash(null), 650);
-    act({ type, card: view.card });
+    if (!room) return act({ type, card: view.card });
+    act({ type: "mark", i: idx, r: type });
+    if (type === "hit") setHits((h) => h + 1);
+    setIdx(idx + 1);
   };
 
-  const ended = live && left === 0;
+  const card = room ? view.deck[idx] : { t: view.char, c: view.cat };
+  const spent = room && !card;
+  useEffect(() => {
+    if (!spent || over.current) return;
+    over.current = true;
+    const id = setTimeout(() => act({ type: "done" }), 1400);
+    return () => clearTimeout(id);
+  }, [spent]);
+  const ended = live && (left === 0 || spent);
   const sensor = useTilt(live && !ended, () => tap("hit"), () => tap("skip"));
   if (!go) {
     const me = players?.find((p) => p.id === view.who);
@@ -156,14 +127,14 @@ export function ForeheadPhase({ view, act, players }) {
     <div class="kj-top">
       <span>${view.name}</span>
       <span class=${`kj-clock ${live && left > 0 && left <= 10 ? "low" : ""}`}>${mm}:${ss}</span>
-      <span class="kj-score"><${Odo} value=${view.hits} /></span>
+      <span class="kj-score"><${Odo} value=${room ? hits : view.hits} /></span>
     </div>
     <div class="kj-stage">
       ${!live
         ? html`<div class="kj-count" key=${count}>${count}</div>`
         : ended
-          ? html`<div class="kj-name">Vreme!</div>`
-          : html`<div class="label kj-label">${view.cat}</div><div class="kj-name" key=${view.card}>${view.char}</div>`}
+          ? html`<div class="kj-name">${spent ? "Kraj!" : "Vreme!"}</div>`
+          : html`<div class="label kj-label">${card.c}</div><div class="kj-name" key=${room ? idx : view.card}>${card.t}</div>`}
     </div>
     <${TiltFlash} kind=${flash} />
   </div>

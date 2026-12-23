@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GAMES, createGame, viewFor, applyAction, dropPlayer, defaultOptions, matchAward } from "../shared/runner.js";
+import { GAMES, createGame, viewFor, applyAction, dropPlayer, expire, defaultOptions, matchAward } from "../shared/runner.js";
 import { CONTENT } from "../shared/content/index.js";
 import { makeRng, pick } from "../shared/kit.js";
 import { botAction } from "./bot.js";
@@ -19,8 +19,12 @@ function play(game, n, mode, seed, { force = false, drop = false } = {}) {
   let steps = 0;
   while (!s.over) {
     assert.ok(steps++ < 400, `${game.id} stuck in ${s.phase}`);
-    if (drop && s.waiting.length > 1 && rng() < 0.1) {
-      dropPlayer(s, s.waiting[0]);
+    if (drop && s.waiting.length > (s.turnOf ? 0 : 1) && rng() < 0.1) {
+      dropPlayer(s, s.waiting[0], rng() < 0.3 && (s.gone?.length ?? 0) < n - 2);
+      continue;
+    }
+    if (s.deadline != null && rng() < 0.15) {
+      expire(s, Infinity);
       continue;
     }
     if (force && rng() < 0.05) {
@@ -53,7 +57,7 @@ function play(game, n, mode, seed, { force = false, drop = false } = {}) {
 
 for (const game of GAMES) {
   test(`${game.id}: plays to the end in every mode and size`, () => {
-    const modes = game.onePhoneOnly ? ["one"] : game.multiOnly ? ["multi"] : ["one", "multi"];
+    const modes = ["one", "multi"];
     const max = Math.min(game.players.max, game.players.min + 6);
     for (const mode of modes) {
       for (let n = game.players.min; n <= max; n++) {

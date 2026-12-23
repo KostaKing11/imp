@@ -58,7 +58,7 @@ test("room flow: create, join, game, scores, again", () => {
   assert.equal(new Set(a.room.players.map((p) => p.color)).size, 4, "colors unique");
   rooms.handle(others[0], { t: "start" });
   assert.ok(others[0].errors.length, "non-host cannot start");
-  for (const game of GAMES.filter((g) => !g.onePhoneOnly && g.players.min <= 4 && g.players.max >= 4)) {
+  for (const game of GAMES.filter((g) => g.players.min <= 4 && g.players.max >= 4)) {
     rooms.handle(a, { t: "setGame", gameId: game.id, opts: {} });
     rooms.handle(a, { t: "start" });
     assert.equal(a.errors.length, 0, a.errors.join());

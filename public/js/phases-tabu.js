@@ -9,14 +9,16 @@ const TABU = [90, 60, 90, 60, 260];
 
 export function TabuPhase({ view, act, players }) {
   const actor = players.find((p) => p.id === view.actor);
-  const [stage, setStage] = useState("ready");
-  const [idx, setIdx] = useState(0);
-  const [left, setLeft] = useState(view.seconds);
-  const [hits, setHits] = useState(0);
-  const [tabus, setTabus] = useState(0);
-  const [skips, setSkips] = useState(0);
+  const room = !!view.live;
+  const resumed = room && view.go;
+  const [stage, setStage] = useState(resumed ? "play" : "ready");
+  const [idx, setIdx] = useState(view.at ?? 0);
+  const [left, setLeft] = useState(resumed ? Math.ceil(view.left / 1000) : view.seconds);
+  const [hits, setHits] = useState(view.hits ?? 0);
+  const [tabus, setTabus] = useState(view.fouls ?? 0);
+  const [skips, setSkips] = useState(view.skipped ?? 0);
   const [pop, setPop] = useState(null);
-  const st = useRef({ stage: "ready", results: [], idx: 0, skips: 0, sent: false, end: 0, lock: 0 });
+  const st = useRef({ stage: resumed ? "play" : "ready", results: [], idx: view.at ?? 0, skips: view.skipped ?? 0, sent: false, end: resumed ? Date.now() + view.left : 0, lock: 0 });
   const audio = useRef(null);
   const wake = useWakeLock();
   const fit = useFit(`${stage}-${idx}`, 40);
@@ -31,7 +33,7 @@ export function TabuPhase({ view, act, players }) {
     setTimeout(() => {
       if (s.sent) return;
       s.sent = true;
-      act({ type: "done", results: s.results });
+      act(room ? { type: "done" } : { type: "done", results: s.results });
     }, 1600);
   };
 
@@ -41,6 +43,7 @@ export function TabuPhase({ view, act, players }) {
     if (r === "skip" && s.skips >= view.skips) return;
     s.lock = Date.now() + 350;
     s.results.push({ i: s.idx, r });
+    if (room) act({ type: "mark", i: s.idx, r });
     if (r === "hit") setHits((h) => h + 1);
     else if (r === "tabu") setTabus((t) => t + 1);
     else setSkips(++s.skips);
@@ -73,12 +76,27 @@ export function TabuPhase({ view, act, players }) {
     return () => clearInterval(id);
   }, [stage]);
 
+  useEffect(() => {
+    const s = st.current;
+    if (!room || s.stage !== "play" || view.at <= s.idx) return;
+    s.idx = view.at;
+    s.lock = Date.now() + 350;
+    setTabus(view.fouls);
+    setPop("tabu");
+    setTimeout(() => setPop(null), 400);
+    buzz(TABU);
+    tone(audio, 150, 0.35, "sawtooth");
+    if (s.idx >= view.deck.length) return finish();
+    setIdx(s.idx);
+  }, [view.at]);
+
   const start = () => {
     wake();
     tone(audio, 988, 0.3);
     st.current.stage = "play";
     st.current.end = Date.now() + view.seconds * 1000;
     setStage("play");
+    if (room) act({ type: "go" });
   };
 
   const teamTag = html`<span class="hd-team" style=${{ "--tc": view.team.color }}>${view.team.name}</span>`;

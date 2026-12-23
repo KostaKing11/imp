@@ -1,4 +1,5 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, addPoints, freshOrder, markUsed, must } from "../kit.js";
+import { baseState, startPhase, nameOf, addPoints, freshOrder, markUsed, must } from "../kit.js";
+import { inRoom, openTurn, freshLive, liveAct, liveBase, liveBot, watchView, nextCan, nextUp } from "../uzivo.js";
 
 const COLOR = "#F72585";
 
@@ -9,15 +10,21 @@ export default {
   players: { min: 2, max: 16 },
   color: COLOR,
   rules: [
-    "Svako dobije poznatu ličnost ili lik. Svi vide tvoj, samo ti ne.",
+    "Kad si na redu, drži telefon na čelu. Svi vide lik na njemu, samo ti ne.",
     "Postavljaj pitanja na koja se odgovara sa da ili ne. Na primer: „Jesam li stvaran?“",
-    "U sobi: kad pogodiš, stisni dugme. Ko pre pogodi, više poena.",
-    "Na jednom telefonu: drži telefon na čelu i pogodi što više likova pre isteka vremena.",
+    "Pogodio? Nagni telefon napred. Hoćeš dalje? Nagni ga nazad.",
+    "Pogodi što više likova pre isteka vremena, pa telefon ide sledećem.",
+  ],
+  roomRules: [
+    "Kad si na redu, tvoj telefon ti ide na čelo. Svi znaju lik, samo ti ne.",
+    "Postavljaj pitanja na koja se odgovara sa da ili ne. Na primer: „Jesam li stvaran?“",
+    "Pogodio? Nagni telefon napred. Hoćeš dalje? Nagni ga nazad.",
+    "Ostali na svojim telefonima uživo vide koliko si pogodio. Kad istekne vreme, na redu je sledeći.",
   ],
   options: [
     { key: "cats", type: "categories", source: "kosamja", label: "Kategorije" },
-    { key: "seconds", type: "choice", label: "Vreme po igraču", note: "Na jednom telefonu", def: 90, choices: [[60, "1 min"], [90, "1,5 min"], [120, "2 min"], [180, "3 min"]] },
-    { key: "rounds", type: "choice", label: "Krugova", note: "Na jednom telefonu", def: 1, choices: [[1, "1"], [2, "2"], [3, "3"]] },
+    { key: "seconds", type: "choice", label: "Vreme po igraču", def: 90, choices: [[60, "1 min"], [90, "1,5 min"], [120, "2 min"], [180, "3 min"]] },
+    { key: "rounds", type: "choice", label: "Krugova", def: 1, choices: [[1, "1"], [2, "2"], [3, "3"]] },
   ],
 
   setup(ctx) {
@@ -26,19 +33,10 @@ export default {
     const cats = (ctx.content.kosamja ?? []).filter((c) => !opts.cats || opts.cats.includes(c.name));
     const all = cats.flatMap((c) => c.items.filter((t) => typeof t === "string" && t.trim()).map((t) => ({ t: t.trim().slice(0, 60), c: c.name })));
     const unique = [...new Map(all.map((x) => [x.t, x])).values()];
-    must(unique.length >= (ctx.mode === "multi" ? s.players.length : 1), "Uključi još kategorija.");
+    must(unique.length >= 1, "Uključi još kategorija.");
     const used = (ctx.memory.used ??= []);
     s.deck = freshOrder(rng, unique, used, (x) => x.t);
     s.players.forEach((p) => addPoints(s, p.id, 0));
-    if (ctx.mode === "multi") {
-      s.chars = {};
-      s.players.forEach((p, i) => (s.chars[p.id] = s.deck[i]));
-      markUsed(used, s.deck.slice(0, s.players.length).map((x) => x.t));
-      s.deck = [];
-      s.order = [];
-      startPhase(s, "guess", s.players.map((p) => p.id));
-      return s;
-    }
     const rounds = opts.rounds ?? 1;
     s.turns = [];
     for (let r = 0; r < rounds; r++) s.turns.push(...s.players.map((p) => p.id));
@@ -46,13 +44,20 @@ export default {
     s.at = 0;
     s.log = [];
     s.seconds = opts.seconds ?? 90;
-    startPhase(s, "ready");
+    if (inRoom(s)) startLive(s);
+    else startPhase(s, "ready");
     return s;
   },
 
   view(s, pid) {
     const base = { phase: s.phase, waiting: s.waiting };
-    if (s.phase === "guess") return { ...base, ...tableView(s, pid) };
+    if (s.phase === "live") {
+      const t = s.live;
+      if (pid === t.pid) return { ...base, ...liveBase(s, t, s.seconds), phase: "forehead", who: t.pid, name: nameOf(s, t.pid), deck: t.deck };
+      const card = t.deck[t.at];
+      return { ...base, ...watchView(s, t, s.seconds, { card: card && { word: card.t, sub: card.c } }) };
+    }
+    if (s.phase === "recap") return { ...base, ...recapView(s), ...nextCan(s, pid) };
     if (s.phase === "ready") return { ...base, ...readyView(s) };
     if (s.phase === "head") {
       const who = s.turns[s.turn];
@@ -64,14 +69,14 @@ export default {
   },
 
   act(s, pid, a, host) {
-    if (s.phase === "guess" && a.type === "got") {
-      must(isWaiting(s, pid));
-      s.order.push(pid);
-      if (finish(s, pid)) this.advance(s);
+    if (s.phase === "live") {
+      const done = liveAct(s, s.live, pid, a, { seconds: s.seconds });
+      must(done);
+      if (done === "done") this.advance(s);
       return;
     }
-    if (s.phase === "guess" && a.type === "end") {
-      must(host, "Samo domaćin završava rundu.");
+    if (s.phase === "recap" && a.type === "next") {
+      must(host || nextCan(s, pid).can, "Samo domaćin nastavlja.");
       this.advance(s);
       return;
     }
@@ -102,7 +107,12 @@ export default {
   },
 
   advance(s) {
-    if (s.phase === "guess") return concludeRoom(s);
+    if (s.phase === "live") {
+      if (!s.live.go) return nextLive(s);
+      closeLive(s);
+      return startPhase(s, "recap");
+    }
+    if (s.phase === "recap") return nextLive(s);
     if (s.phase === "ready") {
       s.log[s.turn] = { pid: s.turns[s.turn], hits: [], skips: [] };
       return startPhase(s, "head");
@@ -117,7 +127,7 @@ export default {
   },
 
   bot(view, rng) {
-    if (view.phase === "kosamja") return view.canGuess ? { type: "got" } : { type: "end" };
+    if (view.live) return liveBot(view, rng);
     if (view.phase === "forehead") {
       const r = rng();
       return r < 0.3 ? { type: "timeup" } : { type: r < 0.75 ? "hit" : "skip", card: view.card };
@@ -126,21 +136,43 @@ export default {
   },
 };
 
-function tableView(s, pid) {
-  const place = (id) => {
-    const i = s.order.indexOf(id);
-    return i < 0 ? null : i + 1;
-  };
-  const known = !isWaiting(s, pid);
+function startLive(s) {
+  const pid = s.turns[s.turn];
+  const size = Math.min(s.deck.length, Math.ceil(s.seconds / 3) + 10);
+  const deck = Array.from({ length: size }, (_, k) => s.deck[(s.at + k) % s.deck.length]);
+  s.log[s.turn] = { pid, hits: [], skips: [] };
+  s.live = { pid, deck, ...freshLive() };
+  openTurn(s, "live", pid);
+}
+
+function closeLive(s) {
+  const t = s.live;
+  const entry = s.log[s.turn];
+  for (const m of t.marks) (m.r === "hit" ? entry.hits : entry.skips).push(t.deck[m.i].t);
+  addPoints(s, t.pid, entry.hits.length);
+  const seen = Math.min(t.at + 1, t.deck.length);
+  if (s.memory) markUsed((s.memory.used ??= []), t.deck.slice(0, seen).map((c) => c.t));
+  s.at += seen;
+}
+
+function nextLive(s) {
+  s.turn++;
+  if (s.turn >= s.turns.length) return concludeHead(s);
+  return startLive(s);
+}
+
+function recapView(s) {
+  const e = s.log[s.turn];
+  const next = nextUp(s);
   return {
-    phase: "kosamja",
-    me: pid,
-    canGuess: isWaiting(s, pid),
-    place: place(pid),
-    mine: known && s.chars[pid] ? { char: s.chars[pid].t, cat: s.chars[pid].c } : null,
-    cards: s.players
-      .filter((p) => p.id !== pid)
-      .map((p) => ({ pid: p.id, name: p.name, color: p.color, char: s.chars[p.id].t, cat: s.chars[p.id].c, place: place(p.id), out: !isWaiting(s, p.id) && place(p.id) == null })),
+    phase: "info",
+    title: nameOf(s, e.pid),
+    big: hitsText(e.hits.length),
+    list: [
+      ...e.hits.map((w) => ({ label: w, tag: "Pogođeno", tagColor: "var(--good)" })),
+      ...e.skips.map((w) => ({ label: w, tag: "Dalje", tagColor: "var(--bad)" })),
+    ],
+    next: next ? `Sledeći: ${nameOf(s, next)}` : "Rezultati",
   };
 }
 
@@ -167,35 +199,6 @@ function hitsText(n) {
   if (d === 1 && h !== 11) return `${n} pogođen`;
   if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return `${n} pogođena`;
   return `${n} pogođenih`;
-}
-
-function concludeRoom(s) {
-  const n = s.players.length;
-  s.order.forEach((pid, i) => addPoints(s, pid, n - i));
-  const rest = s.players.filter((p) => !s.order.includes(p.id)).map((p) => p.id);
-  const ranked = [...s.order, ...rest];
-  const winners = s.order.length ? [s.order[0]] : [];
-  s.result = {
-    title: winners.length ? `Prvi pogodak: ${nameOf(s, winners[0])}` : "Niko nije pogodio",
-    tone: winners.length ? "win" : "neutral",
-    sub: rest.length && s.order.length ? `Nisu stigli: ${rest.map((p) => nameOf(s, p)).join(", ")}` : null,
-    list: ranked.map((pid) => {
-      const p = s.players.find((x) => x.id === pid);
-      const i = s.order.indexOf(pid);
-      return {
-        pid,
-        label: p.name,
-        color: p.color,
-        text: s.chars[pid].t,
-        tag: i < 0 ? "—" : `${i + 1}. mesto`,
-        tagColor: i < 0 ? "var(--muted)" : COLOR,
-        highlight: winners.includes(pid),
-      };
-    }),
-    winners,
-  };
-  s.over = true;
-  startPhase(s, "result");
 }
 
 function concludeHead(s) {

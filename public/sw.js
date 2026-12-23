@@ -1,4 +1,4 @@
-const CACHE = "krug-v38";
+const CACHE = "krug-v39";
 const BASE = new URL(self.registration.scope).pathname;
 const fresh = (path) => new Request(BASE + path, { cache: "no-cache" });
 

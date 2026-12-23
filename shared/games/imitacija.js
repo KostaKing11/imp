@@ -16,4 +16,10 @@ export default headGame({
     "Pogodio? Nagni telefon napred. Hoćeš dalje? Nagni ga nazad.",
     "Svaki pogođen pojam je poen. Kad istekne vreme, telefon ide sledećem.",
   ],
+  roomRules: [
+    "Kad si na redu, tvoj telefon ti ide na čelo. Svi znaju pojam, samo ti ne.",
+    "Ostali imitiraju zvukom i pokretom, bez ijedne reči.",
+    "Pogodio? Nagni telefon napred. Hoćeš dalje? Nagni ga nazad.",
+    "Ostali na svojim telefonima uživo vide koliko si pogodio. Kad istekne vreme, na redu je sledeći.",
+  ],
 });
