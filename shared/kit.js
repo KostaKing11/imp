@@ -25,7 +25,7 @@ export function enabledItems(categories, enabledNames) {
   return on.flatMap((c) => c.items);
 }
 
-const USED_CAP = 1500;
+const USED_CAP = 5000;
 
 export function markUsed(used, keys) {
   for (const key of keys) {
@@ -59,6 +59,28 @@ export function freshOrder(rng, items, used, keyOf = (x) => x, weightOf = null) 
   const age = new Map(used.map((k, i) => [k, i]));
   const stale = items.filter((x) => !freshKeys.has(keyOf(x))).sort((a, b) => (age.get(keyOf(a)) ?? -1) - (age.get(keyOf(b)) ?? -1));
   return [...(weightOf ? weightedShuffle(rng, fresh, weightOf) : shuffle(rng, fresh)), ...stale];
+}
+
+export function mixedOrder(rng, groups, used, keyOf = (x) => x) {
+  const order = freshOrder(rng, groups.flat(), used, keyOf);
+  const seen = new Set(used);
+  const groupOf = new Map(groups.flatMap((g, i) => g.map((x) => [x, i])));
+  const fresh = order.filter((x) => !seen.has(keyOf(x)));
+  const lines = groups.map(() => []);
+  fresh.forEach((x) => lines[groupOf.get(x)].push(x));
+  const next = lines.map(() => 0);
+  const weights = groups.map((g) => Math.sqrt(g.length));
+  const out = [];
+  let last = -1;
+  while (out.length < fresh.length) {
+    const open = lines.map((_, i) => i).filter((i) => next[i] < lines[i].length);
+    const others = open.filter((i) => i !== last);
+    const from = others.length ? others : open;
+    let roll = rng() * from.reduce((n, i) => n + weights[i], 0);
+    last = from.find((i) => (roll -= weights[i]) < 0) ?? from[from.length - 1];
+    out.push(lines[last][next[last]++]);
+  }
+  return [...out, ...order.slice(fresh.length)];
 }
 
 export function weightedShuffle(rng, list, weightOf) {

@@ -327,7 +327,7 @@
     padding: var(--s3);
   }
   .w-card .pm-word {
-    font-size: clamp(19px, 3vw, 25px) !important;
+    font-size: clamp(19px, 3vw, 25px);
   }
   .w-card .tb-ban {
     gap: var(--s1);

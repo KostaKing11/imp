@@ -31,8 +31,9 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
             const next = on.includes(name) ? on.filter((x) => x !== name) : [...on, name];
             set(o.key, next.length === names.length ? null : next);
           };
+          const all = on.length === names.length;
           return html`<div class="item" style=${{ flexDirection: "column", alignItems: "stretch", padding: "var(--s4) var(--s4)", gap: "var(--s3)" }} key=${o.key}>
-            <div class="row"><div class="grow" style=${{ fontWeight: 650 }}>${o.label}</div><span class="muted" style=${{ fontSize: "13px" }}><${Odo} value=${on.length} /> od ${names.length}</span></div>
+            <div class="row"><div class="grow"><div style=${{ fontWeight: 650 }}>${o.label}</div><div class="note"><${Odo} value=${on.length} /> od ${names.length}</div></div>${!readOnly && names.length > 12 && html`<button class="chip" onClick=${() => set(o.key, all ? [] : null)}>${all ? "Isključi sve" : "Uključi sve"}</button>`}</div>
             <div class="chips">
               ${names.map((name) => html`<button class=${`chip ${on.includes(name) ? "on" : ""}`} key=${name} disabled=${readOnly} onClick=${() => flip(name)}><span class="dot"></span>${name}</button>`)}
             </div>

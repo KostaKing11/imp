@@ -34,13 +34,13 @@ export function useWakeLock() {
   };
 }
 
-function fitText(el, max) {
+export function fitText(el, max) {
   const box = el?.parentElement;
   if (!el || !box) return;
   const longest = Math.max(4, ...el.textContent.split(/\s+/).map((p) => p.length));
-  let size = Math.min(max, innerWidth * 0.17, (innerWidth * 0.9) / (longest * 0.72), innerHeight * 0.34);
+  let size = Math.min(typeof max === "function" ? max() : max, innerWidth * 0.17, (innerWidth * 0.9) / (longest * 0.72), innerHeight * 0.34);
   el.style.fontSize = `${size}px`;
-  for (let k = 0; k < 14 && (el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > box.clientHeight); k++) {
+  for (let k = 0; k < 14 && (el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > box.clientHeight || box.scrollHeight > box.clientHeight + 1); k++) {
     size *= 0.9;
     el.style.fontSize = `${size}px`;
   }
