@@ -1,4 +1,4 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, playerOptions, enabledItems, freshItem, pick, must } from "../kit.js";
+import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, playerOptions, enabledItems, freshItem, pick, votesText, must } from "../kit.js";
 
 const COLOR = "#FFB020";
 const TIMERS = [[0, "Bez"], [60, "1 min"], [120, "2 min"], [180, "3 min"], [300, "5 min"]];
@@ -145,9 +145,4 @@ function conclude(s) {
 function votedTitle(ej, caught, who, s) {
   if (!ej) return "Niko nije izglasan";
   return `${nameOf(s, ej)} ${caught ? "je" : "nije"} ${who}`;
-}
-
-function votesText(n = 0) {
-  if (!n) return "";
-  return n === 1 ? "1 glas" : `${n} glasa`;
 }

@@ -1,4 +1,4 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, playerOptions, pick, randInt, must } from "../kit.js";
+import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, playerOptions, pick, randInt, votesText, must } from "../kit.js";
 
 const COLOR = "#4ADE80";
 const MAX_MS = 60000;
@@ -195,7 +195,7 @@ function conclude(s) {
       const parts = [formatMs(s.times[p.id])];
       if (goal != null && goal !== s.target) parts.push(`cilj ${goal} s`);
       if (best.includes(p.id)) parts.push("najprecizniji");
-      if (s.mode === "multi" && counts[p.id]) parts.push(counts[p.id] === 1 ? "1 glas" : `${counts[p.id]} glasa`);
+      if (s.mode === "multi" && counts[p.id]) parts.push(votesText(counts[p.id]));
       return {
         pid: p.id,
         label: p.name,

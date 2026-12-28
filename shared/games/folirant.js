@@ -1,4 +1,4 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, playerOptions, enabledItems, freshItem, pick, must } from "../kit.js";
+import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, playerOptions, enabledItems, freshItem, pick, votesText, must } from "../kit.js";
 
 const COLOR = "#4DA3FF";
 const TIMERS = [[0, "Bez"], [60, "1 min"], [120, "2 min"], [180, "3 min"]];
@@ -147,9 +147,4 @@ function conclude(s) {
   };
   s.over = true;
   startPhase(s, "result");
-}
-
-function votesText(n = 0) {
-  if (!n) return "";
-  return n === 1 ? "1 glas" : `${n} glasa`;
 }
