@@ -71,6 +71,8 @@ Svaki pogled ima `phase` i `waiting: state.waiting`. Privatni pogledi imaju `pri
   `{ phase:"result", title, tone:"win"|"lose"|"odd"|"neutral", bigLabel?, big?, sub?, list?: [row], meter?: {left,right,target,marks:[{value,color,label}]}, winners?: [pid] }`
 - `row`: `{ pid?, label, color?, text?, tag?, tagColor?, highlight? }`
 
+Uz `quiet: true` privatan pogled u sobi ne odaje ko kasni, nego samo koliko njih (`pending`).
+
 Pogled sme da ima i `waitText` (šta vide oni koji su završili dok čekaju ostale).
 
 ## Provera

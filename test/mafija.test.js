@@ -87,6 +87,17 @@ test("koga je Kupidon spojio ne stiže ni na jedan telefon dok neko od njih ne i
   same();
 });
 
+test("soba ne odaje da se čeka baš Kupidon", () => {
+  const s = start(8, { cupid: true }, { seed: 5 });
+  const [cupid] = withRole(s, "cupid");
+  for (const pid of ids(s)) if (pid !== cupid) applyAction(s, pid, { type: "ready" }, false);
+  for (const pid of ids(s)) {
+    const v = viewFor(s, pid);
+    assert.equal(v.pending, 1);
+    assert.deepEqual(v.waiting, pid === cupid ? [cupid] : []);
+  }
+});
+
 test("spojeni ispadaju zajedno, ostali sami", () => {
   const s = start(8, { cupid: true }, { seed: 2 });
   const [a, b, c] = withRole(s, "civil");

@@ -270,7 +270,7 @@ function NetPlay({ net }) {
     ${ask === "host" &&
     html`<${Sheet} title="Domaćin" onClose=${() => setAsk(null)}>
       <div class="stack">
-        ${view?.waiting?.length > 0 &&
+        ${(view?.pending ?? view?.waiting?.length) > 0 &&
         html`<${Button} kind="secondary" icon="skip" onClick=${() => {
           force();
           setAsk(null);

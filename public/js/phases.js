@@ -291,7 +291,8 @@ function beep(ref, freq, dur, type = "sine") {
 export function WaitScreen({ view, players, me }) {
   const waiting = new Set(view.waiting ?? []);
   const total = players.length;
-  const done = players.filter((p) => !waiting.has(p.id)).length;
+  const quiet = view.pending != null;
+  const done = quiet ? total - view.pending : players.filter((p) => !waiting.has(p.id)).length;
   const meDone = !waiting.has(me);
   const left = total - done;
   return html`<div class="middle wait">
@@ -304,11 +305,11 @@ export function WaitScreen({ view, players, me }) {
     <div class="wait-bar"><i style=${{ "--v": done / Math.max(1, total) }}></i></div>
     <div class="wait-grid">
       ${players.map((p, i) => {
-        const ready = !waiting.has(p.id);
+        const ready = quiet || !waiting.has(p.id);
         return html`<div class=${`wait-p ${ready ? "ready" : ""}`} key=${p.id} style=${{ "--c": p.color, animationDelay: `${i * 40}ms` }}>
           <div class="wait-av">
             <${Avatar} name=${p.name} color=${p.color} size="l" />
-            ${ready && html`<span class="wait-check"><${Icon} name="check" /></span>`}
+            ${ready && !quiet && html`<span class="wait-check"><${Icon} name="check" /></span>`}
           </div>
           <div class="wait-name">${p.id === me ? "Ti" : p.name}</div>
         </div>`;

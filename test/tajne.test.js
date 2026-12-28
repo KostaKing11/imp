@@ -78,7 +78,7 @@ for (const game of GAMES) {
           }
           for (const pid of ids(s)) {
             const v = viewFor(s, pid);
-            if (v.private && !s.waiting.includes(pid)) assert.deepEqual(Object.keys(v).filter((x) => v[x] != null && !["phase", "private", "waiting", "waitText", "step", "phaseAt", "game", "over"].includes(x)), []);
+            if (v.private && !s.waiting.includes(pid)) assert.deepEqual(Object.keys(v).filter((x) => v[x] != null && !["phase", "private", "waiting", "waitText", "pending", "step", "phaseAt", "game", "over"].includes(x)), []);
           }
           const pid = s.waiting.length ? pick(rng, s.waiting) : "p0";
           applyAction(s, pid, unique(botAction(game, viewFor(s, pid), rng)), pid === "p0");

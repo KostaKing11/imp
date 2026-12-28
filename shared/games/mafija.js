@@ -63,7 +63,7 @@ export default {
 
   view(s, pid) {
     const base = { phase: s.phase, waiting: s.waiting };
-    if (s.phase === "card") return { ...base, private: true, card: card(s, pid), link: s.roles[pid] === "cupid" ? linkPick(s) : undefined };
+    if (s.phase === "card") return { ...base, private: true, quiet: idsWith(s, "cupid").length > 0, card: card(s, pid), link: s.roles[pid] === "cupid" ? linkPick(s) : undefined };
     if (s.phase === "play") {
       return {
         ...base,
