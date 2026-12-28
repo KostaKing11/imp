@@ -227,3 +227,116 @@ test("bez Dame nasleđuje samo Kupidon", () => {
   assert.ok(viewFor(s, "p0").lines.includes("Kad ispadne poslednji mafijaš, mafija postaje Kupidon."));
   assert.ok(!viewFor(s, "p0").lines.some((l) => l.includes("Dama")));
 });
+
+const allLose = (s) => {
+  assert.equal(s.over, true);
+  assert.equal(s.result.title, "Svi su umrli");
+  assert.deepEqual(s.result.winners, []);
+  assert.deepEqual(matchAward(s), {});
+  assert.ok(ids(s).every((p) => !s.points?.[p]));
+};
+
+test("Sveštenik je isključen dok ga neko ne uključi i ne staje u najmanju partiju", () => {
+  assert.equal(defaultOptions(GAME).priest, false);
+  for (let n = 4; n <= GAME.players.max; n++) {
+    assert.equal(withRole(start(n, {}), "priest").length, 0);
+    const opts = { ...defaultOptions(GAME), priest: true };
+    const s = start(n, opts, { seed: n });
+    const count = withRole(s, "priest").length;
+    assert.equal(count, n >= 5 ? 1 : 0);
+    assert.equal(GAME.unfit(opts, n).includes("priest"), count === 0);
+    assert.ok(withRole(s, "civil").length >= 1);
+  }
+});
+
+test("kad ispadne sveštenik, igra se odmah završava i niko ne dobija poene", () => {
+  for (const mode of ["one", "multi"]) {
+    const s = start(8, { priest: true, jester: true }, { seed: 3, mode });
+    const [priest] = withRole(s, "priest");
+    deal(s);
+    assert.equal(viewFor(s, "p0").next, "Ko ispada?");
+    fall(s, priest);
+    const v = viewFor(s, "p1");
+    assert.equal(v.big, "Svi su umrli");
+    assert.equal(v.sub, `${nameOf(s, priest)} je sveštenik.`);
+    assert.equal(v.next, "Otkrij uloge");
+    applyAction(s, "p0", { type: "next" }, true);
+    allLose(s);
+  }
+});
+
+test("ko god drugi ispadne, igra ide dalje i ništa ne odaje ko je sveštenik", () => {
+  const base = start(10, { mafia: 2, priest: true, jester: true }, { seed: 6 });
+  const [priest] = withRole(base, "priest");
+  const screens = ids(base).filter((p) => p !== priest).map((pid) => {
+    const s = start(10, { mafia: 2, priest: true, jester: true }, { seed: 6 });
+    deal(s);
+    const before = viewFor(s, "p1");
+    fall(s, pid);
+    assert.equal(viewFor(s, "p1").big, `Ispada ${nameOf(s, pid)}`);
+    assert.equal(viewFor(s, "p1").sub, undefined);
+    applyAction(s, "p0", { type: "next" }, true);
+    const after = viewFor(s, "p1");
+    assert.deepEqual(after.lines, before.lines);
+    assert.equal(after.next, "Ko ispada?");
+    return after.lines;
+  });
+  for (const lines of screens) for (const line of lines) assert.ok(!line.includes(nameOf(base, priest)));
+});
+
+test("dok igra traje, samo sveštenik i narator znaju ko je sveštenik", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = start(12, { ...FULL, priest: true }, { seed });
+    const [priest] = withRole(s, "priest");
+    const [narrator] = withRole(s, "narrator");
+    assert.equal(viewFor(s, priest).card.big, "SVEŠTENIK");
+    assert.ok(viewFor(s, narrator).card.lines.includes(`${nameOf(s, priest)}: Sveštenik`));
+    for (const pid of ids(s)) if (pid !== priest && pid !== narrator) assert.ok(!/sveštenik/i.test(JSON.stringify(viewFor(s, pid))));
+  }
+});
+
+test("spojen sa sveštenikom povlači ga sa sobom, pa umiru svi", () => {
+  for (const first of ["priest", "civil"]) {
+    const s = start(10, { cupid: true, priest: true }, { seed: 4 });
+    const [priest] = withRole(s, "priest");
+    const [civil] = withRole(s, "civil");
+    deal(s, [priest, civil]);
+    fall(s, first === "priest" ? priest : civil);
+    const v = viewFor(s, "p1");
+    assert.equal(v.big, "Svi su umrli");
+    assert.ok(v.sub.startsWith("Ispadaju ") && v.sub.endsWith(`${nameOf(s, priest)} je sveštenik.`));
+    applyAction(s, "p0", { type: "next" }, true);
+    allLose(s);
+  }
+});
+
+test("kad par ispadne, telefon i dalje čeka sveštenika", () => {
+  const s = start(10, { cupid: true, priest: true }, { seed: 4 });
+  const [priest] = withRole(s, "priest");
+  const [a, b] = withRole(s, "civil");
+  deal(s, [a, b]);
+  fall(s, a);
+  applyAction(s, "p0", { type: "next" }, true);
+  const v = viewFor(s, "p0");
+  assert.equal(v.next, "Ko ispada?");
+  assert.ok(!v.lines.some((l) => l.startsWith("Kupidon je spojio")));
+  assert.ok(v.lines.includes("Kad ispadne sveštenik, umiru svi i niko ne pobeđuje."));
+  fall(s, priest);
+  applyAction(s, "p0", { type: "next" }, true);
+  allLose(s);
+});
+
+test("Niko kao pobednik postoji samo uz sveštenika, a grad i sveštenik pobeđuju zajedno", () => {
+  const end = (opts, side) => {
+    const s = start(8, opts, { seed: 2 });
+    deal(s);
+    applyAction(s, "p0", { type: opts.priest ? "end" : "next" }, true);
+    if (side) applyAction(s, "p0", { type: "pick", choice: side }, true);
+    return s;
+  };
+  assert.ok(!viewFor(end({}), "p0").options.some((o) => o.id === "none"));
+  assert.throws(() => end({}, "none"));
+  allLose(end({ priest: true }, "none"));
+  const won = end({ priest: true }, "town");
+  assert.equal(matchAward(won)[withRole(won, "priest")[0]], 1);
+});

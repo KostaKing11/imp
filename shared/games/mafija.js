@@ -7,11 +7,12 @@ const ROLES = {
   police: { name: "Policajac", color: "#5B8CFF", desc: "Svake noći pokaži na jednog igrača i saznaćeš da li je zao. Iskoristi to da usmeriš glasanje, ali se ne otkrivaj." },
   doctor: { name: "Doktor", color: "#2EC4B6", desc: "Svake noći izaberi igrača kog štitiš. Ako ga mafija napadne, preživeće. Možeš da štitiš i sebe." },
   jester: { name: "Džoker", color: "#B57BFF", desc: "Pobeđuješ sam: navuci grad da izglasa TEBE. Budi sumnjiv, ali ne previše očigledno." },
+  priest: { name: "Sveštenik", color: "#F4C542", desc: "Igraš za grad. Kad ispadneš, noću ili na glasanju, umiru svi i niko ne pobeđuje. Zato moraš da preživiš." },
   narrator: { name: "Narator", color: "#A0AEC0", desc: "Ti ne igraš, ti vodiš igru. Uspavaj grad, budi noćne uloge jednu po jednu i pričaj priču svakog dana." },
   civil: { name: "Građanin", color: "#3DDC97", desc: "Nemaš posebnu moć. Prati šta se dešava danju, raspravljaj i pomozi da se mafija izglasa." },
 };
 
-const SPECIALS = ["doctor", "police", "lady", "cupid", "jester"];
+const SPECIALS = ["doctor", "police", "lady", "cupid", "jester", "priest"];
 
 const NIGHT = [
   ["lady", "Dama se budi i bira koga posećuje. Tom igraču moć te noći ne radi."],
@@ -33,6 +34,7 @@ export default {
     "Grad pobeđuje kad nestane mafije. Mafija pobeđuje kad nadbroji grad.",
     "Kupidon na početku tajno spoji dvoje. Kad neko ispadne, izaberite ga u telefonu: ako je spojen, ispada i drugo.",
     "Kad igra Kupidon, mafija se nasleđuje: posle poslednjeg mafijaša mafija postaje Kupidon, a posle njega Dama. Grad tad pobeđuje tek kad svi oni ispadnu.",
+    "Kad ispadne sveštenik, noću ili na glasanju, umiru svi i niko ne pobeđuje. Ko god ispadne, izaberite ga u telefonu.",
   ],
   options: [
     { key: "mafia", type: "stepper", label: "Mafijaša", min: 1, max: 4, def: 1 },
@@ -41,6 +43,7 @@ export default {
     { key: "police", type: "toggle", label: "Policajac", note: "Noću proverava ko je zao", def: true },
     { key: "doctor", type: "toggle", label: "Doktor", note: "Noću štiti jednog igrača", def: true },
     { key: "jester", type: "toggle", label: "Džoker", note: "Pobeđuje ako ga izglasaju", def: false },
+    { key: "priest", type: "toggle", label: "Sveštenik", note: "Kad ispadne, umiru svi", def: false },
     { key: "narrator", type: "toggle", label: "Narator", note: "Vodi igru, od 5 igrača", def: false },
   ],
 
@@ -77,7 +80,7 @@ export default {
     if (s.phase === "fall") {
       return { ...base, phase: "pick", group: true, can: isNarrator(s, pid), prompt: "Ko ispada?", options: aliveOptions(s), skip: "Niko" };
     }
-    if (s.phase === "fallen") return { ...base, phase: "info", ...fallenView(s), can: isNarrator(s, pid), next: "Dalje" };
+    if (s.phase === "fallen") return { ...base, phase: "info", ...fallenView(s), can: isNarrator(s, pid), next: allDead(s) ? "Otkrij uloge" : "Dalje" };
     if (s.phase === "winner") {
       return { ...base, phase: "pick", group: true, prompt: "Ko je pobedio?", options: winnerOptions(s), button: "Otkrij uloge" };
     }
@@ -127,6 +130,10 @@ export default {
   advance(s) {
     if (s.phase === "card") return startPhase(s, "play");
     if (s.phase === "play") return startPhase(s, "winner");
+    if (s.phase === "fallen" && allDead(s)) {
+      s.side = "none";
+      return conclude(s);
+    }
     if (s.phase === "fall" || s.phase === "fallen") return startPhase(s, "play");
     if (s.phase === "winner") return conclude(s);
   },
@@ -180,12 +187,20 @@ function aliveOptions(s) {
   return playerOptions(s, [...idsWith(s, "narrator"), ...s.out]);
 }
 
-function tracksFalls(s) {
+function pairAlive(s) {
   return !!s.pair && !s.pair.some((p) => s.out.includes(p));
 }
 
+function tracksFalls(s) {
+  return pairAlive(s) || inPlay(s, "priest");
+}
+
+function allDead(s) {
+  return s.fallen.some((p) => s.roles[p] === "priest");
+}
+
 function fell(s, pid) {
-  const partner = s.pair.includes(pid) ? s.pair.find((p) => p !== pid) : null;
+  const partner = s.pair?.includes(pid) ? s.pair.find((p) => p !== pid) : null;
   s.fallen = partner ? [pid, partner] : [pid];
   s.out.push(...s.fallen);
   startPhase(s, "fallen");
@@ -197,9 +212,11 @@ function pairNames(s, pair) {
 
 function fallenView(s) {
   const together = s.fallen.length === 2;
+  const who = together ? `Ispadaju ${pairNames(s, s.fallen)}` : `Ispada ${pairAlive(s) ? "samo " : ""}${nameOf(s, s.fallen[0])}`;
+  if (allDead(s)) return { fallen: s.fallen, big: "Svi su umrli", sub: `${together ? `${who}. ` : ""}${namesWith(s, "priest")[0]} je sveštenik.` };
   return {
     fallen: s.fallen,
-    big: together ? `Ispadaju ${pairNames(s, s.fallen)}` : `Ispada samo ${nameOf(s, s.fallen[0])}`,
+    big: who,
     sub: together ? "Kupidon ih je spojio." : undefined,
   };
 }
@@ -245,7 +262,8 @@ function nightLines(s) {
     "Noć: svi zatvore oči, grad spava.",
     ...night,
     "Dan: svi se bude, čuju ko je stradao, raspravljaju i izglasaju jednog igrača.",
-    ...(tracksFalls(s) ? ["Kupidon je spojio dvoje: kad jedno ispadne, ispada i drugo."] : []),
+    ...(pairAlive(s) ? ["Kupidon je spojio dvoje: kad jedno ispadne, ispada i drugo."] : []),
+    ...(inPlay(s, "priest") ? ["Kad ispadne sveštenik, umiru svi i niko ne pobeđuje."] : []),
     ...endLines(s),
   ];
 }
@@ -266,10 +284,11 @@ const SIDES = {
   town: { label: "Grad", color: "#3DDC97", title: "Grad je pobedio", points: 1 },
   mafia: { label: "Mafija", color: "#E5383B", title: "Mafija je pobedila", points: 2 },
   jester: { label: "Džoker", color: "#B57BFF", title: "Džoker je pobedio", points: 3 },
+  none: { label: "Niko", color: "#F4C542", title: "Svi su umrli", points: 0 },
 };
 
 function winnerOptions(s) {
-  const sides = ["town", "mafia", ...(idsWith(s, "jester").length ? ["jester"] : [])];
+  const sides = ["town", "mafia", ...(idsWith(s, "jester").length ? ["jester"] : []), ...(inPlay(s, "priest") ? ["none"] : [])];
   return sides.map((id) => ({ id, label: SIDES[id].label }));
 }
 

@@ -7,7 +7,7 @@ const WIN_RULES = {
   imp: "Imposter 2, pomoćnik 1 ako ga ne izglasaju, nevini po 1 kad uhvate impostera, džoker 3 samo ako njega izglasaju.",
   uljez: "Uljez 2 ako pobegne, ostali po 1 kad ga uhvate.",
   folirant: "Folirant 2 ako pobegne, ostali po 1 kad ga uhvate.",
-  mafija: "Mafija, dama i Kupidon po 2, grad po 1, džoker 3. Narator 0.",
+  mafija: "Mafija, dama i Kupidon po 2, grad po 1, džoker 3. Narator 0. Kad ispadne sveštenik, svi 0.",
   blef: "Ko pogodi šta drugi ima, dobija 1.",
   tiktak: "Uljez 2 ako pobegne, ostali po 1 kad ga uhvate. Najbliži svom vremenu još 1.",
   spijun: "Svake runde: špijun 2 ako pobedi, ostali po 1 kad ga uhvate.",
