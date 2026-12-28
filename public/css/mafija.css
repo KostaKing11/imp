@@ -14,6 +14,12 @@
   .flip.with-role {
     max-height: 58vh;
   }
+  .card-lines.many {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .card-lines.many:has(> :nth-child(17)) ~ .role-box {
+    display: none;
+  }
 }
 .ln-pair,
 .fl {
