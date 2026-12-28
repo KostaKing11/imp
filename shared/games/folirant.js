@@ -7,7 +7,7 @@ export default {
   id: "folirant",
   name: "Folirant",
   tagline: "Svi odgovaraju na isto pitanje. Jedan ne zna da nije.",
-  players: { min: 3, max: 20 },
+  players: { min: 3, max: 30 },
   color: COLOR,
   rules: [
     "Svako tajno dobije pitanje i napiše kratak odgovor.",

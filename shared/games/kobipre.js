@@ -6,7 +6,7 @@ export default {
   id: "kobipre",
   name: "Ko bi pre?",
   tagline: "Tajno uperi prst. Pogodi koga će uperiti svi.",
-  players: { min: 3, max: 20 },
+  players: { min: 3, max: 30 },
   color: COLOR,
   rules: [
     "Svako pitanje počinje sa „Ko bi pre…?“ i svako tajno izabere jednog igrača. Može i sebe.",

@@ -24,7 +24,7 @@ export default {
   id: "mafija",
   name: "Mafija",
   tagline: "Telefon deli uloge, a grad se brani naglas.",
-  players: { min: 4, max: 20 },
+  players: { min: 4, max: 30 },
   color: "#9D4EDD",
   rules: [
     "Svako tajno vidi svoju ulogu. Mafijaši znaju jedni druge.",

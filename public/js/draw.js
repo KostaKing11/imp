@@ -29,4 +29,4 @@ export function spinTo(from, target, n, minSteps) {
 }
 
 export const rangeOf = (game) =>
-  game.players.max >= 20 ? `${game.players.min}+` : game.players.min === game.players.max ? `${game.players.min}` : `${game.players.min}–${game.players.max}`;
+  game.players.max >= 30 ? `${game.players.min}+` : game.players.min === game.players.max ? `${game.players.min}` : `${game.players.min}–${game.players.max}`;

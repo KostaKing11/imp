@@ -7,7 +7,7 @@ export default {
   id: "odgovori",
   name: "Najbolji odgovor",
   tagline: "Svi pišu, niko ne zna čije je čije. Najjači odgovor nosi.",
-  players: { min: 3, max: 20 },
+  players: { min: 3, max: 30 },
   color: COLOR,
   rules: [
     "Svi dobiju istu temu i tajno napišu kratak odgovor. Što smešnije, to bolje.",
