@@ -159,7 +159,7 @@ export function InfoPhase({ view, act, host, players, error }) {
   const starter = view.starter ? players.find((p) => p.id === view.starter) : null;
   return html`
     ${view.boom && html`<${BoomIntro} />`}
-    <div class="middle" style=${{ justifyContent: view.list?.length ? "flex-start" : "center" }}>
+    <div class=${`middle ${view.alt && host ? "two-btns" : ""}`} style=${{ justifyContent: view.list?.length ? "flex-start" : "center" }}>
       ${view.coin && html`<${Coin} side=${view.coin} />`}
       <div class=${`center ${view.coin ? "after-coin" : ""}`}>
         ${view.fallen && html`<${Fallen} ids=${view.fallen} players=${players} />`}

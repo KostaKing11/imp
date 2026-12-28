@@ -135,6 +135,18 @@
     opacity: 0;
   }
 }
+@media (orientation: portrait) {
+  .two-btns {
+    padding-bottom: 72px;
+  }
+}
+@media (max-width: 350px) {
+  .opts:not(.text) .opt {
+    gap: var(--s2);
+    padding: var(--s2);
+    font-size: 14px;
+  }
+}
 @media (orientation: landscape) and (max-height: 540px) {
   .ln-pair,
   .fl {
