@@ -8,11 +8,12 @@ const ROLES = {
   doctor: { name: "Doktor", color: "#2EC4B6", desc: "Svake noći izaberi igrača kog štitiš. Ako ga mafija napadne, preživeće. Možeš da štitiš i sebe." },
   jester: { name: "Džoker", color: "#B57BFF", desc: "Pobeđuješ sam: navuci grad da izglasa TEBE. Budi sumnjiv, ali ne previše očigledno." },
   priest: { name: "Sveštenik", color: "#F4C542", desc: "Igraš za grad. Kad ispadneš, noću ili na glasanju, umiru svi i niko ne pobeđuje. Zato moraš da preživiš." },
+  sava: { name: "Sava Komnenović", color: "#4CC9F0", desc: "Igraš za grad. Jednom dnevno pogledaj nekog pravo u oči i reci „Pogledao sam te“. Taj igrač odmah ispada." },
   narrator: { name: "Narator", color: "#A0AEC0", desc: "Ti ne igraš, ti vodiš igru. Uspavaj grad, budi noćne uloge jednu po jednu i pričaj priču svakog dana." },
   civil: { name: "Građanin", color: "#3DDC97", desc: "Nemaš posebnu moć. Prati šta se dešava danju, raspravljaj i pomozi da se mafija izglasa." },
 };
 
-const SPECIALS = ["doctor", "police", "lady", "cupid", "jester", "priest"];
+const SPECIALS = ["doctor", "police", "lady", "cupid", "jester", "priest", "sava"];
 
 const NIGHT = [
   ["lady", "Dama se budi i bira koga posećuje. Tom igraču moć te noći ne radi."],
@@ -35,6 +36,7 @@ export default {
     "Kupidon na početku tajno spoji dvoje. Kad neko ispadne, izaberite ga u telefonu: ako je spojen, ispada i drugo.",
     "Kad igra Kupidon, mafija se nasleđuje: posle poslednjeg mafijaša mafija postaje Kupidon, a posle njega Dama. Grad tad pobeđuje tek kad svi oni ispadnu.",
     "Kad ispadne sveštenik, noću ili na glasanju, umiru svi i niko ne pobeđuje. Ko god ispadne, izaberite ga u telefonu.",
+    "Sava Komnenović jednom dnevno pogleda nekog i kaže „Pogledao sam te“. Taj igrač odmah ispada, bez glasanja.",
   ],
   options: [
     { key: "mafia", type: "stepper", label: "Mafijaša", min: 1, max: 4, def: 1 },
@@ -44,6 +46,7 @@ export default {
     { key: "doctor", type: "toggle", label: "Doktor", note: "Noću štiti jednog igrača", def: true },
     { key: "jester", type: "toggle", label: "Džoker", note: "Pobeđuje ako ga izglasaju", def: false },
     { key: "priest", type: "toggle", label: "Sveštenik", note: "Kad ispadne, umiru svi", def: false },
+    { key: "sava", type: "toggle", label: "Sava Komnenović", note: "Koga pogleda, ispada", def: false },
     { key: "narrator", type: "toggle", label: "Narator", note: "Vodi igru, od 5 igrača", def: false },
   ],
 
@@ -262,6 +265,7 @@ function nightLines(s) {
     "Noć: svi zatvore oči, grad spava.",
     ...night,
     "Dan: svi se bude, čuju ko je stradao, raspravljaju i izglasaju jednog igrača.",
+    ...(inPlay(s, "sava") ? ["Koga Sava Komnenović danju pogleda, taj odmah ispada. Sme jednog dnevno."] : []),
     ...(pairAlive(s) ? ["Kupidon je spojio dvoje: kad jedno ispadne, ispada i drugo."] : []),
     ...(inPlay(s, "priest") ? ["Kad ispadne sveštenik, umiru svi i niko ne pobeđuje."] : []),
     ...endLines(s),

@@ -340,3 +340,53 @@ test("Niko kao pobednik postoji samo uz sveštenika, a grad i sveštenik pobeđu
   const won = end({ priest: true }, "town");
   assert.equal(matchAward(won)[withRole(won, "priest")[0]], 1);
 });
+
+test("Sava je isključen dok ga neko ne uključi, a uz sveštenika traži bar 6 igrača", () => {
+  assert.equal(defaultOptions(GAME).sava, false);
+  for (let n = 4; n <= GAME.players.max; n++) {
+    assert.equal(withRole(start(n, {}), "sava").length, 0);
+    for (const priest of [false, true]) {
+      const opts = { ...defaultOptions(GAME), priest, sava: true };
+      const s = start(n, opts, { seed: n });
+      const count = withRole(s, "sava").length;
+      assert.equal(count, n >= (priest ? 6 : 5) ? 1 : 0);
+      assert.equal(GAME.unfit(opts, n).includes("sava"), count === 0);
+      assert.ok(withRole(s, "civil").length >= 1);
+    }
+  }
+});
+
+test("dok igra traje, samo Sava i narator znaju ko je Sava", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = start(12, { ...FULL, priest: true, sava: true }, { seed });
+    const [sava] = withRole(s, "sava");
+    const [narrator] = withRole(s, "narrator");
+    assert.equal(viewFor(s, sava).card.big, "SAVA KOMNENOVIĆ");
+    assert.ok(viewFor(s, narrator).card.lines.includes(`${nameOf(s, sava)}: Sava Komnenović`));
+    for (const pid of ids(s)) if (pid !== sava && pid !== narrator) assert.ok(!/komnenović/i.test(JSON.stringify(viewFor(s, pid))));
+    deal(s, withRole(s, "civil").concat(withRole(s, "doctor")).slice(0, 2));
+    for (const line of viewFor(s, "p0").lines) assert.ok(!line.includes(nameOf(s, sava)));
+  }
+});
+
+test("Sava sam ne traži ništa novo u telefonu i pobeđuje sa gradom", () => {
+  const s = start(8, { sava: true }, { seed: 5 });
+  deal(s);
+  const v = viewFor(s, "p0");
+  assert.equal(v.next, "Kraj igre");
+  assert.ok(v.lines.some((l) => l.startsWith("Koga Sava Komnenović")));
+  applyAction(s, "p0", { type: "next" }, true);
+  applyAction(s, "p0", { type: "pick", choice: "town" }, true);
+  assert.equal(matchAward(s)[withRole(s, "sava")[0]], 1);
+});
+
+test("koga Sava pogleda ispada kao i svako drugi, pa sveštenik povlači sve", () => {
+  const s = start(10, { cupid: true, priest: true, sava: true }, { seed: 4 });
+  const [priest] = withRole(s, "priest");
+  const [sava] = withRole(s, "sava");
+  deal(s, [priest, sava]);
+  fall(s, sava);
+  assert.equal(viewFor(s, "p1").big, "Svi su umrli");
+  applyAction(s, "p0", { type: "next" }, true);
+  allLose(s);
+});
