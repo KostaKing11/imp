@@ -2,8 +2,8 @@ import { addPoints, baseState, startPhase, finish, isWaiting, nameOf, playerOpti
 
 const ROLES = {
   mafia: { name: "Mafija", color: "#E5383B", evil: true, desc: "Svake noći se probudi sa ostalim mafijašima i tiho izaberite žrtvu. Danju glumi nevinog i sve poriči. Pobeđuješ kad mafija nadbroji grad." },
-  lady: { name: "Dama", color: "#F15BB5", evil: true, desc: "Radiš za mafiju. Svake noći poseti jednog igrača, te noći njegova moć ne radi. Pobeđuješ sa mafijom.", heir: "Kad ispadnu i mafija i Kupidon, ti postaješ mafija i biraš i žrtvu." },
-  cupid: { name: "Kupidon", color: "#FF8A5C", evil: true, desc: "Radiš za mafiju. Tajno spoji dvoje, možeš i sebe: kad jedno ispadne, ispada i drugo. Kad ispadne poslednji mafijaš, ti postaješ mafija i biraš žrtvu. Pobeđuješ sa mafijom." },
+  lady: { name: "Dama", color: "#F15BB5", evil: true, desc: "Radiš za mafiju. Svake noći poseti jednog igrača, te noći njegova moć ne radi. Pobeđuješ sa mafijom.", heir: "Kad ispadnu i mafija i Kupidon, ti postaješ mafija." },
+  cupid: { name: "Kupidon", color: "#FF8A5C", evil: true, desc: "Radiš za mafiju. Tajno spoji dvoje, možeš i sebe: kad jedno ispadne, ispada i drugo. Kad ispadne poslednji mafijaš, ti postaješ mafija. Pobeđuješ sa mafijom." },
   police: { name: "Policajac", color: "#5B8CFF", desc: "Svake noći pokaži na jednog igrača i saznaćeš da li je zao. Iskoristi to da usmeriš glasanje, ali se ne otkrivaj." },
   doctor: { name: "Doktor", color: "#2EC4B6", desc: "Svake noći izaberi igrača kog štitiš. Ako ga mafija napadne, preživeće. Možeš da štitiš i sebe." },
   jester: { name: "Džoker", color: "#B57BFF", desc: "Pobeđuješ sam: navuci grad da izglasa TEBE. Budi sumnjiv, ali ne previše očigledno." },
