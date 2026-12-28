@@ -21,8 +21,8 @@ function fall(s, pid) {
 }
 
 test("Kupidon ulazi samo kad je uključen i kad grad ostaje veći od mafije", () => {
-  for (let n = 4; n <= 20; n++) {
-    for (let mafia = 1; mafia <= 4; mafia++) {
+  for (let n = 4; n <= GAME.players.max; n++) {
+    for (let mafia = 1; mafia <= 8; mafia++) {
       for (const lady of [false, true]) {
         for (const narrator of [false, true]) {
           const opts = { ...defaultOptions(GAME), mafia, lady, narrator, cupid: true };
@@ -389,4 +389,33 @@ test("koga Sava pogleda ispada kao i svako drugi, pa sveštenik povlači sve", (
   assert.equal(viewFor(s, "p1").big, "Svi su umrli");
   applyAction(s, "p0", { type: "next" }, true);
   allLose(s);
+});
+
+test("do 8 mafijaša, a mala ekipa ih dobija manje i grad uvek kreće veći", () => {
+  assert.equal(GAME.options.find((o) => o.key === "mafia").max, 8);
+  const extras = { lady: true, cupid: true, jester: true, priest: true, sava: true, narrator: true };
+  for (let n = 4; n <= GAME.players.max; n++) {
+    for (const more of [{}, extras]) {
+      const s = start(n, { mafia: 8, ...more }, { seed: n });
+      const count = (...roles) => roles.reduce((sum, r) => sum + withRole(s, r).length, 0);
+      const evil = count("mafia", "lady", "cupid");
+      const playing = n - count("narrator");
+      assert.equal(count("mafia"), Math.min(8, Math.floor((playing - 1) / 2)));
+      assert.ok(evil < playing - evil, `${n}: ${evil} protiv ${playing - evil}`);
+    }
+  }
+});
+
+test("svih 8 mafijaša vide jedni druge i dobijaju po 2", () => {
+  const s = start(30, { mafia: 8, lady: true, cupid: true, priest: true, sava: true, narrator: true }, { seed: 7 });
+  const gang = withRole(s, "mafia");
+  assert.equal(gang.length, 8);
+  for (const pid of gang) {
+    const line = viewFor(s, pid).card.lines[0];
+    for (const other of gang) assert.equal(line.split(/[:,] /).includes(nameOf(s, other)), other !== pid);
+  }
+  deal(s, withRole(s, "civil").slice(0, 2));
+  applyAction(s, "p0", { type: "end" }, true);
+  applyAction(s, "p0", { type: "pick", choice: "mafia" }, true);
+  assert.deepEqual(gang.map((p) => matchAward(s)[p]), gang.map(() => 2));
 });

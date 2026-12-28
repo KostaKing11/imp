@@ -39,7 +39,7 @@ export default {
     "Sava Komnenović jednom dnevno pogleda nekog i kaže „Pogledao sam te“. Taj igrač odmah ispada, bez glasanja.",
   ],
   options: [
-    { key: "mafia", type: "stepper", label: "Mafijaša", min: 1, max: 4, def: 1 },
+    { key: "mafia", type: "stepper", label: "Mafijaša", min: 1, max: 8, def: 1 },
     { key: "lady", type: "toggle", label: "Dama", note: "Radi za mafiju i blokira moći", def: false },
     { key: "cupid", type: "toggle", label: "Kupidon", note: "Spaja dvoje i nasleđuje mafiju", def: false },
     { key: "police", type: "toggle", label: "Policajac", note: "Noću proverava ko je zao", def: true },
