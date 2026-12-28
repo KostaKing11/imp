@@ -41,9 +41,10 @@ export function createGame(gameId, { players, opts, content, memory = {}, mode, 
 }
 
 function ownView(state, pid) {
-  const v = gameById(state.game).view(state, pid);
-  if (state.mode !== "multi") return v;
-  if (v.private && !state.waiting.includes(pid)) return { phase: v.phase, private: true, waiting: v.waiting, waitText: v.waitText };
+  const raw = gameById(state.game).view(state, pid);
+  if (state.mode !== "multi") return raw;
+  const v = raw.private && raw.quiet ? { ...raw, waiting: state.waiting.filter((p) => p === pid), pending: state.waiting.length } : raw;
+  if (v.private && !state.waiting.includes(pid)) return { phase: v.phase, private: true, waiting: v.waiting, waitText: v.waitText, pending: v.pending };
   const left = v.timer > 0 ? Math.max(0, v.timer * 1000 - (Date.now() - state.phaseAt)) : v.left;
   return { ...v, left, turnOf: state.turnOf };
 }

@@ -1,0 +1,171 @@
+.ln-pair,
+.fl {
+  --av: 84px;
+}
+.play .ln-in .avatar.xl,
+.play .fl .avatar.xl {
+  width: var(--av);
+  height: var(--av);
+  font-size: calc(var(--av) * 0.4);
+}
+.ln {
+  justify-content: flex-start;
+  padding-top: var(--s1);
+}
+.ln-title {
+  margin: 0;
+  text-align: center;
+  font-size: 24px;
+}
+.ln-pair,
+.fl {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--s2);
+}
+.ln-seat {
+  width: 104px;
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+}
+.ln-seat > span {
+  max-width: 100%;
+  height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 650;
+}
+.ln-empty,
+.ln-in,
+.ln-heart {
+  height: var(--av);
+}
+.ln-empty {
+  width: var(--av);
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.ln-in {
+  animation: ln-in 0.32s var(--ease-spring) both;
+}
+.ln-heart {
+  width: 64px;
+  display: grid;
+  place-items: center;
+}
+.ln-heart svg {
+  width: 60px;
+  height: 60px;
+  opacity: 0.35;
+  transform: scale(0.82);
+  transition: transform 0.36s var(--ease-spring), opacity 0.2s;
+}
+.ln-pair.full .ln-heart svg {
+  opacity: 1;
+  transform: none;
+}
+.ln-opts:has(.opt.on) .opt:not(.on) {
+  opacity: 1;
+}
+.ln-opts:has(.opt.on ~ .opt.on) .opt:not(.on) {
+  opacity: 0.62;
+}
+@keyframes ln-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.fl {
+  align-items: center;
+  height: 96px;
+  margin-bottom: var(--s4);
+}
+.fl > * {
+  height: var(--av);
+}
+.fl-heart {
+  width: 64px;
+  display: grid;
+  place-items: center;
+}
+.fl-heart svg {
+  width: 64px;
+  height: 64px;
+}
+.fl-a {
+  animation: ln-in 0.36s var(--ease-spring) both;
+}
+.fl.both .fl-a {
+  animation: ln-in 0.36s var(--ease-spring) both, fl-join-a 0.42s 0.5s var(--ease-out) backwards;
+}
+.fl-heart {
+  animation: fl-heart 0.46s 0.62s var(--ease-spring) both;
+}
+.fl-b {
+  animation: fl-b 0.46s 0.56s var(--ease-out) both;
+}
+.fl ~ .h-xl,
+.fl ~ .dim {
+  animation: rise 0.42s 0.86s var(--ease-out) both;
+}
+.fl ~ .dim {
+  animation-delay: 1s;
+}
+@keyframes fl-join-a {
+  from {
+    transform: translateX(78px);
+  }
+}
+@keyframes fl-heart {
+  from {
+    transform: scale(0.2) rotate(-18deg);
+    opacity: 0;
+  }
+}
+@keyframes fl-b {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+}
+@media (orientation: portrait) {
+  .two-btns {
+    padding-bottom: 72px;
+  }
+}
+@media (max-width: 350px) {
+  .opts:not(.text) .opt {
+    gap: var(--s2);
+    padding: var(--s2);
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .ln-pair,
+  .fl {
+    --av: 60px;
+  }
+  .fl {
+    height: 64px;
+    margin-bottom: var(--s2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ln-in,
+  .fl > *,
+  .fl.both .fl-a,
+  .fl ~ .h-xl,
+  .fl ~ .dim {
+    animation: none;
+  }
+}
+.panel .item .note.unfit {
+  color: var(--bad);
+}

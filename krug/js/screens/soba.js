@@ -124,7 +124,7 @@ function LobbyView({ net }) {
                 <div class="panel"><div class="empty">Domaćin bira igru.</div></div>
                 <${Button} kind="secondary" small icon="sparkle" onClick=${() => go("home")}>Predloži igru</${Button}>
               </div>`}
-        ${game && !host && html`<${Options} game=${game} opts=${room.opts} custom=${room.custom} readOnly onChange=${() => {}} />`}
+        ${game && !host && html`<${Options} game=${game} opts=${room.opts} custom=${room.custom} count=${room.players.filter((p) => p.online).length} readOnly onChange=${() => {}} />`}
       </div>
 
     </div></div>
@@ -270,7 +270,7 @@ function NetPlay({ net }) {
     ${ask === "host" &&
     html`<${Sheet} title="Domaćin" onClose=${() => setAsk(null)}>
       <div class="stack">
-        ${view?.waiting?.length > 0 &&
+        ${(view?.pending ?? view?.waiting?.length) > 0 &&
         html`<${Button} kind="secondary" icon="skip" onClick=${() => {
           force();
           setAsk(null);

@@ -15,6 +15,7 @@ import { HeadPhase, TeamsPhase } from "./phases-nacelu.js";
 import { MimePhase } from "./phases-pantomima.js";
 import { TabuPhase } from "./phases-tabu.js";
 import { RushPhase } from "./phases-petsekundi.js";
+import { Fallen, LinkPhase } from "./phases-mafija.js";
 
 function Dock({ children, hint, err }) {
   return html`<div class="dock"><div class="wrap">
@@ -23,14 +24,18 @@ function Dock({ children, hint, err }) {
   </div></div>`;
 }
 
-export function CardPhase({ view, act }) {
+export function CardPhase(props) {
+  const { view, act } = props;
   const [seen, setSeen] = useState(false);
+  const [linking, setLinking] = useState(false);
+  useLayoutEffect(toTop, [linking]);
+  if (linking) return html`<${LinkPhase} ...${props} />`;
   return html`
     <div class="middle">
       <${FlipCard} card=${view.card} onSeen=${() => setSeen(true)} />
     </div>
     <${Dock}>
-      <${Button} disabled=${!seen} onClick=${() => act({ type: "ready" })}>Važi, sakrij kartu</${Button}>
+      <${Button} disabled=${!seen} onClick=${() => (view.link ? setLinking(true) : act({ type: "ready" }))}>${view.link ? "Spoji dvoje" : "Važi, sakrij kartu"}</${Button}>
     </${Dock}>
   `;
 }
@@ -94,7 +99,7 @@ export function WritePhase({ view, act, error }) {
 export function PickPhase({ view, act, host, error }) {
   const [choice, setChoice] = useState(undefined);
   const textual = view.options.some((o) => !o.color);
-  const canAct = view.group ? host : true;
+  const canAct = view.group ? host || view.can : true;
   return html`
     <div class="middle" style=${{ justifyContent: "flex-start", paddingTop: "var(--s1)" }}>
       ${view.card && html`<${CardFace} card=${view.card} />`}
@@ -154,9 +159,10 @@ export function InfoPhase({ view, act, host, players, error }) {
   const starter = view.starter ? players.find((p) => p.id === view.starter) : null;
   return html`
     ${view.boom && html`<${BoomIntro} />`}
-    <div class="middle" style=${{ justifyContent: view.list?.length ? "flex-start" : "center" }}>
+    <div class=${`middle ${view.alt && host ? "two-btns" : ""}`} style=${{ justifyContent: view.list?.length ? "flex-start" : "center" }}>
       ${view.coin && html`<${Coin} side=${view.coin} />`}
       <div class=${`center ${view.coin ? "after-coin" : ""}`}>
+        ${view.fallen && html`<${Fallen} ids=${view.fallen} players=${players} />`}
         ${view.title && html`<div class="label">${view.title}</div>`}
         ${starter && html`<div style=${{ margin: "var(--s4) 0 var(--s2)", display: "flex", justifyContent: "center" }}><${Avatar} name=${starter.name} color=${starter.color} size="xl" /></div>`}
         ${view.big && html`<h1 class="h-xl" style=${{ marginTop: "var(--s2)" }}>${view.big}</h1>`}
@@ -169,6 +175,7 @@ export function InfoPhase({ view, act, host, players, error }) {
     </div>
     <${Dock} err=${error} hint=${may ? null : view.hint ?? "Domaćin nastavlja."}>
       ${may && html`<${Button} onClick=${() => act({ type: "next" })}>${view.next ?? "Dalje"}</${Button}>`}
+      ${host && view.alt && html`<${Button} kind="secondary" onClick=${() => act({ type: view.alt.type })}>${view.alt.label}</${Button}>`}
     </${Dock}>
   `;
 }
@@ -284,7 +291,8 @@ function beep(ref, freq, dur, type = "sine") {
 export function WaitScreen({ view, players, me }) {
   const waiting = new Set(view.waiting ?? []);
   const total = players.length;
-  const done = players.filter((p) => !waiting.has(p.id)).length;
+  const quiet = view.pending != null;
+  const done = quiet ? total - view.pending : players.filter((p) => !waiting.has(p.id)).length;
   const meDone = !waiting.has(me);
   const left = total - done;
   return html`<div class="middle wait">
@@ -297,11 +305,11 @@ export function WaitScreen({ view, players, me }) {
     <div class="wait-bar"><i style=${{ "--v": done / Math.max(1, total) }}></i></div>
     <div class="wait-grid">
       ${players.map((p, i) => {
-        const ready = !waiting.has(p.id);
+        const ready = quiet || !waiting.has(p.id);
         return html`<div class=${`wait-p ${ready ? "ready" : ""}`} key=${p.id} style=${{ "--c": p.color, animationDelay: `${i * 40}ms` }}>
           <div class="wait-av">
             <${Avatar} name=${p.name} color=${p.color} size="l" />
-            ${ready && html`<span class="wait-check"><${Icon} name="check" /></span>`}
+            ${ready && !quiet && html`<span class="wait-check"><${Icon} name="check" /></span>`}
           </div>
           <div class="wait-name">${p.id === me ? "Ti" : p.name}</div>
         </div>`;
