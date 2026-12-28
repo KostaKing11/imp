@@ -22,7 +22,7 @@ export default {
   ],
   options: [
     { key: "cats", type: "categories", source: "words", label: "Kategorije" },
-    { key: "imposters", type: "stepper", label: "Impostera", min: 1, max: 3, def: 1 },
+    { key: "imposters", type: "stepper", label: "Impostera", min: 1, max: 6, def: 1 },
     { key: "hint", type: "toggle", label: "Imposter dobija trag", def: true },
     { key: "jester", type: "toggle", label: "Džoker", note: "Pobeđuje ako ga izglasaju", def: false },
     { key: "helper", type: "toggle", label: "Pomoćnik", note: "Zna impostera i pomaže mu", def: false },
