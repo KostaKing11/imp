@@ -10,6 +10,11 @@
     max-height: 62vh;
   }
 }
+@media (orientation: landscape) and (max-height: 540px) {
+  .flip.with-role {
+    max-height: 58vh;
+  }
+}
 .ln-pair,
 .fl {
   --av: 84px;
