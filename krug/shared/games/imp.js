@@ -1,4 +1,4 @@
-import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, playerOptions, enabledItems, freshItem, pick, shuffle, must } from "../kit.js";
+import { baseState, startPhase, finish, isWaiting, nameOf, tally, addPoints, playerOptions, enabledItems, freshItem, pick, shuffle, votesText, must } from "../kit.js";
 import { sameWord } from "../words.js";
 
 const ROLES = {
@@ -205,9 +205,4 @@ function conclude(s) {
   };
   s.over = true;
   startPhase(s, "result");
-}
-
-function votesText(n = 0) {
-  if (!n) return "";
-  return n === 1 ? "1 glas" : `${n} glasa`;
 }
