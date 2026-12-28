@@ -23,6 +23,7 @@ export default {
   skip?(state) -> void,
   expire?(state, now) -> void,
   bot?(view, rng) -> action | null,
+  unfit?(opts, n) -> [ključ],
 }
 ```
 
@@ -52,6 +53,7 @@ Svaki pogled ima `phase` i `waiting: state.waiting`. Privatni pogledi imaju `pri
   `{ phase:"card", private:true, card }`
 - `card` objekat (koristi se i u drugim fazama kao `card`):
   `{ title?, big, sub?, tone: "good"|"bad"|"odd"|"neutral", lines?: [string], role?: {name, desc, color}, meter?: {left, right, target} }`
+  Uz `link: { options, button }` igrač posle karte bira dvoje, a akcija nosi i `pair: [pid, pid]` (Kupidon u Mafiji).
 - `write` (privatno, akcija `{type:"write", values:[string], mark?: index}`):
   `{ phase:"write", private:true, card?, prompt, fields:[{label?, placeholder?, max?}], mark?: {label}, button, waitText? }`
   `mark` = igrač dodirom označi jedno od polja (npr. koja tvrdnja je laž).
@@ -64,7 +66,7 @@ Svaki pogled ima `phase` i `waiting: state.waiting`. Privatni pogledi imaju `pri
   `{ phase:"dilema", private:true, title?, prompt, sub?, options:[{id,label,color?}], or?: "ili", guess?: {prompt}, button }`
 - `info` (zajedničko, domaćin šalje `{type:"next"}`):
   `{ phase:"info", title, big?, sub?, lines?: [string], list?: [row], timer?: sekunde, starter?: pid, meter?, next: "tekst dugmeta", can?: true, hint? }`
-  `can` = i ovaj igrač sme da pritisne dugme, ne samo domaćin.
+  `can` = i ovaj igrač sme da pritisne dugme, ne samo domaćin (važi i za `pick` sa `group`). `alt: { label, type }` = drugo, tiše dugme koje vidi samo domaćin. `fallen: [pid]` ili `[pid, pid]` = ko ispada, dvoje je spojeno srcem.
 - `result` (zajedničko, kraj):
   `{ phase:"result", title, tone:"win"|"lose"|"odd"|"neutral", bigLabel?, big?, sub?, list?: [row], meter?: {left,right,target,marks:[{value,color,label}]}, winners?: [pid] }`
 - `row`: `{ pid?, label, color?, text?, tag?, tagColor?, highlight? }`

@@ -16,8 +16,9 @@ export function categoryNames(source, custom) {
   return [...(CONTENT[source] ?? []), ...(custom?.[source] ?? [])].map((c) => c.name);
 }
 
-export function Options({ game, opts, custom, onChange, readOnly }) {
+export function Options({ game, opts, custom, onChange, readOnly, count }) {
   if (!game.options?.length) return null;
+  const unfit = (count >= game.players.min && game.unfit?.(opts, count)) || [];
   const set = (key, v) => !readOnly && onChange({ ...opts, [key]: v });
   return html`<div class="section">
     <span class="label">Podešavanja</span>
@@ -53,7 +54,7 @@ export function Options({ game, opts, custom, onChange, readOnly }) {
         return html`<div class="item" key=${o.key}>
           <div class="grow">
             <div style=${{ fontWeight: 650 }}>${o.label}</div>
-            ${o.note && html`<div class="note">${o.note}</div>`}
+            ${unfit.includes(o.key) ? html`<div class="note unfit">Treba više igrača</div>` : o.note && html`<div class="note">${o.note}</div>`}
           </div>
           ${o.type === "toggle" && html`<${Toggle} on=${!!v} label=${o.label} onChange=${(x) => set(o.key, x)} />`}
           ${o.type === "stepper" && html`<${Stepper} value=${v} min=${o.min} max=${o.max} onChange=${(x) => set(o.key, x)} />`}
@@ -178,8 +179,8 @@ export function GamePage({ id }) {
         </div>
       </div>
       <${Rules} game=${game} multi=${multi} />
-      ${(!multi || !room || isHost) && html`<${Options} game=${game} opts=${opts} custom=${s.custom} onChange=${setOpts} />`}
-      ${multi && room && !isHost && html`<${Options} game=${game} opts=${draft} custom=${room.custom} onChange=${setDraft} />`}
+      ${(!multi || !room || isHost) && html`<${Options} game=${game} opts=${opts} custom=${s.custom} count=${count} onChange=${setOpts} />`}
+      ${multi && room && !isHost && html`<${Options} game=${game} opts=${draft} custom=${room.custom} count=${count} onChange=${setDraft} />`}
     </div></div>
     <div class="dock"><div class="wrap">
       ${(problem || err) && html`<div class="hint err">${err || problem}</div>`}

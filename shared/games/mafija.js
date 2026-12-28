@@ -1,8 +1,9 @@
-import { addPoints, baseState, startPhase, finish, isWaiting, nameOf, shuffle, must } from "../kit.js";
+import { addPoints, baseState, startPhase, finish, isWaiting, nameOf, playerOptions, shuffle, must } from "../kit.js";
 
 const ROLES = {
   mafia: { name: "Mafija", color: "#E5383B", evil: true, desc: "Svake noći se probudi sa ostalim mafijašima i tiho izaberite žrtvu. Danju glumi nevinog i sve poriči. Pobeđuješ kad mafija nadbroji grad." },
   lady: { name: "Dama", color: "#F15BB5", evil: true, desc: "Radiš za mafiju. Svake noći poseti jednog igrača, te noći njegova moć ne radi. Pobeđuješ sa mafijom." },
+  cupid: { name: "Kupidon", color: "#FF8A5C", evil: true, desc: "Radiš za mafiju. Tajno spoji dvoje, možeš i sebe. Kad jedno ispadne, ispada i drugo. Pobeđuješ sa mafijom." },
   police: { name: "Policajac", color: "#5B8CFF", desc: "Svake noći pokaži na jednog igrača i saznaćeš da li je zao. Iskoristi to da usmeriš glasanje, ali se ne otkrivaj." },
   doctor: { name: "Doktor", color: "#2EC4B6", desc: "Svake noći izaberi igrača kog štitiš. Ako ga mafija napadne, preživeće. Možeš da štitiš i sebe." },
   jester: { name: "Džoker", color: "#B57BFF", desc: "Pobeđuješ sam: navuci grad da izglasa TEBE. Budi sumnjiv, ali ne previše očigledno." },
@@ -10,7 +11,7 @@ const ROLES = {
   civil: { name: "Građanin", color: "#3DDC97", desc: "Nemaš posebnu moć. Prati šta se dešava danju, raspravljaj i pomozi da se mafija izglasa." },
 };
 
-const SPECIALS = ["doctor", "police", "lady", "jester"];
+const SPECIALS = ["doctor", "police", "lady", "cupid", "jester"];
 
 const NIGHT = [
   ["lady", "Dama se budi i bira koga posećuje. Tom igraču moć te noći ne radi."],
@@ -30,15 +31,22 @@ export default {
     "Noću grad spava, a noćne uloge se bude redom i tiho deluju.",
     "Danju svi čuju šta se desilo, raspravljaju i izglasaju jednog igrača.",
     "Grad pobeđuje kad nestane mafije. Mafija pobeđuje kad nadbroji grad.",
+    "Kupidon na početku tajno spoji dvoje. Kad neko ispadne, izaberite ga u telefonu: ako je spojen, ispada i drugo.",
   ],
   options: [
     { key: "mafia", type: "stepper", label: "Mafijaša", min: 1, max: 4, def: 1 },
     { key: "lady", type: "toggle", label: "Dama", note: "Radi za mafiju i blokira moći", def: false },
+    { key: "cupid", type: "toggle", label: "Kupidon", note: "Radi za mafiju i spaja dvoje", def: false },
     { key: "police", type: "toggle", label: "Policajac", note: "Noću proverava ko je zao", def: true },
     { key: "doctor", type: "toggle", label: "Doktor", note: "Noću štiti jednog igrača", def: true },
     { key: "jester", type: "toggle", label: "Džoker", note: "Pobeđuje ako ga izglasaju", def: false },
     { key: "narrator", type: "toggle", label: "Narator", note: "Vodi igru, od 5 igrača", def: false },
   ],
+
+  unfit(opts, n) {
+    const slots = dealSlots(opts, n);
+    return [...SPECIALS, "narrator"].filter((role) => opts[role] && !slots.includes(role));
+  },
 
   setup(ctx) {
     const s = baseState(ctx);
@@ -46,22 +54,29 @@ export default {
     const slots = dealSlots(ctx.opts, order.length);
     s.roles = {};
     order.forEach((pid, i) => (s.roles[pid] = slots[i] ?? "civil"));
+    s.pair = null;
+    s.out = [];
+    s.fallen = null;
     startPhase(s, "card", s.players.map((p) => p.id));
     return s;
   },
 
   view(s, pid) {
     const base = { phase: s.phase, waiting: s.waiting };
-    if (s.phase === "card") return { ...base, private: true, card: card(s, pid) };
+    if (s.phase === "card") return { ...base, private: true, card: card(s, pid), link: s.roles[pid] === "cupid" ? linkPick(s) : undefined };
     if (s.phase === "play") {
       return {
         ...base,
         phase: "info",
         sub: leaderText(s),
         lines: nightLines(s),
-        next: "Kraj igre",
+        ...(tracksFalls(s) ? { next: "Ko ispada?", can: isNarrator(s, pid), alt: { label: "Kraj igre", type: "end" } } : { next: "Kraj igre" }),
       };
     }
+    if (s.phase === "fall") {
+      return { ...base, phase: "pick", group: true, can: isNarrator(s, pid), prompt: "Ko ispada?", options: aliveOptions(s), skip: "Niko" };
+    }
+    if (s.phase === "fallen") return { ...base, phase: "info", ...fallenView(s), can: isNarrator(s, pid), next: "Dalje" };
     if (s.phase === "winner") {
       return { ...base, phase: "pick", group: true, prompt: "Ko je pobedio?", options: winnerOptions(s), button: "Otkrij uloge" };
     }
@@ -72,11 +87,29 @@ export default {
   act(s, pid, a, host) {
     if (s.phase === "card" && a.type === "ready") {
       must(isWaiting(s, pid));
+      if (s.roles[pid] === "cupid") s.pair = checkedPair(s, a.pair);
       if (finish(s, pid)) this.advance(s);
       return;
     }
-    if (s.phase === "play" && a.type === "next") {
+    if (s.phase === "play" && a.type === "next" && tracksFalls(s)) {
+      must(host || isNarrator(s, pid), "Samo domaćin nastavlja.");
+      startPhase(s, "fall");
+      return;
+    }
+    if (s.phase === "play" && (a.type === "next" || a.type === "end")) {
       must(host, "Samo domaćin nastavlja.");
+      this.advance(s);
+      return;
+    }
+    if (s.phase === "fall" && a.type === "pick") {
+      must(host || isNarrator(s, pid), "Samo domaćin bira.");
+      if (a.choice === null) return this.advance(s);
+      must(aliveOptions(s).some((o) => o.id === a.choice), "Izaberi ko ispada.");
+      fell(s, a.choice);
+      return;
+    }
+    if (s.phase === "fallen" && a.type === "next") {
+      must(host || isNarrator(s, pid), "Samo domaćin nastavlja.");
       this.advance(s);
       return;
     }
@@ -93,7 +126,14 @@ export default {
   advance(s) {
     if (s.phase === "card") return startPhase(s, "play");
     if (s.phase === "play") return startPhase(s, "winner");
+    if (s.phase === "fall" || s.phase === "fallen") return startPhase(s, "play");
     if (s.phase === "winner") return conclude(s);
+  },
+
+  bot(view, rng) {
+    if (view.link) return { type: "ready", pair: shuffle(rng, view.link.options.map((o) => o.id)).slice(0, 2) };
+    if (view.alt && rng() < 0.4) return { type: view.alt.type };
+    return null;
   },
 };
 
@@ -105,7 +145,7 @@ function dealSlots(opts, n) {
   for (let i = 0; i < mafia; i++) slots.push("mafia");
   for (const role of SPECIALS) {
     if (!opts[role] || n - slots.length < 2) continue;
-    if (role === "lady" && evilCount(slots) + 1 >= playing - evilCount(slots) - 1) continue;
+    if (ROLES[role].evil && evilCount(slots) + 1 >= playing - evilCount(slots) - 1) continue;
     slots.push(role);
   }
   return slots;
@@ -123,6 +163,46 @@ function namesWith(s, role, except) {
   return idsWith(s, role).filter((p) => p !== except).map((p) => nameOf(s, p));
 }
 
+const isNarrator = (s, pid) => s.roles[pid] === "narrator";
+
+function linkPick(s) {
+  return { options: playerOptions(s, idsWith(s, "narrator")), button: "Spoji" };
+}
+
+function checkedPair(s, pair) {
+  const allowed = linkPick(s).options.map((o) => o.id);
+  must(Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1] && pair.every((p) => allowed.includes(p)), "Izaberi dvoje.");
+  return [...pair];
+}
+
+function aliveOptions(s) {
+  return playerOptions(s, [...idsWith(s, "narrator"), ...s.out]);
+}
+
+function tracksFalls(s) {
+  return !!s.pair && !s.pair.some((p) => s.out.includes(p));
+}
+
+function fell(s, pid) {
+  const partner = s.pair.includes(pid) ? s.pair.find((p) => p !== pid) : null;
+  s.fallen = partner ? [pid, partner] : [pid];
+  s.out.push(...s.fallen);
+  startPhase(s, "fallen");
+}
+
+function pairNames(s, pair) {
+  return pair.map((p) => nameOf(s, p)).join(" i ");
+}
+
+function fallenView(s) {
+  const together = s.fallen.length === 2;
+  return {
+    fallen: s.fallen,
+    big: together ? `Ispadaju ${pairNames(s, s.fallen)}` : `Ispada samo ${nameOf(s, s.fallen[0])}`,
+    sub: together ? "Kupidon ih je spojio." : undefined,
+  };
+}
+
 function card(s, pid) {
   const role = s.roles[pid];
   const info = ROLES[role];
@@ -138,11 +218,17 @@ function card(s, pid) {
 function cardLines(s, pid, role) {
   if (role === "mafia") {
     const others = namesWith(s, "mafia", pid);
-    return [others.length ? `Ostali mafijaši: ${others.join(", ")}` : "Ti si jedini mafijaš."];
+    return [others.length ? `Ostali mafijaši: ${others.join(", ")}` : "Ti si jedini mafijaš.", ...roleLine(s, "cupid")];
   }
-  if (role === "lady") return [`Mafija: ${namesWith(s, "mafia").join(", ")}`];
+  if (role === "lady") return [...roleLine(s, "mafia"), ...roleLine(s, "cupid")];
+  if (role === "cupid") return [...roleLine(s, "mafia"), ...roleLine(s, "lady")];
   if (role === "narrator") return s.players.filter((p) => p.id !== pid).map((p) => `${p.name}: ${ROLES[s.roles[p.id]].name}`);
   return [];
+}
+
+function roleLine(s, role) {
+  const names = namesWith(s, role);
+  return names.length ? [`${ROLES[role].name}: ${names.join(", ")}`] : [];
 }
 
 function nightLines(s) {
@@ -152,6 +238,7 @@ function nightLines(s) {
     "Noć: svi zatvore oči, grad spava.",
     ...night,
     "Dan: svi se bude, čuju ko je stradao, raspravljaju i izglasaju jednog igrača.",
+    ...(tracksFalls(s) ? ["Kupidon je spojio dvoje: kad jedno ispadne, ispada i drugo."] : []),
     "Grad pobeđuje kad nestane mafije. Mafija pobeđuje kad nadbroji grad.",
   ];
 }
@@ -186,6 +273,7 @@ function conclude(s) {
   s.result = {
     title: side ? SIDES[side].title : "Uloge",
     tone: side === "town" ? "win" : side ? "lose" : "neutral",
+    ...(s.pair ? { bigLabel: "Kupidon je spojio", big: pairNames(s, s.pair) } : {}),
     list: s.players.map((p) => ({
       pid: p.id,
       label: p.name,

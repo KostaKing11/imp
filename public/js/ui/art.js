@@ -6,6 +6,16 @@ const YEL = "#FFD23F";
 const RED = "#FF4D5E";
 const GAP = 7;
 
+export function HeartArrow() {
+  return html`<svg viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M32 55C15 43 7 33 7 22.5A13.5 13.5 0 0 1 32 15.5A13.5 13.5 0 0 1 57 22.5C57 33 49 43 32 55Z" fill=${RED} />
+    <path d="M15 23c.6-4 3.2-6.4 7-6.8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4.5" stroke-linecap="round" />
+    <path d="M9 48L52 17" fill="none" stroke=${CREAM} stroke-width="5" stroke-linecap="round" />
+    <path d="M43.5 14.5L58.5 12L53 26.5Z" fill=${YEL} stroke=${YEL} stroke-width="3" stroke-linejoin="round" />
+    <path d="M4 44.5L13 45L15.5 53.5" fill="none" stroke=${CREAM} stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>`;
+}
+
 export const TILE = {
   imp: ["#FF6B6B", "#E02442"],
   uljez: ["#FFC23D", "#F47B0B"],

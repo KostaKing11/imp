@@ -1,0 +1,164 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createGame, viewFor, applyAction, matchAward, gameById, dropPlayer, defaultOptions } from "../shared/runner.js";
+import { CONTENT } from "../shared/content/index.js";
+
+const GAME = gameById("mafija");
+const players = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Ime${i}x`, color: "#fff" }));
+const ids = (s) => s.players.map((p) => p.id);
+const nameOf = (s, pid) => s.players.find((p) => p.id === pid).name;
+const withRole = (s, role) => ids(s).filter((p) => s.roles[p] === role);
+const start = (n, opts, { seed = 1, mode = "multi" } = {}) => createGame("mafija", { players: players(n), opts, content: CONTENT, memory: {}, mode, seed });
+const FULL = { mafia: 2, lady: true, cupid: true, police: true, doctor: true, jester: true, narrator: true };
+
+function deal(s, pair) {
+  for (const pid of ids(s)) applyAction(s, pid, s.roles[pid] === "cupid" ? { type: "ready", pair } : { type: "ready" }, pid === "p0");
+}
+
+function fall(s, pid) {
+  applyAction(s, "p0", { type: "next" }, true);
+  applyAction(s, "p0", { type: "pick", choice: pid }, true);
+}
+
+test("Kupidon ulazi samo kad je uključen i kad grad ostaje veći od mafije", () => {
+  for (let n = 4; n <= 20; n++) {
+    for (let mafia = 1; mafia <= 4; mafia++) {
+      for (const lady of [false, true]) {
+        for (const narrator of [false, true]) {
+          const opts = { ...defaultOptions(GAME), mafia, lady, narrator, cupid: true };
+          const s = start(n, opts, { seed: n * 7 + mafia });
+          const cupids = withRole(s, "cupid").length;
+          const evil = ["mafia", "lady", "cupid"].flatMap((r) => withRole(s, r)).length;
+          const town = n - evil - withRole(s, "narrator").length;
+          assert.ok(cupids <= 1);
+          if (cupids) assert.ok(evil < town, `${n}/${mafia}: ${evil} protiv ${town}`);
+          assert.equal(GAME.unfit(opts, n).includes("cupid"), cupids === 0);
+          assert.equal(withRole(start(n, { ...opts, cupid: false }), "cupid").length, 0);
+        }
+      }
+    }
+  }
+  assert.equal(withRole(start(5, { cupid: true }), "cupid").length, 1);
+  assert.equal(withRole(start(4, { cupid: true }), "cupid").length, 0);
+});
+
+test("bez Kupidona podela uloga je ista kao pre", () => {
+  const s = start(9, { mafia: 2, lady: true, jester: true, narrator: true });
+  assert.deepEqual(Object.values(s.roles).sort(), ["civil", "civil", "doctor", "jester", "lady", "mafia", "mafia", "narrator", "police"]);
+  deal(s);
+  const v = viewFor(s, "p0");
+  assert.equal(v.next, "Kraj igre");
+  assert.equal(v.alt, undefined);
+  assert.ok(!JSON.stringify(v).includes("Kupidon"));
+});
+
+test("Kupidon, mafija i dama se znaju, ostali ne znaju ko je Kupidon", () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = start(10, FULL, { seed });
+    const [cupid] = withRole(s, "cupid");
+    const lines = (pid) => (viewFor(s, pid).card.lines ?? []).join("|");
+    for (const pid of [...withRole(s, "mafia"), ...withRole(s, "lady")]) {
+      assert.ok(lines(pid).includes(`Kupidon: ${nameOf(s, cupid)}`));
+      assert.ok(lines(cupid).includes(nameOf(s, pid)));
+    }
+    for (const role of ["civil", "doctor", "police", "jester"]) {
+      for (const pid of withRole(s, role)) assert.equal(lines(pid), "");
+    }
+    for (const pid of ids(s)) assert.equal(!!viewFor(s, pid).link, pid === cupid);
+  }
+});
+
+test("koga je Kupidon spojio ne stiže ni na jedan telefon dok neko od njih ne ispadne", () => {
+  const s = start(10, FULL, { seed: 4 });
+  const [cupid] = withRole(s, "cupid");
+  const pair = withRole(s, "civil").concat(withRole(s, "doctor")).slice(0, 2);
+  const others = ids(s).filter((p) => !pair.includes(p) && p !== "p0" && s.roles[p] !== "narrator");
+  applyAction(s, cupid, { type: "ready", pair }, false);
+  const other = { ...s, pair: others.slice(0, 2) };
+  const same = () => {
+    for (const pid of ids(s)) assert.deepEqual(viewFor(s, pid), viewFor(Object.assign(other, s, { pair: others.slice(0, 2) }), pid));
+  };
+  same();
+  for (const pid of ids(s)) if (pid !== cupid) applyAction(s, pid, { type: "ready" }, false);
+  assert.equal(s.phase, "play");
+  same();
+  applyAction(s, "p0", { type: "next" }, true);
+  assert.equal(s.phase, "fall");
+  same();
+});
+
+test("spojeni ispadaju zajedno, ostali sami", () => {
+  const s = start(8, { cupid: true }, { seed: 2 });
+  const [a, b, c] = withRole(s, "civil");
+  deal(s, [a, b]);
+  fall(s, c);
+  assert.deepEqual(s.fallen, [c]);
+  assert.equal(viewFor(s, "p1").big, `Ispada samo ${nameOf(s, c)}`);
+  applyAction(s, "p0", { type: "next" }, true);
+  assert.equal(viewFor(s, "p0").next, "Ko ispada?");
+  applyAction(s, "p0", { type: "next" }, true);
+  assert.ok(!viewFor(s, "p0").options.some((o) => o.id === c));
+  assert.throws(() => applyAction(s, "p0", { type: "pick", choice: c }, true));
+  applyAction(s, "p0", { type: "pick", choice: b }, true);
+  assert.deepEqual(s.fallen, [b, a]);
+  assert.equal(viewFor(s, "p1").big, `Ispadaju ${nameOf(s, b)} i ${nameOf(s, a)}`);
+  applyAction(s, "p0", { type: "next" }, true);
+  assert.equal(viewFor(s, "p0").next, "Kraj igre");
+  applyAction(s, "p0", { type: "next" }, true);
+  assert.equal(s.phase, "winner");
+});
+
+test("Kupidon mora da izabere dvoje različitih, može i sebe, a naratora ne", () => {
+  const s = start(10, FULL, { seed: 6 });
+  const [cupid] = withRole(s, "cupid");
+  const [narrator] = withRole(s, "narrator");
+  const [civil] = withRole(s, "civil");
+  for (const pair of [undefined, null, [], [civil], [civil, civil], [civil, narrator], [civil, "niko"], [civil, cupid, "p1"], "p1p2"]) {
+    assert.throws(() => applyAction(s, cupid, { type: "ready", pair }, false), /Izaberi dvoje/);
+  }
+  assert.ok(s.waiting.includes(cupid));
+  applyAction(s, cupid, { type: "ready", pair: [cupid, civil] }, false);
+  assert.deepEqual(s.pair, [cupid, civil]);
+});
+
+test("Ko ispada bira domaćin ili narator, a Niko vraća nazad", () => {
+  const s = start(10, FULL, { seed: 8 });
+  const [narrator] = withRole(s, "narrator");
+  const [a, b, c] = ids(s).filter((p) => p !== narrator && p !== "p0");
+  deal(s, [a, b]);
+  assert.equal(viewFor(s, narrator).can, true);
+  assert.equal(viewFor(s, c).can, false);
+  assert.throws(() => applyAction(s, c, { type: "next" }, false));
+  applyAction(s, narrator, { type: "next" }, false);
+  assert.throws(() => applyAction(s, c, { type: "pick", choice: a }, false));
+  assert.throws(() => applyAction(s, narrator, { type: "pick", choice: narrator }, false));
+  applyAction(s, narrator, { type: "pick", choice: null }, false);
+  assert.equal(s.phase, "play");
+  assert.deepEqual(s.out, []);
+  assert.throws(() => applyAction(s, narrator, { type: "end" }, false));
+  applyAction(s, "p0", { type: "end" }, true);
+  assert.equal(s.phase, "winner");
+});
+
+test("Kupidon pobeđuje sa mafijom, a kraj pokazuje koga je spojio", () => {
+  for (const side of ["mafia", "town"]) {
+    const s = start(10, FULL, { seed: 11, mode: "one" });
+    const pair = withRole(s, "civil").concat(withRole(s, "police")).slice(0, 2);
+    deal(s, pair);
+    applyAction(s, "p0", { type: "end" }, true);
+    applyAction(s, "p0", { type: "pick", choice: side }, true);
+    const award = matchAward(s);
+    for (const pid of [...withRole(s, "mafia"), ...withRole(s, "lady"), ...withRole(s, "cupid")]) assert.equal(award[pid], side === "mafia" ? 2 : undefined);
+    for (const pid of [...withRole(s, "civil"), ...withRole(s, "doctor"), ...withRole(s, "police")]) assert.equal(award[pid], side === "town" ? 1 : undefined);
+    assert.equal(viewFor(s, "p0").big, pair.map((p) => nameOf(s, p)).join(" i "));
+  }
+});
+
+test("ako Kupidon izađe pre biranja, igra ide dalje bez para", () => {
+  const s = start(8, { cupid: true }, { seed: 3 });
+  const [cupid] = withRole(s, "cupid");
+  for (const pid of ids(s)) if (pid !== cupid) applyAction(s, pid, { type: "ready" }, false);
+  dropPlayer(s, cupid, true);
+  assert.equal(s.phase, "play");
+  assert.equal(viewFor(s, "p0").next, "Kraj igre");
+});

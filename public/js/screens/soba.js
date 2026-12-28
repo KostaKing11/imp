@@ -124,7 +124,7 @@ function LobbyView({ net }) {
                 <div class="panel"><div class="empty">Domaćin bira igru.</div></div>
                 <${Button} kind="secondary" small icon="sparkle" onClick=${() => go("home")}>Predloži igru</${Button}>
               </div>`}
-        ${game && !host && html`<${Options} game=${game} opts=${room.opts} custom=${room.custom} readOnly onChange=${() => {}} />`}
+        ${game && !host && html`<${Options} game=${game} opts=${room.opts} custom=${room.custom} count=${room.players.filter((p) => p.online).length} readOnly onChange=${() => {}} />`}
       </div>
 
     </div></div>

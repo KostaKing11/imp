@@ -78,7 +78,7 @@ const KEYWORDS = {
   imp: "uljez imposter impostor tajna reč laž glumi blef",
   uljez: "uljez undercover druga reč tajna reč blef",
   folirant: "uljez laž pitanje fake odgovor ne zna blef",
-  mafija: "uljez uloge werewolf vukodlak mafia noć grad ubica doktor detektiv",
+  mafija: "uljez uloge werewolf vukodlak mafia noć grad ubica doktor detektiv kupidon",
   blef: "uljez blef bluff laž dvoboj dvoje trag",
   tiktak: "uljez vreme sekunde brojanje sat tajmer",
   spijun: "uljez špijun spy spyfall lokacija mesto",
