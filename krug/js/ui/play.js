@@ -1,9 +1,10 @@
 import { buzz } from "../haptic.js";
-import { html, useEffect, useRef, useState } from "../lib.js";
+import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib.js";
 import { Icon } from "./icons.js";
 import { Avatar } from "./kit.js";
 import qrcode from "../../vendor/qrcode.mjs";
 
+const MANY_LINES = 6;
 const TONES = { good: "var(--good)", bad: "var(--bad)", odd: "var(--odd)", neutral: "var(--accent)" };
 
 export const toneColor = (tone) => TONES[tone] ?? TONES.neutral;
@@ -15,7 +16,7 @@ function CardBody({ card }) {
     ${card.big && html`<div class=${`card-big ${long ? "long" : ""}`}>${card.big}</div>`}
     ${card.sub && html`<div class="card-sub">${card.sub}</div>`}
     ${card.meter && html`<div style=${{ width: "100%" }}><${Meter} ...${card.meter} /></div>`}
-    ${card.lines?.length > 0 && html`<div class="card-lines">${card.lines.map((l) => html`<div>${l}</div>`)}</div>`}
+    ${card.lines?.length > 0 && html`<div class=${`card-lines ${card.lines.length > MANY_LINES ? "many" : ""}`}>${card.lines.map((l) => html`<div>${l}</div>`)}</div>`}
     ${card.role &&
     html`<div class="role-box" style=${{ "--rc": card.role.color }}>
       <b>${card.role.name}</b>
@@ -29,12 +30,30 @@ export function CardFace({ card }) {
 }
 
 const HIDE_MS = 170;
+const FIT_STEP = 0.04;
+const FIT_MIN = 0.56;
+
+function overflows(face) {
+  const { paddingTop, paddingBottom, rowGap } = getComputedStyle(face);
+  const parts = [...face.children].map((el) => el.offsetHeight + parseFloat(getComputedStyle(el).marginTop));
+  const need = parts.reduce((sum, h) => sum + h, 0) + parseFloat(rowGap || 0) * (parts.length - 1);
+  return need > face.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) + 1;
+}
+
+function fitFace(face) {
+  face.style.zoom = "";
+  for (let k = 1 - FIT_STEP; k >= FIT_MIN && overflows(face); k -= FIT_STEP) face.style.zoom = k.toFixed(2);
+}
 
 export function FlipCard({ card, onSeen }) {
   const [open, setOpen] = useState(false);
   const [filled, setFilled] = useState(false);
   const seen = useRef(false);
   const clear = useRef(0);
+  const back = useRef(null);
+  useLayoutEffect(() => {
+    if (filled && back.current) fitFace(back.current);
+  }, [filled]);
   const show = (e) => {
     e.preventDefault();
     clearTimeout(clear.current);
@@ -64,7 +83,7 @@ export function FlipCard({ card, onSeen }) {
     };
   }, []);
   return html`<div
-    class=${`flip ${open ? "open" : ""}`}
+    class=${`flip ${open ? "open" : ""} ${card.role ? "with-role" : ""}`}
     style=${{ "--tc": toneColor(card.tone) }}
     onPointerDown=${show}
     onPointerUp=${hide}
@@ -79,7 +98,7 @@ export function FlipCard({ card, onSeen }) {
         <div class="ring-big"><${Icon} name="eye" /></div>
         <div class="h-l">Drži da vidiš</div>
       </div>
-      <div class="face back">${filled ? html`<${CardBody} card=${card} />` : null}</div>
+      <div class="face back" ref=${back}>${filled ? html`<${CardBody} card=${card} />` : null}</div>
     </div>
   </div>`;
 }

@@ -1,3 +1,20 @@
+.card-lines.many {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s1) var(--s2);
+  font-size: 14px;
+}
+@media (orientation: portrait) {
+  .flip.with-role {
+    max-height: 62vh;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .flip.with-role {
+    max-height: 58vh;
+  }
+}
 .ln-pair,
 .fl {
   --av: 84px;
