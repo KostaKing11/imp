@@ -2,8 +2,8 @@ import { addPoints, baseState, startPhase, finish, isWaiting, nameOf, playerOpti
 
 const ROLES = {
   mafia: { name: "Mafija", color: "#E5383B", evil: true, desc: "Svake noći se probudi sa ostalim mafijašima i tiho izaberite žrtvu. Danju glumi nevinog i sve poriči. Pobeđuješ kad mafija nadbroji grad." },
-  lady: { name: "Dama", color: "#F15BB5", evil: true, desc: "Radiš za mafiju. Svake noći poseti jednog igrača, te noći njegova moć ne radi. Pobeđuješ sa mafijom." },
-  cupid: { name: "Kupidon", color: "#FF8A5C", evil: true, desc: "Radiš za mafiju. Tajno spoji dvoje, možeš i sebe. Kad jedno ispadne, ispada i drugo. Pobeđuješ sa mafijom." },
+  lady: { name: "Dama", color: "#F15BB5", evil: true, desc: "Radiš za mafiju. Svake noći poseti jednog igrača, te noći njegova moć ne radi. Pobeđuješ sa mafijom.", heir: "Kad ispadnu i mafija i Kupidon, ti postaješ mafija i biraš i žrtvu." },
+  cupid: { name: "Kupidon", color: "#FF8A5C", evil: true, desc: "Radiš za mafiju. Tajno spoji dvoje, možeš i sebe: kad jedno ispadne, ispada i drugo. Kad ispadne poslednji mafijaš, ti postaješ mafija i biraš žrtvu. Pobeđuješ sa mafijom." },
   police: { name: "Policajac", color: "#5B8CFF", desc: "Svake noći pokaži na jednog igrača i saznaćeš da li je zao. Iskoristi to da usmeriš glasanje, ali se ne otkrivaj." },
   doctor: { name: "Doktor", color: "#2EC4B6", desc: "Svake noći izaberi igrača kog štitiš. Ako ga mafija napadne, preživeće. Možeš da štitiš i sebe." },
   jester: { name: "Džoker", color: "#B57BFF", desc: "Pobeđuješ sam: navuci grad da izglasa TEBE. Budi sumnjiv, ali ne previše očigledno." },
@@ -32,11 +32,12 @@ export default {
     "Danju svi čuju šta se desilo, raspravljaju i izglasaju jednog igrača.",
     "Grad pobeđuje kad nestane mafije. Mafija pobeđuje kad nadbroji grad.",
     "Kupidon na početku tajno spoji dvoje. Kad neko ispadne, izaberite ga u telefonu: ako je spojen, ispada i drugo.",
+    "Kad igra Kupidon, mafija se nasleđuje: posle poslednjeg mafijaša mafija postaje Kupidon, a posle njega Dama. Grad tad pobeđuje tek kad svi oni ispadnu.",
   ],
   options: [
     { key: "mafia", type: "stepper", label: "Mafijaša", min: 1, max: 4, def: 1 },
     { key: "lady", type: "toggle", label: "Dama", note: "Radi za mafiju i blokira moći", def: false },
-    { key: "cupid", type: "toggle", label: "Kupidon", note: "Radi za mafiju i spaja dvoje", def: false },
+    { key: "cupid", type: "toggle", label: "Kupidon", note: "Spaja dvoje i nasleđuje mafiju", def: false },
     { key: "police", type: "toggle", label: "Policajac", note: "Noću proverava ko je zao", def: true },
     { key: "doctor", type: "toggle", label: "Doktor", note: "Noću štiti jednog igrača", def: true },
     { key: "jester", type: "toggle", label: "Džoker", note: "Pobeđuje ako ga izglasaju", def: false },
@@ -63,7 +64,7 @@ export default {
 
   view(s, pid) {
     const base = { phase: s.phase, waiting: s.waiting };
-    if (s.phase === "card") return { ...base, private: true, quiet: idsWith(s, "cupid").length > 0, card: card(s, pid), link: s.roles[pid] === "cupid" ? linkPick(s) : undefined };
+    if (s.phase === "card") return { ...base, private: true, quiet: inPlay(s, "cupid"), card: card(s, pid), link: s.roles[pid] === "cupid" ? linkPick(s) : undefined };
     if (s.phase === "play") {
       return {
         ...base,
@@ -210,9 +211,16 @@ function card(s, pid) {
     title: "Tvoja uloga",
     big: info.name.toUpperCase(),
     tone: info.evil ? "bad" : role === "jester" ? "odd" : role === "narrator" ? "neutral" : "good",
-    role: { name: info.name, desc: info.desc, color: info.color },
+    role: { name: info.name, desc: roleDesc(s, role), color: info.color },
     lines: cardLines(s, pid, role),
   };
+}
+
+const inPlay = (s, role) => idsWith(s, role).length > 0;
+
+function roleDesc(s, role) {
+  const { desc, heir } = ROLES[role];
+  return heir && inPlay(s, "cupid") ? `${desc} ${heir}` : desc;
 }
 
 function cardLines(s, pid, role) {
@@ -232,15 +240,20 @@ function roleLine(s, role) {
 }
 
 function nightLines(s) {
-  const inPlay = new Set(Object.values(s.roles));
-  const night = NIGHT.filter(([role]) => inPlay.has(role)).map(([, text]) => text);
+  const night = NIGHT.filter(([role]) => inPlay(s, role)).map(([, text]) => text);
   return [
     "Noć: svi zatvore oči, grad spava.",
     ...night,
     "Dan: svi se bude, čuju ko je stradao, raspravljaju i izglasaju jednog igrača.",
     ...(tracksFalls(s) ? ["Kupidon je spojio dvoje: kad jedno ispadne, ispada i drugo."] : []),
-    "Grad pobeđuje kad nestane mafije. Mafija pobeđuje kad nadbroji grad.",
+    ...endLines(s),
   ];
+}
+
+function endLines(s) {
+  if (!inPlay(s, "cupid")) return ["Grad pobeđuje kad nestane mafije. Mafija pobeđuje kad nadbroji grad."];
+  const heirs = inPlay(s, "lady") ? "Kupidon, a posle njega Dama" : "Kupidon";
+  return [`Kad ispadne poslednji mafijaš, mafija postaje ${heirs}.`, "Grad pobeđuje kad svi oni ispadnu. Mafija pobeđuje kad nadbroji grad."];
 }
 
 function leaderText(s) {

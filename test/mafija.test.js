@@ -173,3 +173,57 @@ test("ako Kupidon izađe pre biranja, igra ide dalje bez para", () => {
   assert.equal(s.phase, "play");
   assert.equal(viewFor(s, "p0").next, "Kraj igre");
 });
+
+test("naslednici na karti vide sve što im treba da znaju kad postaju mafija", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = start(12, FULL, { seed });
+    const [cupid] = withRole(s, "cupid");
+    const [lady] = withRole(s, "lady");
+    const card = (pid) => viewFor(s, pid).card;
+    for (const heir of [cupid, lady]) {
+      for (const pid of withRole(s, "mafia")) assert.ok(card(heir).lines.join("|").includes(nameOf(s, pid)));
+      assert.ok(card(heir).role.desc.includes("ti postaješ mafija"));
+    }
+    assert.ok(card(lady).lines.join("|").includes(nameOf(s, cupid)));
+    for (const pid of ids(s)) if (pid !== cupid && pid !== lady) assert.ok(!card(pid).role.desc.includes("postaješ"));
+  }
+});
+
+test("Dama bez Kupidona ostaje kao pre", () => {
+  const s = start(10, { mafia: 2, lady: true });
+  const [lady] = withRole(s, "lady");
+  assert.ok(!viewFor(s, lady).card.role.desc.includes("postaješ"));
+  deal(s);
+  const { lines } = viewFor(s, "p0");
+  assert.equal(lines.at(-1), "Grad pobeđuje kad nestane mafije. Mafija pobeđuje kad nadbroji grad.");
+  assert.ok(!lines.some((l) => l.includes("postaje")));
+});
+
+test("ko god ispadne, noćni tekst i dugmad su isti, pa ne odaju ko nasleđuje mafiju", () => {
+  const base = start(12, FULL, { seed: 9 });
+  const evil = ["mafia", "lady", "cupid"].flatMap((r) => withRole(base, r));
+  const pairOf = withRole(base, "civil").slice(0, 2);
+  const others = ids(base).filter((p) => !pairOf.includes(p) && base.roles[p] !== "narrator");
+  const after = (pair, fallen) => {
+    const s = start(12, FULL, { seed: 9 });
+    deal(s, pair);
+    fall(s, fallen);
+    applyAction(s, "p0", { type: "next" }, true);
+    const { lines, sub, next, alt } = viewFor(s, "p1");
+    return { lines, sub, next, alt };
+  };
+  const alone = after(pairOf, others[0]);
+  for (const pid of others) assert.deepEqual(after(pairOf, pid), alone, base.roles[pid]);
+  const together = after(pairOf, pairOf[0]);
+  for (const a of evil) for (const b of others) if (a !== b) assert.deepEqual(after([a, b], a), together, `${base.roles[a]} i ${base.roles[b]}`);
+  assert.ok(together.lines.includes("Kad ispadne poslednji mafijaš, mafija postaje Kupidon, a posle njega Dama."));
+  assert.ok(together.lines.includes("Mafija se budi i tiho bira žrtvu."));
+  assert.ok(together.lines.some((l) => l.startsWith("Dama se budi")));
+});
+
+test("bez Dame nasleđuje samo Kupidon", () => {
+  const s = start(8, { cupid: true }, { seed: 2 });
+  deal(s, withRole(s, "civil").slice(0, 2));
+  assert.ok(viewFor(s, "p0").lines.includes("Kad ispadne poslednji mafijaš, mafija postaje Kupidon."));
+  assert.ok(!viewFor(s, "p0").lines.some((l) => l.includes("Dama")));
+});
