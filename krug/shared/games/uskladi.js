@@ -7,7 +7,7 @@ export default {
   id: "uskladi",
   name: "Uskladi se",
   tagline: "Svi na istoj strani: napišite istu reč.",
-  players: { min: 2, max: 20 },
+  players: { min: 2, max: 30 },
   color: "#FF8FD8",
   rules: [
     "Svi vide istu polaznu reč i tajno napišu JEDNU reč koja im padne na pamet.",

@@ -7,7 +7,7 @@ export default {
   id: "ovoilionu",
   name: "Ovo ili ono",
   tagline: "Dve opcije, nema sredine. Ko misli kao većina?",
-  players: { min: 2, max: 20 },
+  players: { min: 2, max: 30 },
   color: COLOR,
   rules: [
     "Svako pitanje ima dve opcije i svako tajno izabere jednu.",

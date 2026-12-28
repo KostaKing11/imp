@@ -9,7 +9,7 @@ export default {
   id: "nikadnisam",
   name: "Nikad nisam",
   tagline: "Ko je sve probao, prvi ostaje bez prstiju.",
-  players: { min: 2, max: 20 },
+  players: { min: 2, max: 30 },
   color: COLOR,
   rules: [
     "Stigne izjava „Nikad nisam…“ i svako tajno označi: Jesam ili Nisam.",

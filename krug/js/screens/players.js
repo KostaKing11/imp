@@ -5,7 +5,7 @@ import { update, newPlayerId, nextFreeColor } from "../store.js";
 import { useAuto, useReorder } from "../motion.js";
 import { buzz } from "../haptic.js";
 
-const MAX = 20;
+const MAX = 30;
 
 const movePlayer = (from, to) =>
   update((s) => {
@@ -65,7 +65,7 @@ export function PlayersSheet({ players, onClose }) {
       )}
     </div>
     <form class="row" style=${{ marginTop: "var(--s4)", gap: "var(--s3)" }} onSubmit=${add}>
-      <input class="field" placeholder=${players.length >= MAX ? "Najviše 20 igrača" : "Ime igrača"} maxlength="16" value=${name} onInput=${(e) => setName(e.currentTarget.value)} disabled=${players.length >= MAX} enterkeyhint="done" />
+      <input class="field" placeholder=${players.length >= MAX ? `Najviše ${MAX} igrača` : "Ime igrača"} maxlength="16" value=${name} onInput=${(e) => setName(e.currentTarget.value)} disabled=${players.length >= MAX} enterkeyhint="done" />
       <button class="icon-btn" style=${{ width: "58px", height: "58px", background: "var(--accent)", color: "var(--brand-ink)" }} aria-label="Dodaj" type="submit"><${Icon} name="plus" /></button>
     </form>
     ${dup && html`<div class="muted" style=${{ fontSize: "13px", color: "#ff9aa4", marginTop: "var(--s2)" }}>${n} je već u igri.</div>`}

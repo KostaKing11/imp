@@ -6,7 +6,7 @@ export default {
   id: "skala",
   name: "Skala",
   tagline: "Jedan zna gde je tačka. Ostali čitaju misli.",
-  players: { min: 2, max: 20 },
+  players: { min: 2, max: 30 },
   color: "#A3E635",
   rules: [
     "Svake runde jedan igrač je kazivač i jedini vidi tačku na skali između dve suprotnosti.",

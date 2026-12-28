@@ -899,10 +899,12 @@ textarea.field {
 
 .swatches {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: var(--s3);
+  justify-items: center;
 }
 .swatch {
+  width: min(100%, 44px);
   aspect-ratio: 1;
   border-radius: 99px;
   background: var(--c);

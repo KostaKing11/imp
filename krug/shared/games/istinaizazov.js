@@ -11,7 +11,7 @@ export default {
   id: "istinaizazov",
   name: "Istina ili izazov",
   tagline: "Priznaj nešto ili uradi nešto. Bez izvlačenja.",
-  players: { min: 2, max: 20 },
+  players: { min: 2, max: 30 },
   color: COLOR,
   rules: [
     "Igrate redom. Kad si na potezu, biraš istinu ili izazov.",

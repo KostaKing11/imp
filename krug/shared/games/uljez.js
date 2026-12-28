@@ -7,7 +7,7 @@ export default {
   id: "uljez",
   name: "Uljez",
   tagline: "Svi imate istu reč. Skoro svi.",
-  players: { min: 3, max: 20 },
+  players: { min: 3, max: 30 },
   color: COLOR,
   rules: [
     "Svako tajno vidi svoju reč. Jedan igrač ima malo drugačiju, ali ne zna to.",

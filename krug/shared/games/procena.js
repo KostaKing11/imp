@@ -8,7 +8,7 @@ export default {
   id: "procena",
   name: "Proceni",
   tagline: "Niko ne zna tačno. Najbliži uzima poene.",
-  players: { min: 2, max: 20 },
+  players: { min: 2, max: 30 },
   color: COLOR,
   rules: [
     "Stigne pitanje sa brojem za odgovor: koliko, koje godine, koliko metara…",

@@ -12,7 +12,7 @@ export default {
   id: "pantomima",
   name: "Pantomima",
   tagline: "Pokaži reč bez ijednog glasa.",
-  players: { min: 4, max: 20 },
+  players: { min: 4, max: 30 },
   color: COLOR,
   rules: [
     "Igra se u dva tima. Jedan igrač tajno vidi reč i pokazuje je svom timu, bez reči i bez zvukova.",

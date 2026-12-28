@@ -6,7 +6,7 @@ export default {
   id: "paranoja",
   name: "Paranoja",
   tagline: "Čuješ samo svoje ime. Pitanje možda nikad.",
-  players: { min: 3, max: 20 },
+  players: { min: 3, max: 30 },
   color: COLOR,
   rules: [
     "Igrač na potezu tajno vidi pitanje tipa „Ko od nas…“ i izabere nekog od vas. Može i sebe.",
