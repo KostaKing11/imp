@@ -10,7 +10,7 @@ export default {
   id: "bomba",
   name: "Bomba",
   tagline: "Reci nešto i dodaj dalje. Brzo, fitilj gori.",
-  players: { min: 3, max: 20 },
+  players: { min: 3, max: 30 },
   color: COLOR,
   rules: [
     "Telefon je bomba. Svaka runda ima temu, na primer „Nešto što leti“.",

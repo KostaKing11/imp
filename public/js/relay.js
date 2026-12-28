@@ -13,6 +13,7 @@ const JOIN_WAIT_MS = 10_000;
 const RESUME_WAIT_MS = 120_000;
 const GUEST_SILENT_MS = 50_000;
 const HI_EVERY_MS = 1500;
+const SPARE_AFTER_MS = 2500;
 
 const hostTopic = (code) => `${NS}/${code}/h`;
 const guestTopic = (code, cid) => `${NS}/${code}/g/${cid}`;
@@ -340,7 +341,8 @@ export function guestLink({ code, resume = false, brokers = BROKERS }) {
   link.start = (plainToken) =>
     hashToken(plainToken).then((t) => {
       token = t;
-      slots.forEach((_, i) => dial(i));
+      dial(0);
+      slots.slice(1).forEach((slot, k) => (slot.timer = setTimeout(() => dial(k + 1), SPARE_AFTER_MS)));
     });
   return link;
 }

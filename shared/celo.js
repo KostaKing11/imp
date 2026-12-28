@@ -7,7 +7,7 @@ const TEAMS = [
   { name: "Ljubičasti", color: "#B57BFF" },
 ];
 
-export function headGame({ id, name, tagline, color, rules, roomRules, players = { min: 2, max: 20 }, teams = TEAMS, perCard = 2 }) {
+export function headGame({ id, name, tagline, color, rules, roomRules, players = { min: 2, max: 30 }, teams = TEAMS, perCard = 2 }) {
   return {
     id,
     name,

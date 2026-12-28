@@ -8,7 +8,7 @@ export default {
   id: "tiktak",
   name: "Tik-tak",
   tagline: "Svi brojite isto vreme u glavi. Skoro svi.",
-  players: { min: 3, max: 20 },
+  players: { min: 3, max: 30 },
   color: COLOR,
   rules: [
     "Svako tajno dobije broj sekundi. Svi imaju isti, osim uljeza.",

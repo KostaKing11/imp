@@ -246,3 +246,27 @@ test("snapshot and restore keep the room and game", () => {
   assert.equal(d.room.players.length, 4);
   assert.equal(new Set(d.room.players.map((p) => p.id)).size, 4);
 });
+
+test("30 people fit in a room, each with their own color, and play to the end", () => {
+  const { rooms, connect } = world();
+  const a = connect("Gost1");
+  rooms.handle(a, { t: "create" });
+  const all = [a];
+  for (let i = 2; i <= 30; i++) {
+    const c = connect(`Gost${i}`);
+    rooms.handle(c, { t: "join", code: a.room.code });
+    all.push(c);
+  }
+  assert.equal(a.room.players.length, 30);
+  assert.equal(new Set(a.room.players.map((p) => p.color.toLowerCase())).size, 30);
+  const late = connect("Gost31");
+  rooms.handle(late, { t: "join", code: a.room.code });
+  assert.deepEqual(late.errors, ["Soba je puna."]);
+  for (const id of ["imp", "mafija", "kobipre"]) {
+    rooms.handle(a, { t: "setGame", gameId: id, opts: {} });
+    rooms.handle(a, { t: "start" });
+    assert.equal(playOut(rooms, all, makeRng(5)).phase, "result");
+    rooms.handle(a, { t: "lobby" });
+  }
+  assert.deepEqual(a.errors, []);
+});

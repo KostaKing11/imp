@@ -2,7 +2,7 @@ import { gameById, createGame, viewFor, applyAction, dropPlayer, expire, cleanOp
 import { CONTENT, withCustom } from "./content/index.js";
 import { PALETTE } from "./palette.js";
 
-const MAX_PLAYERS = 20;
+const MAX_PLAYERS = 30;
 const HOST_GRACE_MS = 12_000;
 const DROP_FROM_ROUND_MS = 60_000;
 const DROP_FROM_TURN_MS = 20_000;

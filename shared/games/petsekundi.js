@@ -8,7 +8,7 @@ export default {
   id: "petsekundi",
   name: "5 sekundi",
   tagline: "Nabroj tri stvari. Imaš pet sekundi.",
-  players: { min: 2, max: 20 },
+  players: { min: 2, max: 30 },
   color: COLOR,
   rules: [
     "Igrač na potezu dobije zadatak, na primer „Nabroj 3 marke automobila“.",

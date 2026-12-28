@@ -12,7 +12,7 @@ export default {
   id: "imp",
   name: "IMP",
   tagline: "Svi znaju tajnu reč. Jedan od vas samo glumi.",
-  players: { min: 3, max: 20 },
+  players: { min: 3, max: 30 },
   color: "#FF4D5E",
   rules: [
     "Svako tajno vidi svoju kartu. Svi imaju istu reč, osim impostera.",

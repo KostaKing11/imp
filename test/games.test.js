@@ -18,7 +18,7 @@ function play(game, n, mode, seed, { force = false, drop = false } = {}) {
   const s = createGame(game.id, { players: players(n), opts, content: CONTENT, memory: {}, mode, seed });
   let steps = 0;
   while (!s.over) {
-    assert.ok(steps++ < 400, `${game.id} stuck in ${s.phase}`);
+    assert.ok(steps++ < 60 * n + 400, `${game.id} stuck in ${s.phase}`);
     if (drop && s.waiting.length > (s.turnOf ? 0 : 1) && rng() < 0.1) {
       dropPlayer(s, s.waiting[0], rng() < 0.3 && (s.gone?.length ?? 0) < n - 2);
       continue;
@@ -77,5 +77,17 @@ for (const game of GAMES) {
 
   test(`${game.id}: rejects wrong player counts`, () => {
     assert.throws(() => createGame(game.id, { players: players(game.players.min - 1), opts: {}, content: CONTENT, mode: "one" }));
+  });
+}
+
+for (const game of GAMES.filter((g) => g.players.max === 30)) {
+  test(`${game.id}: plays to the end with 30 players`, () => {
+    for (const mode of ["one", "multi"]) {
+      for (let seed = 1; seed <= 3; seed++) {
+        const s = play(game, 30, mode, seed * 101);
+        assert.equal(s.players.length, 30);
+        if (mode === "multi") play(game, 30, mode, seed * 57, { drop: true });
+      }
+    }
   });
 }
